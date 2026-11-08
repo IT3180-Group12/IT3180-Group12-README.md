@@ -1,4 +1,5 @@
 <?php
+
 use App\Http\Controllers\AccountProfileController;
 use Illuminate\Support\Facades\Route;
 
