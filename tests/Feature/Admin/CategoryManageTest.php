@@ -1,0 +1,255 @@
+<?php
+
+use App\Livewire\Admin\Categories\Index as CategoryIndex;
+use App\Models\Book;
+use App\Models\Category;
+use App\Models\User;
+use Livewire\Livewire;
+
+beforeEach(function () {
+    $this->admin = User::factory()->admin()->create([
+        'name' => 'Quản trị viên',
+        'email' => 'admin@bookstore.vn',
+    ]);
+
+    $this->customer = User::factory()->create([
+        'name' => 'Khách hàng',
+        'email' => 'customer@bookstore.vn',
+        'role' => 'customer',
+    ]);
+});
+
+test('guests are redirected to the login page when visiting admin categories', function () {
+    $response = $this->get(route('admin.categories.index'));
+
+    $response->assertRedirect(route('login'));
+});
+
+test('customers cannot access admin categories and receive 403 forbidden', function () {
+    $this->actingAs($this->customer);
+
+    $response = $this->get(route('admin.categories.index'));
+
+    $response->assertForbidden();
+});
+
+test('admin can view the categories management page', function () {
+    $this->actingAs($this->admin);
+
+    Category::factory()->create(['name' => 'Khoa học máy tính', 'slug' => 'khoa-hoc-may-tinh']);
+
+    $response = $this->get(route('admin.categories.index'));
+
+    $response->assertOk();
+    $response->assertSee('Quản lý danh mục sản phẩm');
+    $response->assertSee('Khoa học máy tính');
+});
+
+test('admin can create a new category via Livewire', function () {
+    $this->actingAs($this->admin);
+
+    Livewire::test(CategoryIndex::class)
+        ->set('name', 'Công nghệ phần mềm')
+        ->set('slug', 'cong-nghe-phan-mem')
+        ->set('is_active', true)
+        ->call('createCategory')
+        ->assertHasNoErrors();
+
+    $this->assertDatabaseHas('categories', [
+        'name' => 'Công nghệ phần mềm',
+        'slug' => 'cong-nghe-phan-mem',
+        'is_active' => true,
+    ]);
+});
+
+test('category name is required and must be unique', function () {
+    $this->actingAs($this->admin);
+
+    Category::factory()->create(['name' => 'Lịch sử thế giới', 'slug' => 'lich-su-the-gioi']);
+
+    // Tên rỗng
+    Livewire::test(CategoryIndex::class)
+        ->set('name', '')
+        ->set('slug', '')
+        ->call('createCategory')
+        ->assertHasErrors(['name']);
+
+    // Tên bị trùng
+    Livewire::test(CategoryIndex::class)
+        ->set('name', 'Lịch sử thế giới')
+        ->set('slug', 'lich-su-the-gioi-2')
+        ->call('createCategory')
+        ->assertHasErrors(['name']);
+});
+
+test('slug is automatically generated when name is updated', function () {
+    $this->actingAs($this->admin);
+
+    Livewire::test(CategoryIndex::class)
+        ->set('name', 'Toán học cao cấp')
+        ->assertSet('slug', 'toan-hoc-cao-cap');
+});
+
+test('admin can update an existing category', function () {
+    $this->actingAs($this->admin);
+
+    $category = Category::factory()->create([
+        'name' => 'Kinh tế học',
+        'slug' => 'kinh-te-hoc',
+        'is_active' => true,
+    ]);
+
+    Livewire::test(CategoryIndex::class)
+        ->call('openEditModal', $category->id)
+        ->set('name', 'Kinh tế và Quản trị')
+        ->set('slug', 'kinh-te-va-quan-tri')
+        ->set('is_active', false)
+        ->call('updateCategory')
+        ->assertHasNoErrors();
+
+    $this->assertDatabaseHas('categories', [
+        'id' => $category->id,
+        'name' => 'Kinh tế và Quản trị',
+        'slug' => 'kinh-te-va-quan-tri',
+        'is_active' => false,
+    ]);
+});
+
+test('admin can toggle category active status', function () {
+    $this->actingAs($this->admin);
+
+    $category = Category::factory()->create(['is_active' => true]);
+
+    // Bấm ẩn
+    Livewire::test(CategoryIndex::class)
+        ->call('toggleStatus', $category->id);
+
+    expect($category->fresh()->is_active)->toBeFalse();
+
+    // Bấm hiện lại
+    Livewire::test(CategoryIndex::class)
+        ->call('toggleStatus', $category->id);
+
+    expect($category->fresh()->is_active)->toBeTrue();
+});
+
+test('admin cannot delete a category that has books under rule BR-09', function () {
+    $this->actingAs($this->admin);
+
+    $category = Category::factory()->create(['name' => 'Sách Lập Trình']);
+
+    // Gắn một cuốn sách vào danh mục
+    Book::factory()->create([
+        'category_id' => $category->id,
+        'title' => 'Clean Code tiếng Việt',
+    ]);
+
+    // Thử xóa qua Livewire
+    Livewire::test(CategoryIndex::class)
+        ->call('confirmDelete', $category->id)
+        ->assertSet('showBlockedModal', true)
+        ->assertSet('blockedCategoryBooksCount', 1)
+        ->set('deletingCategoryId', $category->id)
+        ->call('deleteCategory');
+
+    // Kiểm tra danh mục KHÔNG bị xóa
+    $this->assertDatabaseHas('categories', ['id' => $category->id]);
+
+    // Thử gửi trực tiếp HTTP DELETE request
+    $response = $this->delete(route('admin.categories.destroy', $category));
+    $response->assertSessionHas('error');
+    $this->assertDatabaseHas('categories', ['id' => $category->id]);
+
+    // Thử gửi trực tiếp JSON DELETE request
+    $jsonResponse = $this->deleteJson(route('admin.categories.destroy', $category));
+    $jsonResponse->assertStatus(422);
+    $jsonResponse->assertJsonFragment(['error' => 'BR-09_RESTRICTION']);
+    $this->assertDatabaseHas('categories', ['id' => $category->id]);
+});
+
+test('admin can delete an empty category without books', function () {
+    $this->actingAs($this->admin);
+
+    $category = Category::factory()->create(['name' => 'Danh mục rỗng']);
+
+    Livewire::test(CategoryIndex::class)
+        ->call('confirmDelete', $category->id)
+        ->assertSet('showDeleteModal', true)
+        ->set('deletingCategoryId', $category->id)
+        ->call('deleteCategory');
+
+    $this->assertDatabaseMissing('categories', ['id' => $category->id]);
+});
+
+test('admin can switch blocked category to inactive from warning modal', function () {
+    $this->actingAs($this->admin);
+
+    $category = Category::factory()->create(['name' => 'Sách Văn Học', 'is_active' => true]);
+    Book::factory()->create(['category_id' => $category->id]);
+
+    Livewire::test(CategoryIndex::class)
+        ->call('confirmDelete', $category->id)
+        ->assertSet('showBlockedModal', true)
+        ->call('hideBlockedCategory');
+
+    expect($category->fresh()->is_active)->toBeFalse();
+    $this->assertDatabaseHas('categories', [
+        'id' => $category->id,
+        'is_active' => false,
+    ]);
+});
+
+test('hidden category hides its books from customers query under rule BR-09', function () {
+    $activeCategory = Category::factory()->create(['is_active' => true]);
+    $inactiveCategory = Category::factory()->create(['is_active' => false]);
+
+    $book1 = Book::factory()->create([
+        'category_id' => $activeCategory->id,
+        'is_active' => true,
+    ]);
+
+    $book2 = Book::factory()->create([
+        'category_id' => $inactiveCategory->id,
+        'is_active' => true,
+    ]);
+
+    $visibleBooks = Book::visibleToCustomers()->get();
+
+    expect($visibleBooks->contains($book1))->toBeTrue();
+    expect($visibleBooks->contains($book2))->toBeFalse();
+});
+
+test('direct HTTP store and update endpoints work for admin', function () {
+    $this->actingAs($this->admin);
+
+    // Store via HTTP POST
+    $response = $this->post(route('admin.categories.store'), [
+        'name' => 'Sách Tâm Lý Học',
+        'slug' => 'sach-tam-ly-hoc',
+        'is_active' => 1,
+    ]);
+
+    $response->assertRedirect(route('admin.categories.index'));
+    $this->assertDatabaseHas('categories', [
+        'name' => 'Sách Tâm Lý Học',
+        'slug' => 'sach-tam-ly-hoc',
+        'is_active' => true,
+    ]);
+
+    $category = Category::where('slug', 'sach-tam-ly-hoc')->firstOrFail();
+
+    // Update via HTTP PUT
+    $updateResponse = $this->put(route('admin.categories.update', $category), [
+        'name' => 'Tâm Lý Học Ứng Dụng',
+        'slug' => 'tam-ly-hoc-ung-dung',
+        'is_active' => 0,
+    ]);
+
+    $updateResponse->assertRedirect(route('admin.categories.index'));
+    $this->assertDatabaseHas('categories', [
+        'id' => $category->id,
+        'name' => 'Tâm Lý Học Ứng Dụng',
+        'slug' => 'tam-ly-hoc-ung-dung',
+        'is_active' => false,
+    ]);
+});

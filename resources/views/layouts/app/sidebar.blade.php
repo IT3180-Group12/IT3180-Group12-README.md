@@ -18,6 +18,16 @@
                 </flux:sidebar.group>
             </flux:sidebar.nav>
 
+            @if (auth()->user()?->isAdmin())
+                <flux:sidebar.nav>
+                    <flux:sidebar.group :heading="__('Quản trị hệ thống')" class="grid">
+                        <flux:sidebar.item icon="tag" :href="route('admin.categories.index')" :current="request()->routeIs('admin.categories.*')" wire:navigate>
+                            {{ __('Danh mục sách') }}
+                        </flux:sidebar.item>
+                    </flux:sidebar.group>
+                </flux:sidebar.nav>
+            @endif
+
             <flux:spacer />
 
             <flux:sidebar.nav>
