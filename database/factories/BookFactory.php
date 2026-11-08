@@ -25,7 +25,7 @@ class BookFactory extends Factory
             'isbn' => fake()->unique()->numerify('978##########'),
             'publish_year' => fake()->numberBetween(2000, 2024),
             'pages' => fake()->numberBetween(100, 1000),
-            'price' => fake()->numberBetween(50000, 500000), 
+            'price' => fake()->numberBetween(50000, 500000),
             'stock' => fake()->numberBetween(10, 100),
             'description' => fake()->paragraph(),
             'image' => 'books/sample.jpg',

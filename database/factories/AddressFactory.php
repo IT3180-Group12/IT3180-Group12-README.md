@@ -18,7 +18,7 @@ class AddressFactory extends Factory
             'recipient_name' => fake()->name(),
             'phone' => fake()->numerify('09########'),
             'street' => fake()->streetAddress(),
-            'ward' => 'Phường ' . fake()->numberBetween(1, 15),
+            'ward' => 'Phường '.fake()->numberBetween(1, 15),
             'province' => fake()->randomElement(['Hà Nội', 'TP. Hồ Chí Minh', 'Đà Nẵng', 'Hải Phòng', 'Cần Thơ']),
             'is_default' => false,
         ];

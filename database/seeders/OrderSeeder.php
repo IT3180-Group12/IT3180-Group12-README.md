@@ -126,7 +126,7 @@ class OrderSeeder extends Seeder
                 'user_id' => 2,
                 'type' => 'sale',
                 'quantity_change' => -2, // 50 - 2 = 48 (Khớp books.stock)
-                'note' => 'Xuất kho cho đơn hàng #' . $order->id,
+                'note' => 'Xuất kho cho đơn hàng #'.$order->id,
                 'created_at' => $now,
             ],
             [
@@ -135,7 +135,7 @@ class OrderSeeder extends Seeder
                 'user_id' => 2,
                 'type' => 'sale',
                 'quantity_change' => -1, // 100 - 1 = 99 (Khớp books.stock)
-                'note' => 'Xuất kho cho đơn hàng #' . $order->id,
+                'note' => 'Xuất kho cho đơn hàng #'.$order->id,
                 'created_at' => $now,
             ],
         ];
