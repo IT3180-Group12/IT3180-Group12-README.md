@@ -1,8 +1,8 @@
 <?php
 
 use App\Models\User;
-use Laravel\Fortify\Features;
 use Illuminate\Support\Facades\Hash;
+use Laravel\Fortify\Features;
 
 beforeEach(function () {
     $this->skipUnlessFortifyHas(Features::registration());
