@@ -33,6 +33,8 @@ erDiagram
         enum role "customer | admin"
         timestamp created_at
         timestamp updated_at
+        timestamp email_verified_at "nullable"
+        varchar remember_token "nullable"
     }
     addresses {
         bigint id PK
@@ -277,7 +279,6 @@ erDiagram
     {
         Schema::create('users', function (Blueprint $table) {
             $table->id();                                   // id BIGINT UNSIGNED tự tăng, PK
-            $table->string('username', 50)->unique();       // VARCHAR(50), UK
             $table->string('password');                     // VARCHAR(255), lưu mật khẩu đã băm
             $table->string('name');                         // VARCHAR(255)
             $table->string('email')->unique();              // VARCHAR(255), UK, NOT NULL
