@@ -1,0 +1,65 @@
+# OS and editor files
+.DS_Store
+Thumbs.db
+Desktop.ini
+.idea/
+.vscode/
+*.swp
+*.swo
+~$*
+
+# Secrets at any depth. Keep sanitized examples only.
+.env
+.env.*
+!.env.example
+!.env.testing.example
+auth.json
+*.pem
+*.key
+
+# Laravel dependencies and generated frontend assets
+/vendor/
+/node_modules/
+/public/build/
+/public/hot
+/public/storage
+/public/fonts-manifest.dev.json
+
+# Runtime / local tooling
+*.log
+/.phpunit.cache/
+/.phpunit.result.cache
+/.phpactor.json
+/storage/pail/
+/storage/*.key
+/database/*.sqlite
+/database/*.sqlite-*
+/database/*.sqlite3
+/database/*.sqlite3-*
+/bootstrap/cache/*.php
+/storage/logs/*
+!/storage/logs/.gitignore
+/storage/framework/sessions/*
+!/storage/framework/sessions/.gitignore
+/storage/framework/views/*
+!/storage/framework/views/.gitignore
+/storage/framework/testing/*
+!/storage/framework/testing/.gitignore
+/storage/framework/cache/data/*
+!/storage/framework/cache/data/.gitignore
+
+# Real uploads are not source assets; preserve Laravel placeholders.
+/storage/app/public/*
+!/storage/app/public/.gitignore
+/storage/app/private/*
+!/storage/app/private/.gitignore
+
+# Backups, machine data, test output
+/backups/
+/coverage/
+/.phpunit-watcher.yml
+/npm-debug.log*
+
+# Intentionally TRACK composer.lock and package-lock.json.
+# Intentionally TRACK migrations, seeders, factories and synthetic fixtures.
+# Preserve Laravel-generated nested .gitignore files in storage/cache.
