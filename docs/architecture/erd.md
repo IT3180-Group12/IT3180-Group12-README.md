@@ -26,10 +26,9 @@ erDiagram
 
     users {
         bigint id PK
-        varchar username
+        varchar email UK
         varchar password "đã băm"
         varchar name
-        varchar email UK
         varchar phone "nullable"
         enum role "customer | admin"
         timestamp created_at
@@ -143,13 +142,12 @@ erDiagram
 > Tiền (`price`, `unit_price`, `subtotal`, `shipping_fee`, `total`) lưu số nguyên, đơn vị VNĐ, không dùng float để tránh sai số làm tròn.
 
 ### users
-> users(id [PK], username, password, name, email [UK], phone, role, created_at, updated_at)
+> users(id [PK], email [UK], password, name, phone, role, created_at, updated_at)
 - Bảng lưu tài khoản người dùng (khách hàng và admin)
 - `id`: mã người dùng, khóa chính, tự tăng — `BIGINT UNSIGNED`
-- `username`: tên đăng nhập — `VARCHAR(50)`
+- `email`: email, unique key (UK) nên không có 2 tài khoản trùng email; bắt buộc nhập vì dùng để đăng nhập và đặt lại mật khẩu — `VARCHAR(255)`, NOT NULL
 - `password`: mật khẩu **đã băm** (hash) bằng bcrypt, không bao giờ lưu mật khẩu gốc — `VARCHAR(255)`
 - `name`: họ tên hiển thị — `VARCHAR(255)`
-- `email`: email, unique key (UK) nên không có 2 tài khoản trùng email; bắt buộc nhập vì dùng để đăng nhập và đặt lại mật khẩu — `VARCHAR(255)`, NOT NULL
 - `phone`: số điện thoại, có thể để trống — `VARCHAR(15)`, NULL
 - `role`: vai trò, nhận `customer` (khách hàng) hoặc `admin` (quản trị), mặc định `customer` — `ENUM('customer','admin')`
 - `created_at`, `updated_at`: thời điểm tạo/sửa tài khoản — `TIMESTAMP`
