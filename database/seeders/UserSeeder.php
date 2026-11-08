@@ -10,12 +10,11 @@ class UserSeeder extends Seeder
 {
     public function run(): void
     {
-        // Tài khoản Admin
+        // 1. Tài khoản Quản trị viên (Admin)
         User::firstOrCreate(
-            ['username' => 'admin'],
+            ['email' => 'admin@bookstore.vn'],
             [
                 'name' => 'Quản trị viên',
-                'email' => 'admin@bookstore.vn',
                 'password' => Hash::make('Admin@123'),
                 'phone' => '0901234567',
                 'role' => 'admin',
@@ -23,12 +22,11 @@ class UserSeeder extends Seeder
             ]
         );
 
-        // Customer 1
+        // 2. Tài khoản Khách hàng 1 (Customer)
         User::firstOrCreate(
-            ['username' => 'nguyenvana'],
+            ['email' => 'vana@gmail.com'],
             [
                 'name' => 'Nguyễn Văn A',
-                'email' => 'vana@gmail.com',
                 'password' => Hash::make('Password@123'),
                 'phone' => '0912345678',
                 'role' => 'customer',
@@ -36,12 +34,11 @@ class UserSeeder extends Seeder
             ]
         );
 
-        // Customer 2
+        // 3. Tài khoản Khách hàng 2 (Customer)
         User::firstOrCreate(
-            ['username' => 'tranthib'],
+            ['email' => 'thib@gmail.com'],
             [
                 'name' => 'Trần Thị B',
-                'email' => 'thib@gmail.com',
                 'password' => Hash::make('Password@123'),
                 'phone' => '0987654321',
                 'role' => 'customer',
