@@ -1,0 +1,146 @@
+<?php
+
+namespace App\Http\Controllers;
+
+use App\Models\Book;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Str;
+
+class BookController extends Controller
+{
+    // Lay danh sach, loc theo the loai, NXB, trang thai
+    public function index(Request $request)
+    {
+        $query = Book::with('category');
+
+        if ($request->filled('category_id')) {
+            $query->where('category_id', $request->category_id);
+        }
+
+        if ($request->filled('publisher')) {
+            $query->where('publisher', 'like', '%' . $request->publisher . '%');
+        }
+
+        if ($request->has('is_active')) {
+            $query->where('is_active', filter_var($request->is_active, FILTER_VALIDATE_BOOLEAN));
+        }
+
+        return response()->json([
+            'status' => 'success',
+            'data' => $query->latest()->paginate(15)
+        ], 200);
+    }
+
+    // Them sach moi
+    public function store(Request $request)
+    {
+        $validated = $request->validate([
+            'category_id'  => 'required|exists:categories,id',
+            'title'        => 'required|string|max:255',
+            'author'       => 'required|string|max:255',
+            'publisher'    => 'required|string|max:255',
+            'isbn'         => 'nullable|string|max:13',
+            'publish_year' => 'required|integer|min:1000|max:' . (date('Y') + 1),
+            'pages'        => 'required|integer|min:1',
+            'price'        => 'required|integer|min:0',
+            'stock'        => 'nullable|integer|min:0',
+            'description'  => 'nullable|string',
+            'cover_type'   => 'nullable|in:paperback,hardcover',
+            'is_active'    => 'nullable|boolean',
+            'image'        => 'nullable|image|mimes:jpeg,png,jpg,webp|max:2048',
+        ]);
+
+        $validated['slug'] = Str::slug($validated['title']) . '-' . time();
+
+        if ($request->hasFile('image')) {
+            $path = $request->file('image')->store('books', 'public');
+            $validated['image'] = Storage::url($path);
+        }
+
+        $book = Book::create($validated);
+
+        return response()->json([
+            'status' => 'success',
+            'message' => 'Thêm sách thành công',
+            'data' => $book
+        ], 201);
+    }
+
+    // Lay thong tin 1 cuon sach
+    public function show($id)
+    {
+        $book = Book::with('category')->findOrFail($id);
+        return response()->json(['status' => 'success', 'data' => $book], 200);
+    }
+
+    // Cap nhat thong tin sach
+    public function update(Request $request, $id)
+    {
+        $book = Book::findOrFail($id);
+
+        $validated = $request->validate([
+            'category_id'  => 'sometimes|required|exists:categories,id',
+            'title'        => 'sometimes|required|string|max:255',
+            'author'       => 'sometimes|required|string|max:255',
+            'publisher'    => 'sometimes|required|string|max:255',
+            'isbn'         => 'nullable|string|max:13',
+            'publish_year' => 'sometimes|required|integer|min:1000|max:' . (date('Y') + 1),
+            'pages'        => 'sometimes|required|integer|min:1',
+            'price'        => 'sometimes|required|integer|min:0',
+            'stock'        => 'nullable|integer|min:0',
+            'description'  => 'nullable|string',
+            'cover_type'   => 'nullable|in:paperback,hardcover',
+            'is_active'    => 'nullable|boolean',
+            'image'        => 'nullable|image|mimes:jpeg,png,jpg,webp|max:2048',
+        ]);
+
+        if (isset($validated['title']) && $validated['title'] !== $book->title) {
+            $validated['slug'] = Str::slug($validated['title']) . '-' . time();
+        }
+
+        if ($request->hasFile('image')) {
+            if ($book->image) {
+                $oldPath = str_replace('/storage/', '', $book->image);
+                Storage::disk('public')->delete($oldPath);
+            }
+            $path = $request->file('image')->store('books', 'public');
+            $validated['image'] = Storage::url($path);
+        }
+
+        $book->update($validated);
+
+        return response()->json([
+            'status' => 'success',
+            'message' => 'Cập nhật thành công',
+            'data' => $book
+        ], 200);
+    }
+
+    // Doi trang thai hien thi
+    public function toggleStatus($id)
+    {
+        $book = Book::findOrFail($id);
+        $book->is_active = !$book->is_active;
+        $book->save();
+
+        return response()->json([
+            'status' => 'success',
+            'message' => 'Đổi trạng thái hiển thị thành công',
+            'data' => ['id' => $book->id, 'is_active' => $book->is_active]
+        ], 200);
+    }
+
+    // Xoa sach
+    public function destroy($id)
+    {
+        $book = Book::findOrFail($id);
+        if ($book->image) {
+            $oldPath = str_replace('/storage/', '', $book->image);
+            Storage::disk('public')->delete($oldPath);
+        }
+        $book->delete();
+
+        return response()->json(['status' => 'success', 'message' => 'Xóa thành công'], 200);
+    }
+}
