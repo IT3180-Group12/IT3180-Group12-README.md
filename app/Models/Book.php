@@ -8,6 +8,7 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Support\Facades\Storage;
 
 class Book extends Model
 {
@@ -75,8 +76,25 @@ class Book extends Model
     }
 
     /**
-     * Scope for books visible to customers (BR-08, BR-09).
-     * Sách phải đang active VÀ danh mục của sách cũng phải đang active.
+     * Lấy đường dẫn ảnh bìa sách.
+     */
+    public function coverUrl(): string
+    {
+        if ($this->image && Storage::disk('public')->exists($this->image)) {
+            return Storage::disk('public')->url($this->image);
+        }
+
+        $demo = 'images/demo/'.$this->slug.'.svg';
+
+        if (file_exists(public_path($demo))) {
+            return asset($demo);
+        }
+
+        return asset('images/book-placeholder.svg');
+    }
+
+    /**
+     * Chỉ lấy sách và danh mục đang được hiển thị.
      *
      * @param  Builder<Book>  $query
      */
