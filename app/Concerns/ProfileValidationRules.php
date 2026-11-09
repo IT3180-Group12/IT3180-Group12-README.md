@@ -49,4 +49,25 @@ trait ProfileValidationRules
                 : Rule::unique(User::class)->ignore($userId),
         ];
     }
+
+    /**
+     * Get the validation rules used to validate Vietnamese mobile numbers.
+     *
+     * @return array<int, string>
+     */
+    protected function phoneRules(): array
+    {
+        return ['nullable', 'string', 'regex:/^0(3|5|7|8|9)[0-9]{8}$/'];
+    }
+
+    /**
+     * Strip separators and convert +84 / 84 prefixes to a leading 0.
+     */
+    protected function normalizePhone(?string $phone): ?string
+    {
+        $phone = preg_replace('/[\s.\-]/', '', (string) $phone);
+        $phone = preg_replace('/^(\+84|84)/', '0', $phone);
+
+        return $phone === '' ? null : $phone;
+    }
 }
