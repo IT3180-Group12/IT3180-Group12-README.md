@@ -1,5 +1,7 @@
 <?php
 
+use App\Http\Controllers\Admin\CategoryController;
+use App\Livewire\Admin\Categories\Index as CategoryIndex;
 use Illuminate\Support\Facades\Route;
 
 Route::view('/', 'welcome')->name('home');
@@ -9,11 +11,18 @@ Route::middleware(['auth', 'verified'])->group(function () {
 });
 
 Route::middleware(['auth', 'can:admin'])
-    ->prefix('admin')   // add 'admin' to all routes below, e.g. / = /admin/
-    ->name('admin.')    // add 'admin.' to all route names below, e.g. dashboard = admin.dashboard
+    ->prefix('admin')
+    ->name('admin.')
     ->group(function () {
-        Route::view('/', 'admin.dashboard')->name('dashboard');  // admin.dashboard = resources/views/admin/dashboard.blade.php
-        // add more admin routes here, e.g. Route::view('users', 'admin.users')->name('users');
+        Route::view('/', 'admin.dashboard')->name('dashboard');
+
+        // Task 1.4.1 - SP-05 Category Management
+        Route::livewire('categories', CategoryIndex::class)->name('categories.index');
+        Route::post('categories', [CategoryController::class, 'store'])->name('categories.store');
+        Route::put('categories/{category}', [CategoryController::class, 'update'])->name('categories.update');
+        Route::patch('categories/{category}', [CategoryController::class, 'update']);
+        Route::delete('categories/{category}', [CategoryController::class, 'destroy'])->name('categories.destroy');
+        Route::patch('categories/{category}/toggle', [CategoryController::class, 'toggleActive'])->name('categories.toggle');
     });
 
 require __DIR__.'/settings.php';
