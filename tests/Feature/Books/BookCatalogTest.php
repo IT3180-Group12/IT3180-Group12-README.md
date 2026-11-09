@@ -2,6 +2,10 @@
 
 use App\Models\Book;
 use App\Models\Category;
+use App\Models\Order;
+use App\Models\User;
+use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Storage;
 
 test('khách vãng lai xem được trang danh sách sách', function () {
     Book::factory()->create();
@@ -148,4 +152,168 @@ test('tên sách chứa mã HTML được hiển thị dạng chữ, không ch�
     $this->get(route('books.index'))
         ->assertDontSee('<script>alert(1)</script>', false)
         ->assertSee('&lt;script&gt;', false);
+});
+
+test('sách thuộc danh mục bị ẩn không được khách truy cập', function () {
+    $hiddenCategory = Category::factory()->create([
+        'is_active' => false,
+    ]);
+
+    $hiddenBook = Book::factory()->create([
+        'category_id' => $hiddenCategory->id,
+        'title' => 'Sach an theo danh muc',
+        'publisher' => 'NXB Chi Co Trong Danh Muc An',
+        'is_active' => true,
+    ]);
+
+    $visibleCategory = Category::factory()->create([
+        'is_active' => true,
+    ]);
+
+    $visibleBook = Book::factory()->create([
+        'category_id' => $visibleCategory->id,
+        'publisher' => 'NXB Dang Hien',
+        'is_active' => true,
+    ]);
+
+    $response = $this->get(route('books.index'));
+
+    $response->assertOk();
+
+    $books = $response->viewData('books');
+
+    expect($books->pluck('id')->all())
+        ->toContain($visibleBook->id)
+        ->not->toContain($hiddenBook->id);
+
+    expect($response->viewData('categories')->pluck('id')->all())
+        ->not->toContain($hiddenCategory->id);
+
+    expect($response->viewData('publishers')->all())
+        ->not->toContain($hiddenBook->publisher);
+
+    foreach ([
+        ['q' => $hiddenBook->title],
+        ['category' => $hiddenCategory->slug],
+    ] as $filters) {
+        $filtered = $this->get(route('books.index', $filters));
+
+        $filtered->assertOk();
+
+        expect($filtered->viewData('books')->total())->toBe(0);
+    }
+
+    $this->get(route('books.show', $hiddenBook->slug))
+        ->assertNotFound();
+
+    $this->get(route('books.show', $visibleBook->slug))
+        ->assertOk();
+});
+
+test('catalog hiển thị ảnh bìa từ disk public', function () {
+    Storage::fake('public');
+
+    $path = UploadedFile::fake()
+        ->image('cover.jpg')
+        ->store('books', 'public');
+
+    $category = Category::factory()->create(['is_active' => true]);
+
+    $book = Book::factory()->create([
+        'category_id' => $category->id,
+        'is_active' => true,
+        'image' => $path,
+    ]);
+
+    $url = Storage::disk('public')->url($path);
+
+    $this->get(route('books.index'))
+        ->assertOk()
+        ->assertSee($url);
+
+    $this->get(route('books.show', $book->slug))
+        ->assertOk()
+        ->assertSee($url);
+});
+
+test('catalog dùng ảnh mặc định khi file ảnh bìa bị thiếu', function () {
+    Storage::fake('public');
+
+    $category = Category::factory()->create(['is_active' => true]);
+
+    $book = Book::factory()->create([
+        'category_id' => $category->id,
+        'is_active' => true,
+        'slug' => 'sach-kiem-thu-khong-co-anh-demo',
+        'image' => 'books/missing-cover.jpg',
+    ]);
+
+    $this->get(route('books.show', $book->slug))
+        ->assertOk()
+        ->assertSee(asset('images/book-placeholder.svg'));
+});
+
+test('bán chạy cộng số lượng và không tính đơn đã hủy', function () {
+    $user = User::factory()->create();
+    $category = Category::factory()->create(['is_active' => true]);
+
+    $attributes = [
+        'category_id' => $category->id,
+        'is_active' => true,
+        'price' => 100000,
+        'stock' => 200,
+    ];
+
+    $bestSeller = Book::factory()->create($attributes);
+    $secondBook = Book::factory()->create($attributes);
+    $unsoldBook = Book::factory()->create($attributes);
+
+    $purchases = [
+        [$bestSeller, 'completed', 4],
+        [$bestSeller, 'pending', 3],
+        [$secondBook, 'completed', 5],
+        [$secondBook, 'cancelled', 100],
+    ];
+
+    foreach ($purchases as [$book, $status, $quantity]) {
+        $subtotal = $book->price * $quantity;
+
+        $order = Order::create([
+            'user_id' => $user->id,
+            'recipient_name' => 'Khách kiểm thử',
+            'phone' => '0912345678',
+            'shipping_address' => 'Địa chỉ kiểm thử',
+            'subtotal' => $subtotal,
+            'shipping_fee' => 0,
+            'total' => $subtotal,
+            'payment_method' => 'cod',
+            'payment_status' => $status === 'completed' ? 'paid' : 'unpaid',
+            'status' => $status,
+        ]);
+
+        $order->items()->create([
+            'book_id' => $book->id,
+            'book_title' => $book->title,
+            'unit_price' => $book->price,
+            'quantity' => $quantity,
+        ]);
+    }
+
+    $response = $this->get(route('books.index', [
+        'sort' => 'bestseller',
+    ]));
+
+    $response->assertOk();
+
+    $books = $response->viewData('books');
+
+    expect($books->pluck('id')->all())->toBe([
+        $bestSeller->id,
+        $secondBook->id,
+        $unsoldBook->id,
+    ]);
+
+    expect($books->pluck('sold')->map(
+        fn ($quantity) => (int) $quantity
+    )->all())->toBe([7, 5, 0]);
 });

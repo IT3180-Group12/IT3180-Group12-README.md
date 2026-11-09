@@ -101,7 +101,7 @@
         </div>
 
         <div class="mt-8">
-            {{ $books->links() }}
+            {{ $books->links('pagination::tailwind') }}
         </div>
     @endif
 @endsection

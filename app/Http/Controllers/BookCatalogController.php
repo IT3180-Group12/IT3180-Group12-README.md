@@ -9,7 +9,7 @@ use App\Models\OrderItem;
 use Illuminate\Contracts\View\View;
 use Illuminate\Database\Eloquent\Builder;
 
-class BookController extends Controller
+class BookCatalogController extends Controller
 {
     /** Số sách trên một trang (BR-18). */
     private const PER_PAGE = 12;
@@ -22,7 +22,7 @@ class BookController extends Controller
         $filters = $request->validated();
 
         $query = Book::query()
-            ->where('is_active', true)
+            ->visibleToCustomers()
             ->with('category');
 
         $keyword = trim((string) ($filters['q'] ?? ''));
@@ -80,9 +80,12 @@ class BookController extends Controller
         return view('books.index', [
             'title' => 'Tất cả sách',
             'books' => $query->paginate(self::PER_PAGE)->withQueryString(),
-            'categories' => Category::query()->orderBy('name')->get(),
-            'publishers' => Book::query()
+            'categories' => Category::query()
                 ->where('is_active', true)
+                ->orderBy('name')
+                ->get(),
+            'publishers' => Book::query()
+                ->visibleToCustomers()
                 ->distinct()
                 ->orderBy('publisher')
                 ->pluck('publisher'),
@@ -96,7 +99,7 @@ class BookController extends Controller
     public function show(string $slug): View
     {
         $book = Book::query()
-            ->where('is_active', true)
+            ->visibleToCustomers()
             ->where('slug', $slug)
             ->with('category')
             ->firstOrFail();
