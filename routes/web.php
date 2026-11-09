@@ -1,7 +1,6 @@
 <?php
 
 use App\Http\Controllers\Admin\CategoryController;
-use App\Http\Middleware\EnsureUserIsAdmin;
 use App\Livewire\Admin\Categories\Index as CategoryIndex;
 use Illuminate\Support\Facades\Route;
 
@@ -11,7 +10,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::view('dashboard', 'dashboard')->name('dashboard');
 });
 
-Route::middleware(['auth', 'can:admin', EnsureUserIsAdmin::class])
+Route::middleware(['auth', 'can:admin'])
     ->prefix('admin')
     ->name('admin.')
     ->group(function () {
