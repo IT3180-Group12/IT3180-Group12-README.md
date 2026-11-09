@@ -26,6 +26,8 @@
         <env name="DB_CONNECTION" value="mysql"/>
         <env name="DB_DATABASE" value="bookstore_test"/>
         <env name="DB_URL" value=""/>
+        <server name="DB_URL" value=""/> <!-- <env> không ghi đè biến đã có sẵn trong shell, còn Laravel đọc $_SERVER trước. 
+        <server> luôn ghi đè $_SERVER nên chắc chắn xóa DB_URL. -->
         <env name="MAIL_MAILER" value="array"/>
         <env name="QUEUE_CONNECTION" value="sync"/>
         <env name="SESSION_DRIVER" value="array"/>

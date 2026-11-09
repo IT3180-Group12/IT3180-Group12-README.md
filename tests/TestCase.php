@@ -5,6 +5,7 @@ namespace Tests;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Testing\TestCase as BaseTestCase;
 use Laravel\Fortify\Features;
+use Tests\Support\TestDatabaseGuard;
 
 abstract class TestCase extends BaseTestCase
 {
@@ -19,14 +20,7 @@ abstract class TestCase extends BaseTestCase
     {
         $app = parent::createApplication();
 
-        $config = $app['config'];
-        $database = (string) $config->get('database.connections.'.$config->get('database.default').'.database');
-
-        if (! in_array($database, ['bookstore_test', 'testing_db', ':memory:'], true)) {
-            throw new \RuntimeException(
-                "Từ chối chạy test trên database [{$database}]. Chạy `php artisan config:clear` rồi thử lại."
-            );
-        }
+        TestDatabaseGuard::ensureSafe($app);
 
         return $app;
     }
