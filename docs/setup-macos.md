@@ -173,6 +173,9 @@ Nhập mật khẩu root vừa đặt. Khi thấy dấu nhắc `mysql>`, nhập 
 CREATE DATABASE bookstore CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
 CREATE USER 'bookstore'@'127.0.0.1' IDENTIFIED BY 'CHANGE_ME_LOCAL_PASSWORD';
 GRANT ALL PRIVILEGES ON bookstore.* TO 'bookstore'@'127.0.0.1';
+-- Database riêng cho test: php artisan test sẽ xóa sạch DB này mỗi lần chạy
+CREATE DATABASE bookstore_test CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
+GRANT ALL PRIVILEGES ON bookstore_test.* TO 'bookstore'@'127.0.0.1';
 EXIT;
 ```
 
@@ -299,7 +302,7 @@ Terminal in URL và giữ server chạy. Mở http://localhost:8000; thử đăn
 
 Muốn chạy lệnh khác thì mở Terminal tab mới bằng Command+T và cd về đúng app. Muốn dừng server, quay lại tab server và Ctrl+C; muốn chạy lại dùng lệnh serve.
 
-Trước khi chạy php artisan test, kiểm tra phpunit.xml/.env.testing dùng SQLite memory hoặc database test riêng; không dùng database demo thật. Test đặt hàng/tồn kho sau này cần thêm kiểm tra trên MySQL.
+Test chạy trên MySQL, database `bookstore_test` (khai báo trong `phpunit.xml`); DB này bị xóa và tạo lại mỗi lần chạy test, dữ liệu trong `bookstore` không bị đụng tới. Không chạy `php artisan config:cache` trên máy dev, vì config đã cache sẽ bỏ qua `phpunit.xml`.
 
 Nếu báo Vite manifest missing, kiểm tra npm install/build. Nếu có public/hot sót lại từ Vite đã dừng, kiểm tra trước khi bỏ file marker local đó; không xóa cả public. Khi đang sửa UI có thể chạy npm run dev ở tab riêng, nhưng lần đầu dùng bản build tĩnh cho dễ kiểm tra.
 
