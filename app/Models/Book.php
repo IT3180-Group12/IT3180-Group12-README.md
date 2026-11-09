@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use Database\Factories\BookFactory;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -75,13 +76,12 @@ class Book extends Model
     }
 
     /**
-     * Đường dẫn ảnh bìa, theo thứ tự ưu tiên:
-     * ảnh admin đã upload, rồi ảnh mẫu theo slug, cuối cùng là ảnh mặc định.
+     * Lấy đường dẫn ảnh bìa sách.
      */
     public function coverUrl(): string
     {
         if ($this->image && Storage::disk('public')->exists($this->image)) {
-            return Storage::url($this->image);
+            return Storage::disk('public')->url($this->image);
         }
 
         $demo = 'images/demo/'.$this->slug.'.svg';
@@ -91,5 +91,18 @@ class Book extends Model
         }
 
         return asset('images/book-placeholder.svg');
+    }
+
+    /**
+     * Chỉ lấy sách và danh mục đang được hiển thị.
+     *
+     * @param  Builder<Book>  $query
+     */
+    public function scopeVisibleToCustomers(Builder $query): void
+    {
+        $query->where('is_active', true)
+            ->whereHas('category', function (Builder $q): void {
+                $q->where('is_active', true);
+            });
     }
 }
