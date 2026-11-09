@@ -1,6 +1,7 @@
 <?php
 
 use App\Models\User;
+use Database\Seeders\UserSeeder;
 
 test('visitor vào /admin bị chuyển về trang đăng nhập', function () {
     $this->get('/admin')->assertRedirect(route('login'));
@@ -35,4 +36,18 @@ test('đăng xuất xong thì không vào /admin được nữa', function () {
         ->post(route('logout'));
 
     $this->get('/admin')->assertRedirect(route('login'));
+});
+
+test('chạy lại seeder không ghi đè tài khoản admin đã có', function () {
+    $this->seed(UserSeeder::class);
+
+    $admin = User::where('email', 'admin@bookstore.vn')->first();
+    $admin->password = 'MatKhauMoi@123';
+    $admin->save();
+
+    $this->seed(UserSeeder::class);
+
+    $admin->refresh();
+    expect(Hash::check('MatKhauMoi@123', $admin->password))->toBeTrue()
+        ->and($admin->role)->toBe('admin');
 });
