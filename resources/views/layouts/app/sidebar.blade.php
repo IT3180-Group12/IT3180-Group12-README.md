@@ -18,6 +18,13 @@
                 </flux:sidebar.group>
             </flux:sidebar.nav>
 
+            @can('admin') <!-- Only admin sees this -->
+                <flux:sidebar.item icon="shield-check" :href="route('admin.dashboard')"
+                    :current="request()->routeIs('admin.*')" wire:navigate>
+                    {{ __('Admin Playground') }}
+                </flux:sidebar.item>
+            @endcan
+
             <flux:spacer />
 
             <flux:sidebar.nav>

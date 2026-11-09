@@ -11,16 +11,14 @@ class UserSeeder extends Seeder
     public function run(): void
     {
         // 1. Tài khoản Quản trị viên (Admin)
-        User::firstOrCreate(
-            ['email' => 'admin@bookstore.vn'],
-            [
-                'name' => 'Quản trị viên',
-                'password' => Hash::make('Admin@123'),
-                'phone' => '0901234567',
-                'role' => 'admin',
-                'email_verified_at' => now(),
-            ]
-        );
+        $admin = User::firstOrNew(['email' => 'admin@bookstore.vn']);
+        $admin->forceFill([
+            'name' => 'Admin',
+            'password' => Hash::make('Admin@123'),  // chỉ chạy cho máy dev. Đổi mật khẩu khi deploy
+            'phone' => '0123456789',
+            'role' => 'admin',
+            'email_verified_at' => now(),
+        ])->save();
 
         // 2. Tài khoản Khách hàng 1 (Customer)
         User::firstOrCreate(
