@@ -253,3 +253,92 @@ test('direct HTTP store and update endpoints work for admin', function () {
         'is_active' => false,
     ]);
 });
+
+test('slug normalization rejects duplicate slug after normalization without database error', function () {
+    $this->actingAs($this->admin);
+
+    Category::factory()->create([
+        'name' => 'Khoa Học Tự Nhiên',
+        'slug' => 'khoa-hoc-tu-nhien',
+    ]);
+
+    // Người dùng nhập slug chưa chuẩn hóa dạng "khoa hoc tu nhien", sau khi chuẩn hóa sẽ trùng "khoa-hoc-tu-nhien"
+    Livewire::test(CategoryIndex::class)
+        ->set('name', 'Khoa Học Đời Sống')
+        ->set('slug', 'khoa hoc tu nhien')
+        ->call('createCategory')
+        ->assertHasErrors(['slug']);
+
+    $this->assertDatabaseMissing('categories', [
+        'name' => 'Khoa Học Đời Sống',
+    ]);
+});
+
+test('slug normalization rejects special characters only slug without database error', function () {
+    $this->actingAs($this->admin);
+
+    // Người dùng nhập slug chỉ gồm ký tự đặc biệt -> chuẩn hóa thành chuỗi rỗng
+    Livewire::test(CategoryIndex::class)
+        ->set('name', 'Sách Mới')
+        ->set('slug', '!#$%^&*()')
+        ->call('createCategory')
+        ->assertHasErrors(['slug']);
+
+    $this->assertDatabaseMissing('categories', [
+        'name' => 'Sách Mới',
+    ]);
+});
+
+test('update rejects normalized duplicate or empty slug without database error', function () {
+    $this->actingAs($this->admin);
+
+    $cat1 = Category::factory()->create(['name' => 'Danh Mục 1', 'slug' => 'danh-muc-1']);
+    $cat2 = Category::factory()->create(['name' => 'Danh Mục 2', 'slug' => 'danh-muc-2']);
+
+    // Cập nhật cat2 thành slug trùng cat1 sau chuẩn hóa
+    Livewire::test(CategoryIndex::class)
+        ->call('openEditModal', $cat2->id)
+        ->set('name', 'Danh Mục 2 Sửa')
+        ->set('slug', 'danh muc 1')
+        ->call('updateCategory')
+        ->assertHasErrors(['slug']);
+
+    // Cập nhật cat2 với slug toàn ký tự đặc biệt
+    Livewire::test(CategoryIndex::class)
+        ->call('openEditModal', $cat2->id)
+        ->set('name', 'Danh Mục 2 Sửa')
+        ->set('slug', '$$$%%%^^^')
+        ->call('updateCategory')
+        ->assertHasErrors(['slug']);
+
+    expect($cat2->fresh()->slug)->toBe('danh-muc-2');
+});
+
+test('customer is blocked from accessing livewire component or executing actions', function () {
+    $this->actingAs($this->customer);
+
+    Livewire::test(CategoryIndex::class)
+        ->assertForbidden();
+});
+
+test('revoked admin cannot execute livewire actions and database is unchanged', function () {
+    $this->actingAs($this->admin);
+
+    $category = Category::factory()->create([
+        'name' => 'Sách Tài Chính',
+        'slug' => 'sach-tai-chinh',
+        'is_active' => true,
+    ]);
+
+    // Admin mount thành công khi còn quyền
+    $component = Livewire::test(CategoryIndex::class);
+
+    // Thu hồi quyền admin (chuyển thành customer)
+    $this->admin->update(['role' => 'customer']);
+
+    // Gọi action khi đã mất quyền admin
+    $component->call('createCategory')
+        ->assertForbidden();
+
+    $this->assertDatabaseMissing('categories', ['name' => 'Sách Mới']);
+});

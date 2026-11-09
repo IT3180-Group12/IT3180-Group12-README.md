@@ -51,6 +51,11 @@ class Index extends Component
 
     public bool $showBlockedModal = false;
 
+    public function mount(): void
+    {
+        $this->authorize('viewAny', Category::class);
+    }
+
     public function updatingSearch(): void
     {
         $this->resetPage();
@@ -68,6 +73,8 @@ class Index extends Component
 
     public function openCreateModal(): void
     {
+        $this->authorize('create', Category::class);
+
         $this->resetValidation();
         $this->reset(['editingCategoryId', 'name', 'slug']);
         $this->is_active = true;
@@ -76,22 +83,34 @@ class Index extends Component
 
     public function createCategory(): void
     {
+        $this->authorize('create', Category::class);
+
+        // 1. Chuẩn hóa name và slug TRƯỚC KHI validate
+        $this->name = trim((string) preg_replace('/\s+/', ' ', $this->name));
+        $this->slug = $this->slug !== ''
+            ? Str::slug($this->slug)
+            : Str::slug($this->name);
+
+        // 2. Validate trên dữ liệu đã chuẩn hóa
         $this->validate([
             'name' => ['required', 'string', 'min:2', 'max:255', 'unique:categories,name'],
-            'slug' => ['required', 'string', 'max:255', 'unique:categories,slug'],
+            'slug' => ['required', 'string', 'min:2', 'max:255', 'unique:categories,slug'],
             'is_active' => ['boolean'],
         ], [
             'name.required' => 'Tên danh mục là bắt buộc.',
             'name.min' => 'Tên danh mục phải có ít nhất :min ký tự.',
             'name.max' => 'Tên danh mục không được vượt quá :max ký tự.',
             'name.unique' => 'Tên danh mục này đã tồn tại trong hệ thống.',
-            'slug.required' => 'Đường dẫn (slug) không được để trống.',
-            'slug.unique' => 'Đường dẫn (slug) này đã tồn tại.',
+            'slug.required' => 'Đường dẫn (slug) không được để trống hoặc chỉ chứa ký tự đặc biệt.',
+            'slug.min' => 'Đường dẫn (slug) phải có ít nhất :min ký tự.',
+            'slug.max' => 'Đường dẫn (slug) không được vượt quá :max ký tự.',
+            'slug.unique' => 'Đường dẫn (slug) này đã tồn tại trong hệ thống.',
         ]);
 
+        // 3. Lưu chính xác giá trị đã validate
         Category::create([
-            'name' => trim($this->name),
-            'slug' => Str::slug($this->slug ?: $this->name),
+            'name' => $this->name,
+            'slug' => $this->slug,
             'is_active' => $this->is_active,
         ]);
 
@@ -107,8 +126,10 @@ class Index extends Component
 
     public function openEditModal(int $categoryId): void
     {
-        $this->resetValidation();
         $category = Category::findOrFail($categoryId);
+        $this->authorize('update', $category);
+
+        $this->resetValidation();
 
         $this->editingCategoryId = $category->id;
         $this->name = $category->name;
@@ -125,7 +146,15 @@ class Index extends Component
         }
 
         $category = Category::findOrFail($this->editingCategoryId);
+        $this->authorize('update', $category);
 
+        // 1. Chuẩn hóa name và slug TRƯỚC KHI validate
+        $this->name = trim((string) preg_replace('/\s+/', ' ', $this->name));
+        $this->slug = $this->slug !== ''
+            ? Str::slug($this->slug)
+            : Str::slug($this->name);
+
+        // 2. Validate trên dữ liệu đã chuẩn hóa
         $this->validate([
             'name' => [
                 'required',
@@ -137,6 +166,7 @@ class Index extends Component
             'slug' => [
                 'required',
                 'string',
+                'min:2',
                 'max:255',
                 Rule::unique('categories', 'slug')->ignore($category->id),
             ],
@@ -146,13 +176,16 @@ class Index extends Component
             'name.min' => 'Tên danh mục phải có ít nhất :min ký tự.',
             'name.max' => 'Tên danh mục không được vượt quá :max ký tự.',
             'name.unique' => 'Tên danh mục này đã tồn tại trong hệ thống.',
-            'slug.required' => 'Đường dẫn (slug) không được để trống.',
-            'slug.unique' => 'Đường dẫn (slug) này đã tồn tại.',
+            'slug.required' => 'Đường dẫn (slug) không được để trống hoặc chỉ chứa ký tự đặc biệt.',
+            'slug.min' => 'Đường dẫn (slug) phải có ít nhất :min ký tự.',
+            'slug.max' => 'Đường dẫn (slug) không được vượt quá :max ký tự.',
+            'slug.unique' => 'Đường dẫn (slug) này đã tồn tại trong hệ thống.',
         ]);
 
+        // 3. Cập nhật chính xác giá trị đã validate
         $category->update([
-            'name' => trim($this->name),
-            'slug' => Str::slug($this->slug ?: $this->name),
+            'name' => $this->name,
+            'slug' => $this->slug,
             'is_active' => $this->is_active,
         ]);
 
@@ -169,6 +202,8 @@ class Index extends Component
     public function toggleStatus(int $categoryId): void
     {
         $category = Category::findOrFail($categoryId);
+        $this->authorize('update', $category);
+
         $category->update([
             'is_active' => ! $category->is_active,
         ]);
@@ -187,6 +222,7 @@ class Index extends Component
     public function confirmDelete(int $categoryId): void
     {
         $category = Category::withCount('books')->findOrFail($categoryId);
+        $this->authorize('update', $category);
 
         if (! $category->canBeDeleted()) {
             // Chặn xóa theo BR-09 vì đang có sách
@@ -211,13 +247,7 @@ class Index extends Component
         }
 
         $category = Category::findOrFail($this->deletingCategoryId);
-
-        if (! $category->canBeDeleted()) {
-            $this->showDeleteModal = false;
-            $this->confirmDelete($category->id);
-
-            return;
-        }
+        $this->authorize('delete', $category);
 
         $category->delete();
         $this->showDeleteModal = false;
@@ -237,6 +267,8 @@ class Index extends Component
         }
 
         $category = Category::findOrFail($this->blockedCategoryId);
+        $this->authorize('update', $category);
+
         $category->update(['is_active' => false]);
 
         $this->showBlockedModal = false;
@@ -251,6 +283,8 @@ class Index extends Component
 
     public function render(): View
     {
+        $this->authorize('viewAny', Category::class);
+
         $categoriesQuery = Category::withCount('books')
             ->when($this->search !== '', function ($query) {
                 $query->where(function ($q) {
