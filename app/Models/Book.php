@@ -75,13 +75,21 @@ class Book extends Model
     }
 
     /**
-     * Đường dẫn ảnh bìa; trả về ảnh mặc định khi sách chưa có ảnh
-     * hoặc khi file ảnh không tồn tại trên đĩa.
+     * Đường dẫn ảnh bìa, theo thứ tự ưu tiên:
+     * ảnh admin đã upload, rồi ảnh mẫu theo slug, cuối cùng là ảnh mặc định.
      */
     public function coverUrl(): string
     {
-        return $this->image && Storage::disk('public')->exists($this->image)
-            ? Storage::url($this->image)
-            : asset('images/book-placeholder.svg');
+        if ($this->image && Storage::disk('public')->exists($this->image)) {
+            return Storage::url($this->image);
+        }
+
+        $demo = 'images/demo/'.$this->slug.'.svg';
+
+        if (file_exists(public_path($demo))) {
+            return asset($demo);
+        }
+
+        return asset('images/book-placeholder.svg');
     }
 }
