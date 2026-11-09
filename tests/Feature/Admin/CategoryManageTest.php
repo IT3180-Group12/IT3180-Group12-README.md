@@ -333,8 +333,8 @@ test('revoked admin cannot execute livewire actions and database is unchanged', 
     // Admin mount thành công khi còn quyền
     $component = Livewire::test(CategoryIndex::class);
 
-    // Thu hồi quyền admin (chuyển thành customer)
-    $this->admin->update(['role' => 'customer']);
+    // Thu hồi quyền admin (chuyển thành customer) - dùng forceFill vì role bị loại khỏi $fillable để chống mass-assignment
+    $this->admin->forceFill(['role' => 'customer'])->save();
 
     // Gọi action khi đã mất quyền admin
     $component->call('createCategory')
