@@ -7,6 +7,7 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Support\Facades\Storage;
 
 class Book extends Model
 {
@@ -71,5 +72,16 @@ class Book extends Model
     public function stockMovements(): HasMany
     {
         return $this->hasMany(StockMovement::class);
+    }
+
+    /**
+     * Đường dẫn ảnh bìa; trả về ảnh mặc định khi sách chưa có ảnh
+     * hoặc khi file ảnh không tồn tại trên đĩa.
+     */
+    public function coverUrl(): string
+    {
+        return $this->image && Storage::disk('public')->exists($this->image)
+            ? Storage::url($this->image)
+            : asset('images/book-placeholder.svg');
     }
 }
