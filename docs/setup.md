@@ -138,6 +138,9 @@ Trong MySQL, thay mật khẩu mẫu bằng mật khẩu riêng:
 CREATE DATABASE bookstore CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
 CREATE USER 'bookstore'@'127.0.0.1' IDENTIFIED BY 'CHANGE_ME_LOCAL_PASSWORD';
 GRANT ALL PRIVILEGES ON bookstore.* TO 'bookstore'@'127.0.0.1';
+-- Database riêng cho test: php artisan test sẽ xóa sạch DB này mỗi lần chạy
+CREATE DATABASE bookstore_test CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
+GRANT ALL PRIVILEGES ON bookstore_test.* TO 'bookstore'@'127.0.0.1';
 EXIT;
 ```
 
@@ -179,7 +182,7 @@ php artisan serve --host=127.0.0.1 --port=8000
 
 Mở http://localhost:8000, thử đăng ký/đăng nhập của starter kit. Đây là app khung, chưa phải các chức năng sách/giỏ/đơn của dự án. MAIL_MAILER=log không gửi email thật; chưa thể nghiệm thu email reset mật khẩu.
 
-Test database phải dùng cấu hình test riêng trong phpunit.xml/.env.testing; không chạy test có reset database trên dữ liệu demo/production. Seeder admin/sách là task riêng, không có sẵn chỉ vì dùng starter kit.
+Test chạy trên MySQL, database `bookstore_test` (khai báo trong `phpunit.xml`, user/mật khẩu lấy từ `.env`). Mỗi lần chạy test, DB này bị xóa và tạo lại; dữ liệu trong `bookstore` không bị đụng tới. Không chạy `php artisan config:cache` trên máy dev: config đã cache sẽ bỏ qua `phpunit.xml` (`tests/TestCase.php` có chốt chặn và sẽ báo lỗi nếu gặp trường hợp này). Trên GitHub, CI dùng DB `testing_db` trong container MySQL riêng. Seeder admin/sách là task riêng, không có sẵn chỉ vì dùng starter kit.
 
 ## 7. Kiểm tra Git và secrets
 
