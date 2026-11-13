@@ -7,6 +7,7 @@ use App\Models\CartItem;
 use App\Models\Order;
 use App\Models\OrderItem;
 use App\Models\StockMovement;
+use App\Models\User;
 use Illuminate\Database\Seeder;
 
 class OrderSeeder extends Seeder
@@ -14,9 +15,15 @@ class OrderSeeder extends Seeder
     public function run(): void
     {
         $now = now();
+        $customerId = User::query()->where('email', 'vana@gmail.com')->value('id');
+        $adminId = User::query()->where('email', 'admin@bookstore.vn')->value('id');
 
-        // Tạo Giỏ hàng & Sản phẩm trong giỏ cho khách hàng (user_id = 2)
-        $cart = Cart::firstOrCreate(['user_id' => 2]);
+        if (! $customerId || ! $adminId) {
+            return;
+        }
+
+        // Tạo Giỏ hàng & Sản phẩm trong giỏ cho khách hàng mẫu
+        $cart = Cart::firstOrCreate(['user_id' => $customerId]);
 
         CartItem::firstOrCreate(
             [
@@ -29,7 +36,7 @@ class OrderSeeder extends Seeder
         );
 
         // Tạo Đơn hàng mẫu
-        // Khách (user_id = 2) mua:
+        // Khách hàng mẫu mua:
         // - 2 cuốn Book #1 (Clean Code): 350.000 x 2 = 700.000đ
         // - 1 cuốn Book #3 (Đắc Nhân Tâm): 88.000 x 1 = 88.000đ
         $subtotal = 788000;
@@ -39,7 +46,7 @@ class OrderSeeder extends Seeder
         $order = Order::firstOrCreate(
             ['id' => 1],
             [
-                'user_id' => 2,
+                'user_id' => $customerId,
                 'recipient_name' => 'Nguyễn Văn A',
                 'phone' => '0912345678',
                 'shipping_address' => 'Số 1 Đại Cồ Việt, Phường Bách Khoa, Hà Nội',
@@ -81,11 +88,11 @@ class OrderSeeder extends Seeder
         // Lịch sử kho (stock_movements)
         // Ràng buộc nghiệp vụ: books.stock == SUM(quantity_change)
         $movements = [
-            // Đợt 1: Nhập kho ban đầu (Admin thao tác, user_id = 1)
+            // Đợt 1: Nhập kho ban đầu (Admin thao tác)
             [
                 'book_id' => 1,
                 'order_id' => null,
-                'user_id' => 1,
+                'user_id' => $adminId,
                 'type' => 'import',
                 'quantity_change' => 50,
                 'note' => 'Nhập kho lô sách đầu tiên',
@@ -94,7 +101,7 @@ class OrderSeeder extends Seeder
             [
                 'book_id' => 2,
                 'order_id' => null,
-                'user_id' => 1,
+                'user_id' => $adminId,
                 'type' => 'import',
                 'quantity_change' => 30,
                 'note' => 'Nhập sách CNTT mới',
@@ -103,7 +110,7 @@ class OrderSeeder extends Seeder
             [
                 'book_id' => 3,
                 'order_id' => null,
-                'user_id' => 1,
+                'user_id' => $adminId,
                 'type' => 'import',
                 'quantity_change' => 100,
                 'note' => 'Nhập sách kỹ năng sống',
@@ -112,18 +119,18 @@ class OrderSeeder extends Seeder
             [
                 'book_id' => 4,
                 'order_id' => null,
-                'user_id' => 1,
+                'user_id' => $adminId,
                 'type' => 'import',
                 'quantity_change' => 15,
                 'note' => 'Nhập tiểu thuyết',
                 'created_at' => $now->copy()->subDays(5),
             ],
 
-            // Đợt 2: Xuất kho khi đơn hàng hoàn thành (user_id = 2 đặt)
+            // Đợt 2: Xuất kho khi đơn hàng hoàn thành
             [
                 'book_id' => 1,
                 'order_id' => $order->id,
-                'user_id' => 2,
+                'user_id' => $customerId,
                 'type' => 'sale',
                 'quantity_change' => -2, // 50 - 2 = 48 (Khớp books.stock)
                 'note' => 'Xuất kho cho đơn hàng #'.$order->id,
@@ -132,7 +139,7 @@ class OrderSeeder extends Seeder
             [
                 'book_id' => 3,
                 'order_id' => $order->id,
-                'user_id' => 2,
+                'user_id' => $customerId,
                 'type' => 'sale',
                 'quantity_change' => -1, // 100 - 1 = 99 (Khớp books.stock)
                 'note' => 'Xuất kho cho đơn hàng #'.$order->id,
@@ -141,7 +148,16 @@ class OrderSeeder extends Seeder
         ];
 
         foreach ($movements as $m) {
-            StockMovement::create($m);
+            StockMovement::firstOrCreate(
+                [
+                    'book_id' => $m['book_id'],
+                    'order_id' => $m['order_id'],
+                    'type' => $m['type'],
+                    'quantity_change' => $m['quantity_change'],
+                    'note' => $m['note'],
+                ],
+                $m
+            );
         }
     }
 }
