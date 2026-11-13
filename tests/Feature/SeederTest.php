@@ -1,13 +1,33 @@
 <?php
 
 use App\Models\Book;
+use App\Models\Category;
 use App\Models\StockMovement;
-use Database\Seeders\DatabaseSeeder;
+use App\Models\User;
 use Database\Seeders\OrderSeeder;
 
 test('order seeder is idempotent and maintains stock integrity', function () {
+    // Chuẩn bị dữ liệu mẫu với email chuẩn cho OrderSeeder
+    $category = Category::factory()->create();
+
+    User::factory()->create([
+        'id' => 1,
+        'email' => 'admin@bookstore.vn',
+        'role' => 'admin',
+    ]);
+    User::factory()->create([
+        'id' => 2,
+        'email' => 'vana@gmail.com',
+        'role' => 'customer',
+    ]);
+
+    Book::factory()->create(['id' => 1, 'category_id' => $category->id, 'stock' => 48]);
+    Book::factory()->create(['id' => 2, 'category_id' => $category->id, 'stock' => 30]);
+    Book::factory()->create(['id' => 3, 'category_id' => $category->id, 'stock' => 99]);
+    Book::factory()->create(['id' => 4, 'category_id' => $category->id, 'stock' => 15]);
+
     // Lần chạy 1
-    $this->seed(DatabaseSeeder::class);
+    $this->seed(OrderSeeder::class);
     $initialCount = StockMovement::count();
     $cleanCodeStock = Book::find(1)->stock;
 
