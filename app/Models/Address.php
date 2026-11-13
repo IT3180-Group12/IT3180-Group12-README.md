@@ -20,6 +20,7 @@ class Address extends Model
         'ward',
         'province',
         'is_default',
+        'district',
     ];
 
     protected function casts(): array
