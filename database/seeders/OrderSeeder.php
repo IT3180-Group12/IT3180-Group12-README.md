@@ -2,6 +2,7 @@
 
 namespace Database\Seeders;
 
+use App\Models\Book;
 use App\Models\Cart;
 use App\Models\CartItem;
 use App\Models\Order;
@@ -12,9 +13,15 @@ use Illuminate\Database\Seeder;
 
 class OrderSeeder extends Seeder
 {
+    /**
+     * Khởi tạo dữ liệu mẫu cho giỏ hàng, đơn hàng và lịch sử biến động kho.
+     * Áp dụng tính idempotent để có thể chạy lại nhiều lần mà không làm sai lệch tồn kho.
+     */
     public function run(): void
     {
         $now = now();
+
+        // Xác thực tài khoản khách hàng và quản trị viên từ CSDL
         $customerId = User::query()->where('email', 'vana@gmail.com')->value('id');
         $adminId = User::query()->where('email', 'admin@bookstore.vn')->value('id');
 
@@ -22,26 +29,36 @@ class OrderSeeder extends Seeder
             return;
         }
 
-        // Tạo Giỏ hàng & Sản phẩm trong giỏ cho khách hàng mẫu
+        // Xác thực các đầu sách mẫu bắt buộc phải tồn tại để đảm bảo toàn vẹn khóa ngoại
+        $books = Book::query()->whereIn('id', [1, 2, 3, 4])->get()->keyBy('id');
+        if ($books->count() < 4) {
+            return;
+        }
+
+        $book1 = $books->get(1);
+        $book2 = $books->get(2);
+        $book3 = $books->get(3);
+        $book4 = $books->get(4);
+
+        // Khởi tạo giỏ hàng và sản phẩm trong giỏ cho khách hàng
         $cart = Cart::firstOrCreate(['user_id' => $customerId]);
 
         CartItem::firstOrCreate(
             [
                 'cart_id' => $cart->id,
-                'book_id' => 2,
+                'book_id' => $book2->id,
             ],
             [
                 'quantity' => 1,
             ]
         );
 
-        // Tạo Đơn hàng mẫu
-        // Khách hàng mẫu mua:
-        // - 2 cuốn Book #1 (Clean Code): 350.000 x 2 = 700.000đ
-        // - 1 cuốn Book #3 (Đắc Nhân Tâm): 88.000 x 1 = 88.000đ
-        $subtotal = 788000;
+        // Khởi tạo đơn hàng mẫu kèm tính toán doanh số động dựa trên đơn giá sách thực tế
+        $unitPrice1 = $book1->price;
+        $unitPrice3 = $book3->price;
+        $subtotal = ($unitPrice1 * 2) + ($unitPrice3 * 1);
         $shippingFee = 30000;
-        $total = $subtotal + $shippingFee; // 818.000đ
+        $total = $subtotal + $shippingFee;
 
         $order = Order::firstOrCreate(
             ['id' => 1],
@@ -60,15 +77,15 @@ class OrderSeeder extends Seeder
             ]
         );
 
-        // Chi tiết đơn hàng (order_items)
+        // Snapshot thông tin sản phẩm và đơn giá tại thời điểm phát sinh đơn hàng
         OrderItem::firstOrCreate(
             [
                 'order_id' => $order->id,
-                'book_id' => 1,
+                'book_id' => $book1->id,
             ],
             [
-                'book_title' => 'Clean Code: A Handbook of Agile Software Craftsmanship',
-                'unit_price' => 350000,
+                'book_title' => $book1->title,
+                'unit_price' => $unitPrice1,
                 'quantity' => 2,
             ]
         );
@@ -76,21 +93,20 @@ class OrderSeeder extends Seeder
         OrderItem::firstOrCreate(
             [
                 'order_id' => $order->id,
-                'book_id' => 3,
+                'book_id' => $book3->id,
             ],
             [
-                'book_title' => 'Đắc Nhân Tâm',
-                'unit_price' => 88000,
+                'book_title' => $book3->title,
+                'unit_price' => $unitPrice3,
                 'quantity' => 1,
             ]
         );
 
-        // Lịch sử kho (stock_movements)
-        // Ràng buộc nghiệp vụ: books.stock == SUM(quantity_change)
+        // Lịch sử biến động kho thỏa mãn quy tắc: books.stock == SUM(quantity_change)
         $movements = [
-            // Đợt 1: Nhập kho ban đầu (Admin thao tác)
+            // Giai đoạn 1: Nhập kho ban đầu do quản trị viên thực hiện
             [
-                'book_id' => 1,
+                'book_id' => $book1->id,
                 'order_id' => null,
                 'user_id' => $adminId,
                 'type' => 'import',
@@ -99,7 +115,7 @@ class OrderSeeder extends Seeder
                 'created_at' => $now->copy()->subDays(5),
             ],
             [
-                'book_id' => 2,
+                'book_id' => $book2->id,
                 'order_id' => null,
                 'user_id' => $adminId,
                 'type' => 'import',
@@ -108,7 +124,7 @@ class OrderSeeder extends Seeder
                 'created_at' => $now->copy()->subDays(5),
             ],
             [
-                'book_id' => 3,
+                'book_id' => $book3->id,
                 'order_id' => null,
                 'user_id' => $adminId,
                 'type' => 'import',
@@ -117,7 +133,7 @@ class OrderSeeder extends Seeder
                 'created_at' => $now->copy()->subDays(5),
             ],
             [
-                'book_id' => 4,
+                'book_id' => $book4->id,
                 'order_id' => null,
                 'user_id' => $adminId,
                 'type' => 'import',
@@ -126,22 +142,22 @@ class OrderSeeder extends Seeder
                 'created_at' => $now->copy()->subDays(5),
             ],
 
-            // Đợt 2: Xuất kho khi đơn hàng hoàn thành
+            // Giai đoạn 2: Xuất kho phục vụ đơn hàng đã hoàn tất
             [
-                'book_id' => 1,
+                'book_id' => $book1->id,
                 'order_id' => $order->id,
                 'user_id' => $customerId,
                 'type' => 'sale',
-                'quantity_change' => -2, // 50 - 2 = 48 (Khớp books.stock)
+                'quantity_change' => -2,
                 'note' => 'Xuất kho cho đơn hàng #'.$order->id,
                 'created_at' => $now,
             ],
             [
-                'book_id' => 3,
+                'book_id' => $book3->id,
                 'order_id' => $order->id,
                 'user_id' => $customerId,
                 'type' => 'sale',
-                'quantity_change' => -1, // 100 - 1 = 99 (Khớp books.stock)
+                'quantity_change' => -1,
                 'note' => 'Xuất kho cho đơn hàng #'.$order->id,
                 'created_at' => $now,
             ],
