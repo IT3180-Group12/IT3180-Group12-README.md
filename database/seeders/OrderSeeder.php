@@ -141,7 +141,16 @@ class OrderSeeder extends Seeder
         ];
 
         foreach ($movements as $m) {
-            StockMovement::create($m);
+            StockMovement::firstOrCreate(
+                [
+                    'book_id'         => $m['book_id'],
+                    'order_id'        => $m['order_id'],
+                    'type'            => $m['type'],
+                    'quantity_change' => $m['quantity_change'],
+                    'note'            => $m['note'],
+                ],    
+                $m
+            );
         }
     }
 }
