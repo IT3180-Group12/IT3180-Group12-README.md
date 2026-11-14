@@ -112,38 +112,29 @@ class BookController extends Controller
         $oldPath = $book->image;
         $newPath = null;
         unset($validated['image']);
-        
         $imageFile = $request->file('image');
-        
         if ($imageFile instanceof UploadedFile) {
             $path = $imageFile->store('books', 'public');
-        
             abort_if($path === false, 500, 'Could not save the cover image.');
-        
             $newPath = $path;
             $validated['image'] = $newPath;
         }
-        
         try {
             $book->update($validated);
         } catch (\Throwable $exception) {
             if ($newPath !== null) {
                 Storage::disk('public')->delete($newPath);
             }
-        
             throw $exception;
         }
-        
         if ($newPath !== null && $oldPath !== null) {
             $oldPath = str_starts_with($oldPath, '/storage/')
                 ? substr($oldPath, strlen('/storage/'))
                 : $oldPath;
-        
             if (str_starts_with($oldPath, 'books/')) {
                 Storage::disk('public')->delete($oldPath);
             }
         }
-
         return response()->json([
             'status' => 'success',
             'message' => 'Cập nhật thành công',
