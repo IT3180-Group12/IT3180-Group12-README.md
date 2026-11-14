@@ -1,5 +1,6 @@
 <?php
 
+use App\Livewire\Settings\Addresses;
 use App\Livewire\Settings\Appearance;
 use App\Livewire\Settings\Profile;
 use App\Livewire\Settings\Security;
@@ -7,6 +8,7 @@ use Illuminate\Support\Facades\Route;
 
 Route::middleware(['auth'])->group(function () {
     Route::redirect('settings', 'settings/profile');
+    Route::livewire('settings/addresses', Addresses::class)->name('addresses.index');
 
     Route::livewire('settings/profile', Profile::class)->name('profile.edit');
 });
