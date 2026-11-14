@@ -40,7 +40,6 @@ Route::middleware(['auth', 'can:admin'])
             Route::get('{id}', [BookController::class, 'show'])->name('show');
             Route::post('{id}', [BookController::class, 'update'])->name('update');
             Route::patch('{id}/status', [BookController::class, 'toggleStatus'])->name('toggle');
-            Route::delete('{id}', [BookController::class, 'destroy'])->name('destroy');
         });
     });
 
