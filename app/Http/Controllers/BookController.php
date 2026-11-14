@@ -135,7 +135,7 @@ class BookController extends Controller
                 Storage::disk('public')->delete($oldPath);
             }
         }
-        
+
         return response()->json([
             'status' => 'success',
             'message' => 'Cập nhật thành công',
