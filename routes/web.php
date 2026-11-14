@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\Admin\CategoryController;
 use App\Http\Controllers\BookCatalogController;
+use App\Http\Controllers\BookController;
 use App\Livewire\Admin\Categories\Index as CategoryIndex;
 use Illuminate\Support\Facades\Route;
 
@@ -31,6 +32,15 @@ Route::middleware(['auth', 'can:admin'])
         Route::patch('categories/{category}', [CategoryController::class, 'update']);
         Route::delete('categories/{category}', [CategoryController::class, 'destroy'])->name('categories.destroy');
         Route::patch('categories/{category}/toggle', [CategoryController::class, 'toggleActive'])->name('categories.toggle');
+
+        // Task 1.4.2 - SP-06 Book Management (Admin)
+        Route::prefix('books')->name('books.')->group(function () {
+            Route::get('/', [BookController::class, 'index'])->name('index');
+            Route::post('/', [BookController::class, 'store'])->name('store');
+            Route::get('{id}', [BookController::class, 'show'])->name('show');
+            Route::post('{id}', [BookController::class, 'update'])->name('update');
+            Route::patch('{id}/status', [BookController::class, 'toggleStatus'])->name('toggle');
+        });
     });
 
 require __DIR__.'/settings.php';
