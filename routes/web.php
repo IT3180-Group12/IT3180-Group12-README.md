@@ -44,14 +44,4 @@ Route::middleware(['auth', 'can:admin'])
         });
     });
 
-// Tương thích API endpoints cho các bài test và API client
-Route::prefix('api/books')->group(function () {
-    Route::get('/', [BookController::class, 'index']);
-    Route::post('/', [BookController::class, 'store']);
-    Route::get('{id}', [BookController::class, 'show']);
-    Route::post('{id}', [BookController::class, 'update']);
-    Route::patch('{id}/status', [BookController::class, 'toggleStatus']);
-    Route::delete('{id}', [BookController::class, 'destroy']);
-});
-
 require __DIR__.'/settings.php';
