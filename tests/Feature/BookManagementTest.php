@@ -12,11 +12,11 @@ use Tests\TestCase;
 class BookManagementTest extends TestCase
 {
     use RefreshDatabase;
-    
+
     protected function setUp(): void
     {
         parent::setUp();
-    
+
         $this->actingAs(User::factory()->admin()->create());
     }
 
