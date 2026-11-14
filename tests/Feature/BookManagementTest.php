@@ -12,6 +12,12 @@ use Tests\TestCase;
 class BookManagementTest extends TestCase
 {
     use RefreshDatabase;
+    protected function setUp(): void    
+    {
+        parent::setUp();
+    
+        $this->actingAs(User::factory()->admin()->create());
+    }
 
     private function getOrCreateCategory(): Category
     {
@@ -24,7 +30,7 @@ class BookManagementTest extends TestCase
     /** 1. Test xem danh sach */
     public function test_can_get_book_list(): void
     {
-        $response = $this->getJson('/api/books');
+        $response = $this->getJson('/admin/books');
 
         $response->assertStatus(200)
             ->assertJsonStructure(['status', 'data']);
@@ -46,7 +52,7 @@ class BookManagementTest extends TestCase
             'price' => 125000,
         ]);
 
-        $response = $this->getJson("/api/books/{$book->id}");
+        $response = $this->getJson("/admin/books/{$book->id}");
 
         $response->assertStatus(200)
             ->assertJsonPath('status', 'success')
@@ -72,7 +78,7 @@ class BookManagementTest extends TestCase
             'image' => UploadedFile::fake()->create('cover.jpg', 1500, 'image/jpeg'),
         ];
 
-        $response = $this->postJson('/api/books', $payload);
+        $response = $this->postJson('/admin/books', $payload);
 
         $response->assertStatus(201)
             ->assertJsonPath('status', 'success');
@@ -105,7 +111,7 @@ class BookManagementTest extends TestCase
             'pages' => 180,
         ];
 
-        $response = $this->postJson("/api/books/{$book->id}", $updatePayload);
+        $response = $this->postJson("/admin/books/{$book->id}", $updatePayload);
 
         $response->assertStatus(200)
             ->assertJsonPath('status', 'success');
@@ -120,7 +126,7 @@ class BookManagementTest extends TestCase
     /** 5. Test yeu cau bat buoc nhap du truong khi tao */
     public function test_create_book_requires_mandatory_fields(): void
     {
-        $response = $this->postJson('/api/books', []);
+        $response = $this->postJson('/admin/books', []);
 
         $response->assertStatus(422)
             ->assertJsonValidationErrors(['title', 'category_id', 'author', 'publisher', 'price', 'pages']);
@@ -142,7 +148,7 @@ class BookManagementTest extends TestCase
             'price' => 90000,
         ]);
 
-        $response = $this->getJson('/api/books?publisher=Văn hóa');
+        $response = $this->getJson('/admin/books?publisher=Văn hóa');
 
         $response->assertStatus(200);
         $this->assertTrue(collect($response->json('data.data'))->pluck('publisher')->contains('NXB Văn hóa Thông tin'));
@@ -165,7 +171,7 @@ class BookManagementTest extends TestCase
             'is_active' => true,
         ]);
 
-        $response = $this->patchJson("/api/books/{$book->id}/status");
+        $response = $this->patchJson("/admin/books/{$book->id}/status");
 
         $response->assertStatus(200)
             ->assertJsonPath('data.is_active', false);
