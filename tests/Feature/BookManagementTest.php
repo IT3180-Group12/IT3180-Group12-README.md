@@ -12,7 +12,8 @@ use Tests\TestCase;
 class BookManagementTest extends TestCase
 {
     use RefreshDatabase;
-    protected function setUp(): void    
+    
+    protected function setUp(): void
     {
         parent::setUp();
     
