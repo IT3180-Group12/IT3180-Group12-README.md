@@ -8,6 +8,7 @@ use Illuminate\Http\Request;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
+use Illuminate\Validation\Rule;
 
 class BookController extends Controller
 {
@@ -42,10 +43,10 @@ class BookController extends Controller
             'title' => 'required|string|max:255',
             'author' => 'required|string|max:255',
             'publisher' => 'required|string|max:255',
-            'isbn' => 'nullable|string|max:13',
-            'publish_year' => 'required|integer|min:1000|max:'.(date('Y') + 1),
+            'isbn' => ['nullable', 'string', 'regex:/\A(?:[0-9]{10}|[0-9]{13})\z/', Rule::unique('books', 'isbn')],
+            'publish_year' => 'required|integer|min:1900|max:'.now()->year,
             'pages' => 'required|integer|min:1',
-            'price' => 'required|integer|min:0',
+            'price' => 'required|integer|min:1',
             'stock' => 'nullable|integer|min:0',
             'description' => 'nullable|string',
             'cover_type' => 'nullable|in:paperback,hardcover',
@@ -60,7 +61,7 @@ class BookController extends Controller
             if ($imageFile instanceof UploadedFile) {
                 $path = $imageFile->store('books', 'public');
                 if ($path !== false) {
-                    $validated['image'] = Storage::url($path);
+                    $validated['image'] = $path;
                 }
             }
         }
@@ -93,10 +94,10 @@ class BookController extends Controller
             'title' => 'sometimes|required|string|max:255',
             'author' => 'sometimes|required|string|max:255',
             'publisher' => 'sometimes|required|string|max:255',
-            'isbn' => 'nullable|string|max:13',
-            'publish_year' => 'sometimes|required|integer|min:1000|max:'.(date('Y') + 1),
+            'isbn' => ['sometimes', 'nullable', 'string', 'regex:/\A(?:[0-9]{10}|[0-9]{13})\z/', Rule::unique('books', 'isbn')->ignore($book->id)],
+            'publish_year' => 'sometimes|required|integer|min:1900|max:'.now()->year,
             'pages' => 'sometimes|required|integer|min:1',
-            'price' => 'sometimes|required|integer|min:0',
+            'price' => 'sometimes|required|integer|min:1',
             'stock' => 'nullable|integer|min:0',
             'description' => 'nullable|string',
             'cover_type' => 'nullable|in:paperback,hardcover',
@@ -108,21 +109,40 @@ class BookController extends Controller
             $validated['slug'] = Str::slug($validated['title']).'-'.time();
         }
 
-        if ($request->hasFile('image')) {
-            if ($book->image) {
-                $oldPath = str_replace('/storage/', '', $book->image);
+        $oldPath = $book->image;
+        $newPath = null;
+        unset($validated['image']);
+        
+        $imageFile = $request->file('image');
+        
+        if ($imageFile instanceof UploadedFile) {
+            $path = $imageFile->store('books', 'public');
+        
+            abort_if($path === false, 500, 'Could not save the cover image.');
+        
+            $newPath = $path;
+            $validated['image'] = $newPath;
+        }
+        
+        try {
+            $book->update($validated);
+        } catch (\Throwable $exception) {
+            if ($newPath !== null) {
+                Storage::disk('public')->delete($newPath);
+            }
+        
+            throw $exception;
+        }
+        
+        if ($newPath !== null && $oldPath !== null) {
+            $oldPath = str_starts_with($oldPath, '/storage/')
+                ? substr($oldPath, strlen('/storage/'))
+                : $oldPath;
+        
+            if (str_starts_with($oldPath, 'books/')) {
                 Storage::disk('public')->delete($oldPath);
             }
-            $imageFile = $request->file('image');
-            if ($imageFile instanceof UploadedFile) {
-                $path = $imageFile->store('books', 'public');
-                if ($path !== false) {
-                    $validated['image'] = Storage::url($path);
-                }
-            }
         }
-
-        $book->update($validated);
 
         return response()->json([
             'status' => 'success',
