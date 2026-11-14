@@ -145,18 +145,4 @@ class BookController extends Controller
             'data' => ['id' => $book->id, 'is_active' => $book->is_active],
         ], 200);
     }
-
-    // Xoa sach
-    public function destroy(int|string $id): JsonResponse
-    {
-        /** @var Book $book */
-        $book = Book::findOrFail($id);
-        if ($book->image) {
-            $oldPath = str_replace('/storage/', '', $book->image);
-            Storage::disk('public')->delete($oldPath);
-        }
-        $book->delete();
-
-        return response()->json(['status' => 'success', 'message' => 'Xóa thành công'], 200);
-    }
 }
