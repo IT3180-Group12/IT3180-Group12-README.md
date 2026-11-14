@@ -14,15 +14,10 @@ use Livewire\Component;
 class Addresses extends Component
 {
     public string $recipientName = '';
-
     public string $phone = '';
-
     public string $province = '';
-
     public string $district = '';
-
     public string $ward = '';
-
     public string $street = '';
 
     #[Locked]
