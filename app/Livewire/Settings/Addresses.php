@@ -22,7 +22,7 @@ class Addresses extends Component
     public string $district = '';
 
     public string $ward = '';
-    
+
     public string $street = '';
 
     #[Locked]
