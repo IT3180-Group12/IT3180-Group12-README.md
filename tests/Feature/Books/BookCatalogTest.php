@@ -102,6 +102,7 @@ test('lọc theo nhà xuất bản và khoảng giá kết hợp được với 
 
 test('giá từ lớn hơn giá đến thì báo lỗi', function () {
     $this->get(route('books.index', ['min_price' => 500000, 'max_price' => 1000]))
+        ->assertRedirect(route('books.index'))
         ->assertSessionHasErrors('min_price');
 });
 

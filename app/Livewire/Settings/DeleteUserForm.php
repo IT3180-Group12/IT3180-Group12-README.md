@@ -4,7 +4,9 @@ namespace App\Livewire\Settings;
 
 use App\Concerns\PasswordValidationRules;
 use App\Livewire\Actions\Logout;
+use App\Models\User;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\DB;
 use Livewire\Component;
 
 class DeleteUserForm extends Component
@@ -22,7 +24,23 @@ class DeleteUserForm extends Component
             'password' => $this->currentPasswordRules(),
         ]);
 
-        tap(Auth::user(), $logout(...))->delete();
+        $deleted = DB::transaction(function (): bool {
+            $user = User::query()->lockForUpdate()->findOrFail(Auth::id());
+
+            if ($user->orders()->exists()) {
+                return false;
+            }
+
+            return (bool) $user->delete();
+        });
+
+        if (! $deleted) {
+            $this->addError('accountDeletion', 'This account could not be deleted. Accounts with existing orders must be retained.');
+
+            return;
+        }
+
+        $logout();
 
         $this->redirect('/', navigate: true);
     }

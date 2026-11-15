@@ -8,6 +8,8 @@ use Illuminate\Validation\Validator;
 
 class BookIndexRequest extends FormRequest
 {
+    protected $redirectRoute = 'books.index';
+
     /**
      * Trang danh sách sách mở cho cả khách vãng lai.
      */
