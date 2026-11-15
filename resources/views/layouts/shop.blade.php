@@ -6,28 +6,33 @@
 </head>
 <body class="min-h-screen bg-white text-zinc-900 antialiased dark:bg-zinc-900 dark:text-zinc-100">
     <header class="border-b border-zinc-200 dark:border-zinc-800">
-        <div class="mx-auto flex max-w-6xl flex-wrap items-center gap-4 px-4 py-4">
-            <a href="{{ route('books.index') }}" class="text-lg font-semibold whitespace-nowrap">
+        <div class="mx-auto flex max-w-6xl flex-wrap items-center gap-x-5 gap-y-3 px-4 py-4">
+            <a href="{{ route('home') }}" class="whitespace-nowrap text-lg font-bold">
                 Book Store
             </a>
 
+            <a href="{{ route('books.index') }}" class="text-sm font-medium hover:underline">
+                Tất cả sách
+            </a>
+
             <form action="{{ route('books.index') }}" method="GET"
-                  class="order-last w-full sm:order-none sm:w-auto sm:flex-1">
+                  class="order-last w-full md:order-none md:w-auto md:flex-1">
                 <label for="header-q" class="sr-only">Tìm sách</label>
                 <input id="header-q" type="search" name="q" value="{{ request('q') }}"
                        placeholder="Tìm theo tên sách, tác giả hoặc ISBN"
-                       class="w-full rounded-md border border-zinc-300 px-3 py-2 text-sm
-                              placeholder:text-zinc-400 focus:border-zinc-500 focus:outline-none
-                              dark:border-zinc-700 dark:bg-zinc-800">
+                       class="w-full rounded-full border border-zinc-200 bg-zinc-100 px-4 py-2.5 text-sm
+                              placeholder:text-zinc-500 focus:border-zinc-500 focus:outline-none
+                              dark:border-zinc-700 dark:bg-zinc-800 dark:placeholder:text-zinc-400">
             </form>
 
-            <nav class="ml-auto flex items-center gap-4 text-sm whitespace-nowrap">
+            <nav aria-label="Tài khoản" class="ml-auto flex flex-wrap items-center gap-4 text-sm">
                 @auth
                     <a href="{{ route('dashboard') }}" class="hover:underline">Tài khoản</a>
                 @else
                     @if (Route::has('login'))
                         <a href="{{ route('login') }}" class="hover:underline">Đăng nhập</a>
                     @endif
+
                     @if (Route::has('register'))
                         <a href="{{ route('register') }}" class="hover:underline">Đăng ký</a>
                     @endif
@@ -40,7 +45,7 @@
         @yield('content')
     </main>
 
-    <footer class="mt-12 border-t border-zinc-200 py-6 text-center text-sm text-zinc-500 dark:border-zinc-800">
+    <footer class="mt-12 border-t border-zinc-200 px-4 py-6 text-center text-sm text-zinc-500 dark:border-zinc-800">
         Book Store — Nhóm 12, học phần IT3180
     </footer>
 </body>
