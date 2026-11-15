@@ -150,7 +150,9 @@ class BookManagementTest extends TestCase
             'price' => 90000,
         ]);
 
-        $response = $this->getJson('/admin/books?publisher=Văn hóa');
+        $response = $this->getJson(route('admin.books.index', [
+            'publisher' => 'Văn hóa',
+        ]));
 
         $response->assertStatus(200);
         $this->assertTrue(collect($response->json('data.data'))->pluck('publisher')->contains('NXB Văn hóa Thông tin'));
