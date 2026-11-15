@@ -1,6 +1,7 @@
 <?php
 
 use App\Livewire\Settings\Profile;
+use App\Models\Order;
 use App\Models\User;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
@@ -207,4 +208,32 @@ test('correct password must be provided to delete account', function () {
     $response->assertHasErrors(['password']);
 
     expect($user->fresh())->not->toBeNull();
+});
+
+test('user with existing orders cannot delete their account', function () {
+    $user = User::factory()->create();
+
+    Order::query()->create([
+        'user_id' => $user->id,
+        'recipient_name' => 'Nguyễn Văn A',
+        'phone' => '0912345678',
+        'shipping_address' => 'Số 1 Đại Cồ Việt, Hà Nội',
+        'subtotal' => 100000,
+        'shipping_fee' => 30000,
+        'total' => 130000,
+        'payment_method' => 'cod',
+        'payment_status' => 'unpaid',
+        'status' => 'pending',
+    ]);
+
+    $this->actingAs($user);
+
+    $response = Livewire::test('settings.delete-user-form')
+        ->set('password', 'password')
+        ->call('deleteUser');
+
+    $response->assertHasErrors(['password']);
+
+    expect($user->fresh())->not->toBeNull();
+    expect(auth()->check())->toBeTrue();
 });
