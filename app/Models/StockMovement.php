@@ -9,8 +9,17 @@ class StockMovement extends Model
 {
     public const UPDATED_AT = null;
 
+    /** @var list<string> */
+    public const ALLOWED_TYPES = [
+        'import',
+        'sale',
+        'cancel_return',
+        'adjust',
+    ];
+
     protected $fillable = [
         'book_id',
+        'book_cover_id',
         'order_id',
         'user_id',
         'type',
@@ -21,8 +30,20 @@ class StockMovement extends Model
     protected function casts(): array
     {
         return [
+            'book_id' => 'integer',
+            'book_cover_id' => 'integer',
+            'order_id' => 'integer',
+            'user_id' => 'integer',
             'quantity_change' => 'integer',
         ];
+    }
+
+    protected static function booted(): void
+    {
+        static::saving(function (self $movement): void {
+            $cover = BookCover::resolveForModel($movement);
+            $movement->book_id = $cover->book_id;
+        });
     }
 
     /**
@@ -31,6 +52,14 @@ class StockMovement extends Model
     public function book(): BelongsTo
     {
         return $this->belongsTo(Book::class);
+    }
+
+    /**
+     * @return BelongsTo<BookCover, $this>
+     */
+    public function bookCover(): BelongsTo
+    {
+        return $this->belongsTo(BookCover::class);
     }
 
     /**

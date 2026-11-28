@@ -292,10 +292,14 @@ test('bán chạy cộng số lượng và không tính đơn đã hủy', funct
             'status' => $status,
         ]);
 
+        $cover = $book->covers()->firstOrFail();
+
         $order->items()->create([
             'book_id' => $book->id,
+            'book_cover_id' => $cover->id,
             'book_title' => $book->title,
-            'unit_price' => $book->price,
+            'cover_type' => $cover->cover_type,
+            'unit_price' => $cover->price,
             'quantity' => $quantity,
         ]);
     }

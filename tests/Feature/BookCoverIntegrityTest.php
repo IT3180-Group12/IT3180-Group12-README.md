@@ -1,0 +1,408 @@
+<?php
+
+use App\Models\Book;
+use App\Models\BookCover;
+use App\Models\Cart;
+use App\Models\CartItem;
+use App\Models\Category;
+use App\Models\Order;
+use App\Models\OrderItem;
+use App\Models\StockMovement;
+use App\Models\User;
+use App\Services\BookCoverService;
+use Database\Seeders\BookSeeder;
+use Database\Seeders\CategorySeeder;
+use Database\Seeders\OrderSeeder;
+use Database\Seeders\UserSeeder;
+use Illuminate\Database\QueryException;
+
+test('tạo sách bằng factory, Eloquent hoặc API luôn tự sinh book_cover mặc định', function () {
+    $category = Category::factory()->create(['is_active' => true]);
+
+    $factoryBook = Book::factory()->create([
+        'category_id' => $category->id,
+        'price' => 110000,
+        'stock' => 12,
+        'cover_type' => BookCover::COVER_PAPERBACK,
+    ]);
+
+    expect($factoryBook->covers)->toHaveCount(1)
+        ->and($factoryBook->covers->first()->price)->toBe(110000)
+        ->and($factoryBook->covers->first()->stock)->toBe(12)
+        ->and($factoryBook->covers->first()->cover_type)->toBe(BookCover::COVER_PAPERBACK);
+
+    $eloquentBook = Book::create([
+        'category_id' => $category->id,
+        'title' => 'Sách tạo trực tiếp',
+        'slug' => 'sach-tao-truc-tiep',
+        'author' => 'Tác giả',
+        'publisher' => 'NXB Trẻ',
+        'publish_year' => 2024,
+        'pages' => 200,
+        'price' => 95000,
+        'stock' => 7,
+        'cover_type' => BookCover::COVER_HARDCOVER,
+    ]);
+
+    expect($eloquentBook->covers()->count())->toBe(1)
+        ->and($eloquentBook->covers()->firstOrFail()->cover_type)->toBe(BookCover::COVER_HARDCOVER);
+
+    $this->actingAs(User::factory()->admin()->create());
+
+    $response = $this->postJson('/admin/books', [
+        'category_id' => $category->id,
+        'title' => 'Sách qua API mặc định',
+        'author' => 'Tác giả API',
+        'publisher' => 'NXB Kim Đồng',
+        'publish_year' => 2024,
+        'pages' => 180,
+        'price' => 135000,
+        'stock' => 9,
+    ]);
+
+    $response->assertCreated();
+    $apiBookId = (int) $response->json('data.id');
+    $apiBook = Book::with('covers')->findOrFail($apiBookId);
+
+    expect($apiBook->covers)->toHaveCount(1)
+        ->and($apiBook->covers->first()->price)->toBe(135000)
+        ->and($apiBook->covers->first()->stock)->toBe(9);
+});
+
+test('sách có nhiều loại bìa tự đồng bộ giá nhỏ nhất và tổng tồn kho sang books', function () {
+    $category = Category::factory()->create(['is_active' => true]);
+    $book = Book::factory()->withoutDefaultCover()->create([
+        'category_id' => $category->id,
+        'price' => 100000,
+        'stock' => 0,
+    ]);
+
+    $service = app(BookCoverService::class);
+    $service->syncCovers($book, [
+        ['cover_type' => BookCover::COVER_PAPERBACK, 'price' => 88000, 'stock' => 20],
+        ['cover_type' => BookCover::COVER_HARDCOVER, 'price' => 145000, 'stock' => 3],
+    ]);
+
+    $book->refresh();
+    expect($book->price)->toBe(88000)
+        ->and($book->stock)->toBe(23);
+
+    $hardcover = $book->covers()->where('cover_type', BookCover::COVER_HARDCOVER)->firstOrFail();
+    $hardcover->update(['price' => 70000, 'stock' => 5]);
+
+    $book->refresh();
+    expect($book->price)->toBe(70000)
+        ->and($book->stock)->toBe(25);
+});
+
+test('admin API tạo và cập nhật sách với nhiều loại bìa đồng thời chặn dữ liệu sai', function () {
+    $this->actingAs(User::factory()->admin()->create());
+    $category = Category::factory()->create(['is_active' => true]);
+
+    $invalidResponse = $this->postJson('/admin/books', [
+        'category_id' => $category->id,
+        'title' => 'Sách lỗi loại bìa',
+        'author' => 'Tác giả',
+        'publisher' => 'NXB',
+        'publish_year' => 2024,
+        'pages' => 200,
+        'covers' => [
+            ['cover_type' => 'limited', 'price' => 100000, 'stock' => 5],
+        ],
+    ]);
+    $invalidResponse->assertUnprocessable()->assertJsonValidationErrors(['covers.0.cover_type']);
+
+    $duplicateResponse = $this->postJson('/admin/books', [
+        'category_id' => $category->id,
+        'title' => 'Sách trùng loại bìa',
+        'author' => 'Tác giả',
+        'publisher' => 'NXB',
+        'publish_year' => 2024,
+        'pages' => 200,
+        'covers' => [
+            ['cover_type' => 'paperback', 'price' => 100000, 'stock' => 5],
+            ['cover_type' => 'paperback', 'price' => 120000, 'stock' => 2],
+        ],
+    ]);
+    $duplicateResponse->assertUnprocessable()->assertJsonValidationErrors(['covers.0.cover_type', 'covers.1.cover_type']);
+
+    $createResponse = $this->postJson('/admin/books', [
+        'category_id' => $category->id,
+        'title' => 'Sách hai biến thể',
+        'author' => 'Tác giả',
+        'publisher' => 'NXB',
+        'publish_year' => 2024,
+        'pages' => 250,
+        'covers' => [
+            ['cover_type' => 'paperback', 'price' => 90000, 'stock' => 10],
+            ['cover_type' => 'hardcover', 'price' => 160000, 'stock' => 4],
+        ],
+    ]);
+
+    $createResponse->assertCreated();
+    $bookId = (int) $createResponse->json('data.id');
+    $book = Book::findOrFail($bookId);
+
+    expect($book->price)->toBe(90000)
+        ->and($book->stock)->toBe(14)
+        ->and($book->covers()->count())->toBe(2);
+
+    // Cập nhật kiểu legacy trên 1 loại bìa phải đồng bộ vào book_covers lẫn books
+    $updateLegacy = $this->postJson("/admin/books/{$book->id}", [
+        'cover_type' => 'hardcover',
+        'price' => 150000,
+        'stock' => 6,
+    ]);
+    $updateLegacy->assertOk();
+
+    $book->refresh();
+    $hardcover = $book->covers()->where('cover_type', 'hardcover')->firstOrFail();
+    expect($hardcover->price)->toBe(150000)
+        ->and($hardcover->stock)->toBe(6)
+        ->and($book->price)->toBe(90000)
+        ->and($book->stock)->toBe(16);
+});
+
+test('cart_items cho phép mua đồng thời hai loại bìa nhưng chặn trùng biến thể hoặc sai sách', function () {
+    $user = User::factory()->create();
+    $cart = Cart::create(['user_id' => $user->id]);
+
+    $book = Book::factory()->withoutDefaultCover()->create();
+    $otherBook = Book::factory()->create();
+
+    $paperback = BookCover::factory()->paperback()->create(['book_id' => $book->id, 'price' => 80000, 'stock' => 10]);
+    $hardcover = BookCover::factory()->hardcover()->create(['book_id' => $book->id, 'price' => 140000, 'stock' => 5]);
+    $otherCover = $otherBook->covers()->firstOrFail();
+
+    CartItem::create([
+        'cart_id' => $cart->id,
+        'book_id' => $book->id,
+        'book_cover_id' => $paperback->id,
+        'quantity' => 1,
+    ]);
+
+    CartItem::create([
+        'cart_id' => $cart->id,
+        'book_id' => $book->id,
+        'book_cover_id' => $hardcover->id,
+        'quantity' => 2,
+    ]);
+
+    expect($cart->items()->count())->toBe(2);
+
+    expect(fn () => CartItem::create([
+        'cart_id' => $cart->id,
+        'book_id' => $book->id,
+        'book_cover_id' => $paperback->id,
+        'quantity' => 1,
+    ]))->toThrow(QueryException::class);
+
+    expect(fn () => CartItem::create([
+        'cart_id' => $cart->id,
+        'book_id' => $book->id,
+        'book_cover_id' => $otherCover->id,
+        'quantity' => 1,
+    ]))->toThrow(InvalidArgumentException::class);
+});
+
+test('order_items hỗ trợ nhiều loại bìa trong cùng đơn, lưu snapshot và chặn sai biến thể', function () {
+    $user = User::factory()->create();
+    $book = Book::factory()->withoutDefaultCover()->create();
+    $otherBook = Book::factory()->create();
+
+    $paperback = BookCover::factory()->paperback()->create(['book_id' => $book->id, 'price' => 88000, 'stock' => 20]);
+    $hardcover = BookCover::factory()->hardcover()->create(['book_id' => $book->id, 'price' => 145000, 'stock' => 10]);
+    $otherCover = $otherBook->covers()->firstOrFail();
+
+    $order = Order::create([
+        'user_id' => $user->id,
+        'recipient_name' => 'Khách hàng',
+        'phone' => '0912345678',
+        'shipping_address' => 'Hà Nội',
+        'subtotal' => 233000,
+        'shipping_fee' => 30000,
+        'total' => 263000,
+        'payment_method' => 'cod',
+        'payment_status' => 'unpaid',
+        'status' => 'pending',
+    ]);
+
+    $item1 = OrderItem::create([
+        'order_id' => $order->id,
+        'book_id' => $book->id,
+        'book_cover_id' => $paperback->id,
+        'book_title' => $book->title,
+        'unit_price' => $paperback->price,
+        'quantity' => 1,
+    ]);
+
+    $item2 = OrderItem::create([
+        'order_id' => $order->id,
+        'book_id' => $book->id,
+        'book_cover_id' => $hardcover->id,
+        'book_title' => $book->title,
+        'unit_price' => $hardcover->price,
+        'quantity' => 1,
+    ]);
+
+    expect($order->items()->count())->toBe(2)
+        ->and($item1->cover_type)->toBe(BookCover::COVER_PAPERBACK)
+        ->and($item2->cover_type)->toBe(BookCover::COVER_HARDCOVER);
+
+    expect(fn () => OrderItem::create([
+        'order_id' => $order->id,
+        'book_id' => $book->id,
+        'book_cover_id' => $paperback->id,
+        'book_title' => $book->title,
+        'unit_price' => $paperback->price,
+        'quantity' => 1,
+    ]))->toThrow(QueryException::class);
+
+    expect(fn () => OrderItem::create([
+        'order_id' => $order->id,
+        'book_id' => $book->id,
+        'book_cover_id' => $otherCover->id,
+        'book_title' => $book->title,
+        'unit_price' => $otherCover->price,
+        'quantity' => 1,
+    ]))->toThrow(InvalidArgumentException::class);
+});
+
+test('stock_movements và BookCoverService cập nhật tồn kho nguyên tử và chặn tồn kho âm', function () {
+    $user = User::factory()->admin()->create();
+    $book = Book::factory()->withoutDefaultCover()->create();
+    $otherBook = Book::factory()->create();
+
+    $paperback = BookCover::factory()->paperback()->create(['book_id' => $book->id, 'price' => 100000, 'stock' => 10]);
+    $hardcover = BookCover::factory()->hardcover()->create(['book_id' => $book->id, 'price' => 160000, 'stock' => 4]);
+    $otherCover = $otherBook->covers()->firstOrFail();
+
+    expect(fn () => StockMovement::create([
+        'book_id' => $book->id,
+        'book_cover_id' => $otherCover->id,
+        'user_id' => $user->id,
+        'type' => 'adjust',
+        'quantity_change' => 1,
+    ]))->toThrow(InvalidArgumentException::class);
+
+    $service = app(BookCoverService::class);
+    $service->adjustStock($hardcover->id, -2, 'sale', null, $user->id, 'Trừ kho test');
+
+    $hardcover->refresh();
+    $book->refresh();
+
+    expect($hardcover->stock)->toBe(2)
+        ->and($book->stock)->toBe(12)
+        ->and((int) StockMovement::where('book_cover_id', $hardcover->id)->sum('quantity_change'))->toBe(-2);
+
+    expect(fn () => $service->adjustStock($hardcover->id, -5, 'sale', null, $user->id))
+        ->toThrow(RuntimeException::class);
+
+    $hardcover->refresh();
+    expect($hardcover->stock)->toBe(2)
+        ->and(StockMovement::where('book_cover_id', $hardcover->id)->count())->toBe(1);
+
+    expect(fn () => $service->assertValidCoverType('limited'))
+        ->toThrow(InvalidArgumentException::class);
+
+    $availability = $service->checkStockAvailability($hardcover->id, 2, $book->id);
+    expect($availability['available'])->toBeTrue()
+        ->and($availability['stock'])->toBe(2)
+        ->and($availability['status'])->toBe('low_stock')
+        ->and($availability['label'])->toBe('Chỉ còn 2 cuốn');
+
+    $overRequest = $service->checkStockAvailability($hardcover->id, 3, $book->id);
+    expect($overRequest['available'])->toBeFalse()
+        ->and($overRequest['max_quantity'])->toBe(2);
+
+    expect(fn () => $service->checkStockAvailability($hardcover->id, 1, $otherBook->id))
+        ->toThrow(InvalidArgumentException::class);
+});
+
+test('lọc khoảng giá hoạt động chính xác theo từng biến thể book_covers', function () {
+    $category = Category::factory()->create(['is_active' => true]);
+
+    // Sách A: bìa mềm 80k, bìa cứng 150k (books.price = 80k)
+    $bookA = Book::factory()->withoutDefaultCover()->create([
+        'category_id' => $category->id,
+        'is_active' => true,
+        'title' => 'Sách đa biến thể A',
+    ]);
+    BookCover::factory()->paperback()->create(['book_id' => $bookA->id, 'price' => 80000, 'stock' => 10]);
+    BookCover::factory()->hardcover()->create(['book_id' => $bookA->id, 'price' => 150000, 'stock' => 5]);
+
+    // Sách B: bìa mềm 50k, bìa cứng 300k -> không có biến thể nào trong khoảng 90k..120k
+    $bookB = Book::factory()->withoutDefaultCover()->create([
+        'category_id' => $category->id,
+        'is_active' => true,
+        'title' => 'Sách đa biến thể B',
+    ]);
+    BookCover::factory()->paperback()->create(['book_id' => $bookB->id, 'price' => 50000, 'stock' => 10]);
+    BookCover::factory()->hardcover()->create(['book_id' => $bookB->id, 'price' => 300000, 'stock' => 5]);
+
+    $matchedHardcoverRange = $this->get(route('books.index', [
+        'min_price' => 120000,
+        'max_price' => 200000,
+    ]))->viewData('books');
+
+    expect($matchedHardcoverRange->pluck('id')->all())->toBe([$bookA->id]);
+
+    $noFalseMatch = $this->get(route('books.index', [
+        'min_price' => 90000,
+        'max_price' => 120000,
+    ]))->viewData('books');
+
+    expect($noFalseMatch)->toHaveCount(0);
+});
+
+test('cảnh báo sắp hết BR-17 kiểm tra theo từng biến thể kể cả khi tổng tồn kho sách lớn', function () {
+    $book = Book::factory()->withoutDefaultCover()->create();
+
+    $inStockCover = BookCover::factory()->paperback()->create(['book_id' => $book->id, 'price' => 90000, 'stock' => 50]);
+    $lowStockCover = BookCover::factory()->hardcover()->lowStock(2)->create(['book_id' => $book->id, 'price' => 150000]);
+
+    $otherBook = Book::factory()->withoutDefaultCover()->create();
+    $outOfStockCover = BookCover::factory()->paperback()->outOfStock()->create(['book_id' => $otherBook->id, 'price' => 70000]);
+
+    $book->refresh();
+
+    expect($book->stock)->toBe(52)
+        ->and($inStockCover->isLowStock())->toBeFalse()
+        ->and($lowStockCover->isLowStock())->toBeTrue()
+        ->and($lowStockCover->stockStatusLabel())->toBe('Chỉ còn 2 cuốn')
+        ->and($outOfStockCover->isOutOfStock())->toBeTrue()
+        ->and($outOfStockCover->stockStatusLabel())->toBe('Hết hàng')
+        ->and(BookCover::query()->lowStock()->pluck('id')->all())->toBe([$lowStockCover->id])
+        ->and(BookCover::query()->outOfStock()->pluck('id')->all())->toBe([$outOfStockCover->id]);
+});
+
+test('full seeder giữ toàn vẹn tồn kho theo từng book_cover và theo sách cha', function () {
+    $this->seed([
+        UserSeeder::class,
+        CategorySeeder::class,
+        BookSeeder::class,
+        OrderSeeder::class,
+    ]);
+
+    // Chạy lại lần 2 để kiểm tra idempotency
+    $this->seed([
+        BookSeeder::class,
+        OrderSeeder::class,
+    ]);
+
+    $covers = BookCover::query()->get();
+    expect($covers->count())->toBe(6);
+
+    foreach ($covers as $cover) {
+        $movementSum = (int) StockMovement::query()
+            ->where('book_cover_id', $cover->id)
+            ->sum('quantity_change');
+
+        expect($movementSum)->toBe($cover->stock);
+    }
+
+    foreach (Book::with('covers')->get() as $book) {
+        expect($book->stock)->toBe((int) $book->covers->sum('stock'))
+            ->and($book->price)->toBe((int) $book->covers->min('price'));
+    }
+});

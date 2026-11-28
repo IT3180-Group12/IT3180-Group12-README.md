@@ -3,6 +3,7 @@
 namespace Database\Seeders;
 
 use App\Models\Book;
+use App\Models\BookCover;
 use Illuminate\Database\Seeder;
 
 class BookSeeder extends Seeder
@@ -24,8 +25,11 @@ class BookSeeder extends Seeder
                 'stock' => 48,
                 'description' => 'Cuốn sách kinh điển về cách viết code sạch, dễ bảo trì và mở rộng.',
                 'image' => 'books/clean-code.jpg',
-                'cover_type' => 'paperback',
+                'cover_type' => BookCover::COVER_PAPERBACK,
                 'is_active' => true,
+                'extra_covers' => [
+                    ['cover_type' => BookCover::COVER_HARDCOVER, 'price' => 480000, 'stock' => 4],
+                ],
             ],
             [
                 'id' => 2,
@@ -41,8 +45,9 @@ class BookSeeder extends Seeder
                 'stock' => 30,
                 'description' => 'Nguyên lý thiết kế hệ thống dữ liệu phân tán, tin cậy và có khả năng mở rộng cao.',
                 'image' => 'books/ddia.jpg',
-                'cover_type' => 'hardcover',
+                'cover_type' => BookCover::COVER_HARDCOVER,
                 'is_active' => true,
+                'extra_covers' => [],
             ],
             [
                 'id' => 3,
@@ -58,8 +63,11 @@ class BookSeeder extends Seeder
                 'stock' => 99,
                 'description' => 'Nghệ thuật thu phục lòng người và đối nhân xử thế kinh điển mọi thời đại.',
                 'image' => 'books/dac-nhan-tam.jpg',
-                'cover_type' => 'paperback',
+                'cover_type' => BookCover::COVER_PAPERBACK,
                 'is_active' => true,
+                'extra_covers' => [
+                    ['cover_type' => BookCover::COVER_HARDCOVER, 'price' => 145000, 'stock' => 0],
+                ],
             ],
             [
                 'id' => 4,
@@ -75,13 +83,43 @@ class BookSeeder extends Seeder
                 'stock' => 15,
                 'description' => 'Hành trình đi tìm kho báu và lẽ sống của chàng chăn cừu Santiago.',
                 'image' => 'books/nha-gia-kim.jpg',
-                'cover_type' => 'paperback',
+                'cover_type' => BookCover::COVER_PAPERBACK,
                 'is_active' => true,
+                'extra_covers' => [],
             ],
         ];
 
-        foreach ($books as $b) {
-            Book::firstOrCreate(['id' => $b['id']], $b);
+        foreach ($books as $data) {
+            $extraCovers = $data['extra_covers'];
+            unset($data['extra_covers']);
+
+            $book = Book::firstOrCreate(['id' => $data['id']], $data);
+
+            BookCover::firstOrCreate(
+                [
+                    'book_id' => $book->id,
+                    'cover_type' => $data['cover_type'],
+                ],
+                [
+                    'price' => $data['price'],
+                    'stock' => $data['stock'],
+                ]
+            );
+
+            foreach ($extraCovers as $extra) {
+                BookCover::firstOrCreate(
+                    [
+                        'book_id' => $book->id,
+                        'cover_type' => $extra['cover_type'],
+                    ],
+                    [
+                        'price' => $extra['price'],
+                        'stock' => $extra['stock'],
+                    ]
+                );
+            }
+
+            $book->syncSummaryFromCovers();
         }
     }
 }

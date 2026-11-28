@@ -3,19 +3,24 @@
 namespace App\Http\Controllers;
 
 use App\Models\Book;
+use App\Models\BookCover;
+use App\Services\BookCoverService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 
 class BookController extends Controller
 {
+    public function __construct(private readonly BookCoverService $bookCoverService) {}
+
     // Lay danh sach, loc theo the loai, NXB, trang thai
     public function index(Request $request): JsonResponse
     {
-        $query = Book::with('category');
+        $query = Book::with(['category', 'covers']);
 
         if ($request->filled('category_id')) {
             $query->where('category_id', $request->input('category_id'));
@@ -46,39 +51,76 @@ class BookController extends Controller
             'isbn' => ['nullable', 'string', 'regex:/\A(?:[0-9]{10}|[0-9]{13})\z/', Rule::unique('books', 'isbn')],
             'publish_year' => 'required|integer|min:1900|max:'.now()->year,
             'pages' => 'required|integer|min:1',
-            'price' => 'required|integer|min:1',
+            'price' => 'required_without:covers|integer|min:1',
             'stock' => 'nullable|integer|min:0',
             'description' => 'nullable|string',
-            'cover_type' => 'nullable|in:paperback,hardcover',
+            'cover_type' => ['nullable', Rule::in(BookCover::ALLOWED_COVER_TYPES)],
             'is_active' => 'nullable|boolean',
             'image' => 'nullable|image|mimes:jpeg,png,jpg,webp|max:2048',
+            'covers' => 'nullable|array|min:1',
+            'covers.*.cover_type' => ['required', 'string', Rule::in(BookCover::ALLOWED_COVER_TYPES), 'distinct'],
+            'covers.*.price' => 'required|integer|min:1',
+            'covers.*.stock' => 'required|integer|min:0',
         ]);
 
-        $validated['slug'] = Str::slug($validated['title']).'-'.time();
+        /** @var array<int, array<string, mixed>>|null $covers */
+        $covers = $validated['covers'] ?? null;
+        unset($validated['covers']);
 
+        $validated['slug'] = Str::slug((string) $validated['title']).'-'.time();
+
+        $newPath = null;
+        unset($validated['image']);
         if ($request->hasFile('image')) {
             $imageFile = $request->file('image');
             if ($imageFile instanceof UploadedFile) {
                 $path = $imageFile->store('books', 'public');
                 if ($path !== false) {
+                    $newPath = $path;
                     $validated['image'] = $path;
                 }
             }
         }
 
-        $book = Book::create($validated);
+        if (is_array($covers) && $covers !== []) {
+            $prices = array_map(static fn (array $item): int => (int) $item['price'], $covers);
+            $stocks = array_map(static fn (array $item): int => (int) $item['stock'], $covers);
+
+            $validated['price'] = min($prices);
+            $validated['stock'] = array_sum($stocks);
+            $validated['cover_type'] ??= (string) $covers[0]['cover_type'];
+        }
+
+        try {
+            $book = DB::transaction(function () use ($validated, $covers): Book {
+                if (is_array($covers) && $covers !== []) {
+                    $createdBook = Book::withoutDefaultCover(fn (): Book => Book::create($validated));
+                    $this->bookCoverService->syncCovers($createdBook, $covers);
+
+                    return $createdBook;
+                }
+
+                return Book::create($validated);
+            });
+        } catch (\Throwable $exception) {
+            if ($newPath !== null) {
+                Storage::disk('public')->delete($newPath);
+            }
+
+            throw $exception;
+        }
 
         return response()->json([
             'status' => 'success',
             'message' => 'Thêm sách thành công',
-            'data' => $book,
+            'data' => $book->load(['category', 'covers']),
         ], 201);
     }
 
     // Lay thong tin 1 cuon sach
     public function show(int|string $id): JsonResponse
     {
-        $book = Book::with('category')->findOrFail($id);
+        $book = Book::with(['category', 'covers'])->findOrFail($id);
 
         return response()->json(['status' => 'success', 'data' => $book], 200);
     }
@@ -100,13 +142,21 @@ class BookController extends Controller
             'price' => 'sometimes|required|integer|min:1',
             'stock' => 'nullable|integer|min:0',
             'description' => 'nullable|string',
-            'cover_type' => 'nullable|in:paperback,hardcover',
+            'cover_type' => ['nullable', Rule::in(BookCover::ALLOWED_COVER_TYPES)],
             'is_active' => 'nullable|boolean',
             'image' => 'nullable|image|mimes:jpeg,png,jpg,webp|max:2048',
+            'covers' => 'sometimes|required|array|min:1',
+            'covers.*.cover_type' => ['required', 'string', Rule::in(BookCover::ALLOWED_COVER_TYPES), 'distinct'],
+            'covers.*.price' => 'required|integer|min:1',
+            'covers.*.stock' => 'required|integer|min:0',
         ]);
 
+        /** @var array<int, array<string, mixed>>|null $covers */
+        $covers = $validated['covers'] ?? null;
+        unset($validated['covers']);
+
         if (isset($validated['title']) && $validated['title'] !== $book->title) {
-            $validated['slug'] = Str::slug($validated['title']).'-'.time();
+            $validated['slug'] = Str::slug((string) $validated['title']).'-'.time();
         }
 
         $oldPath = $book->image;
@@ -119,14 +169,69 @@ class BookController extends Controller
             $newPath = $path;
             $validated['image'] = $newPath;
         }
+
         try {
-            $book->update($validated);
+            DB::transaction(function () use ($book, $validated, $covers): void {
+                $book->update($validated);
+
+                if (is_array($covers)) {
+                    $this->bookCoverService->syncCovers($book, $covers);
+
+                    return;
+                }
+
+                $hasLegacyCoverFields = array_key_exists('price', $validated)
+                    || array_key_exists('stock', $validated)
+                    || array_key_exists('cover_type', $validated);
+
+                if (! $hasLegacyCoverFields) {
+                    return;
+                }
+
+                $requestedType = isset($validated['cover_type']) && is_string($validated['cover_type'])
+                    ? $validated['cover_type']
+                    : null;
+
+                $targetCover = $requestedType !== null
+                    ? $book->covers()->where('cover_type', $requestedType)->first()
+                    : null;
+
+                if (! $targetCover instanceof BookCover) {
+                    $targetCover = $book->covers()->orderBy('id')->first();
+                }
+
+                if ($targetCover instanceof BookCover) {
+                    if ($requestedType !== null && $book->covers()->count() === 1) {
+                        $targetCover->cover_type = $requestedType;
+                    }
+
+                    if (array_key_exists('price', $validated)) {
+                        $targetCover->price = max(1, (int) $validated['price']);
+                    }
+
+                    if (array_key_exists('stock', $validated) && $validated['stock'] !== null) {
+                        $targetCover->stock = max(0, (int) $validated['stock']);
+                    }
+
+                    $targetCover->save();
+
+                    return;
+                }
+
+                $this->bookCoverService->upsertCover(
+                    $book,
+                    $requestedType ?? BookCover::COVER_PAPERBACK,
+                    (int) ($validated['price'] ?? $book->price),
+                    (int) ($validated['stock'] ?? $book->stock),
+                );
+            });
         } catch (\Throwable $exception) {
             if ($newPath !== null) {
                 Storage::disk('public')->delete($newPath);
             }
             throw $exception;
         }
+
         if ($newPath !== null && $oldPath !== null) {
             $oldPath = str_starts_with($oldPath, '/storage/')
                 ? substr($oldPath, strlen('/storage/'))
@@ -139,7 +244,7 @@ class BookController extends Controller
         return response()->json([
             'status' => 'success',
             'message' => 'Cập nhật thành công',
-            'data' => $book,
+            'data' => $book->fresh(['category', 'covers']),
         ], 200);
     }
 
