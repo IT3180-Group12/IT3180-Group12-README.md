@@ -5,6 +5,7 @@ namespace App\Services;
 use App\Models\Book;
 use App\Models\BookCover;
 use App\Models\StockMovement;
+use DomainException;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Support\Facades\DB;
 use InvalidArgumentException;
@@ -125,11 +126,26 @@ class BookCoverService
                 );
             }
 
-            // Xóa các loại bìa không còn trong danh sách; khóa ngoại RESTRICT sẽ tự chặn nếu đã phát sinh đơn/nhật ký kho
-            BookCover::query()
+            // Kiểm tra các loại bìa sắp bỏ khỏi sách trước khi xóa; chặn xóa biến thể đã có đơn hàng hoặc nhật ký kho
+            $coversToDelete = BookCover::query()
                 ->where('book_id', $book->id)
                 ->whereNotIn('cover_type', $seenTypes)
-                ->delete();
+                ->lockForUpdate()
+                ->get();
+
+            foreach ($coversToDelete as $coverToDelete) {
+                if (! $coverToDelete->canBeDeleted()) {
+                    throw new DomainException(
+                        "Không thể xóa loại bìa '{$coverToDelete->coverLabel()}' vì đã có trong đơn hàng hoặc nhật ký kho."
+                    );
+                }
+            }
+
+            if ($coversToDelete->isNotEmpty()) {
+                BookCover::query()
+                    ->whereIn('id', $coversToDelete->modelKeys())
+                    ->delete();
+            }
 
             Book::syncSummaryForBookId($book->id);
 
@@ -188,6 +204,7 @@ class BookCoverService
      *
      * @return array{
      *     available: bool,
+     *     is_visible: bool,
      *     stock: int,
      *     max_quantity: int,
      *     status: string,
@@ -205,11 +222,30 @@ class BookCoverService
             $this->assertCoverBelongsToBook($cover, $expectedBookId);
         }
 
+        $isVisible = Book::query()
+            ->visibleToCustomers()
+            ->whereKey($cover->book_id)
+            ->exists();
+
+        if (! $isVisible) {
+            return [
+                'available' => false,
+                'is_visible' => false,
+                'stock' => 0,
+                'max_quantity' => 0,
+                'status' => 'unavailable',
+                'label' => 'Sản phẩm hiện không khả dụng',
+                'price' => $cover->price,
+                'cover_type' => $cover->cover_type,
+            ];
+        }
+
         $stock = $cover->stock;
         $available = $stock > 0 && $requestedQuantity >= 1 && $requestedQuantity <= $stock;
 
         return [
             'available' => $available,
+            'is_visible' => true,
             'stock' => $stock,
             'max_quantity' => $stock,
             'status' => $cover->stockStatus(),

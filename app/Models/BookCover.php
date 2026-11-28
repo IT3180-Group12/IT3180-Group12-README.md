@@ -168,6 +168,15 @@ class BookCover extends Model
     }
 
     /**
+     * Biến thể chỉ được xóa khi chưa phát sinh đơn hàng hoặc nhật ký kho.
+     */
+    public function canBeDeleted(): bool
+    {
+        return ! $this->orderItems()->exists()
+            && ! $this->stockMovements()->exists();
+    }
+
+    /**
      * @param  Builder<BookCover>  $query
      */
     public function scopeLowStock(Builder $query): void

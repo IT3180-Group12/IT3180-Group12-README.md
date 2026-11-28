@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\Book;
 use App\Models\BookCover;
 use App\Services\BookCoverService;
+use DomainException;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\UploadedFile;
@@ -225,6 +226,18 @@ class BookController extends Controller
                     (int) ($validated['stock'] ?? $book->stock),
                 );
             });
+        } catch (DomainException $exception) {
+            if ($newPath !== null) {
+                Storage::disk('public')->delete($newPath);
+            }
+
+            return response()->json([
+                'status' => 'error',
+                'message' => $exception->getMessage(),
+                'errors' => [
+                    'covers' => [$exception->getMessage()],
+                ],
+            ], 422);
         } catch (\Throwable $exception) {
             if ($newPath !== null) {
                 Storage::disk('public')->delete($newPath);

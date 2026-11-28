@@ -15,6 +15,8 @@ use Database\Seeders\CategorySeeder;
 use Database\Seeders\OrderSeeder;
 use Database\Seeders\UserSeeder;
 use Illuminate\Database\QueryException;
+use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Storage;
 
 test('tạo sách bằng factory, Eloquent hoặc API luôn tự sinh book_cover mặc định', function () {
     $category = Category::factory()->create(['is_active' => true]);
@@ -405,4 +407,198 @@ test('full seeder giữ toàn vẹn tồn kho theo từng book_cover và theo s�
         expect($book->stock)->toBe((int) $book->covers->sum('stock'))
             ->and($book->price)->toBe((int) $book->covers->min('price'));
     }
+});
+
+test('checkStockAvailability chặn mua khi sách hoặc danh mục bị ẩn theo BR-08 và BR-09', function () {
+    $service = app(BookCoverService::class);
+
+    $activeCategory = Category::factory()->create(['is_active' => true]);
+    $visibleBook = Book::factory()->withoutDefaultCover()->create([
+        'category_id' => $activeCategory->id,
+        'is_active' => true,
+    ]);
+    $visibleCover = BookCover::factory()->paperback()->create([
+        'book_id' => $visibleBook->id,
+        'price' => 115000,
+        'stock' => 10,
+    ]);
+
+    $visibleResult = $service->checkStockAvailability($visibleCover->id, 1, $visibleBook->id);
+    expect($visibleResult['available'])->toBeTrue()
+        ->and($visibleResult['is_visible'])->toBeTrue()
+        ->and($visibleResult['stock'])->toBe(10);
+
+    // Ca 1: Sách bị ẩn dù còn hàng (BR-08)
+    $hiddenBook = Book::factory()->withoutDefaultCover()->create([
+        'category_id' => $activeCategory->id,
+        'is_active' => false,
+    ]);
+    $hiddenBookCover = BookCover::factory()->paperback()->create([
+        'book_id' => $hiddenBook->id,
+        'price' => 100000,
+        'stock' => 10,
+    ]);
+
+    $hiddenBookResult = $service->checkStockAvailability($hiddenBookCover->id, 1, $hiddenBook->id);
+    expect($hiddenBookResult['available'])->toBeFalse()
+        ->and($hiddenBookResult['is_visible'])->toBeFalse()
+        ->and($hiddenBookResult['stock'])->toBe(0)
+        ->and($hiddenBookResult['max_quantity'])->toBe(0)
+        ->and($hiddenBookResult['status'])->toBe('unavailable')
+        ->and($hiddenBookResult['label'])->toBe('Sản phẩm hiện không khả dụng');
+
+    // Ca 2: Danh mục bị ẩn dù sách vẫn bật hiển thị và còn hàng (BR-09)
+    $inactiveCategory = Category::factory()->inactive()->create();
+    $bookInHiddenCategory = Book::factory()->withoutDefaultCover()->create([
+        'category_id' => $inactiveCategory->id,
+        'is_active' => true,
+    ]);
+    $coverInHiddenCategory = BookCover::factory()->hardcover()->create([
+        'book_id' => $bookInHiddenCategory->id,
+        'price' => 160000,
+        'stock' => 8,
+    ]);
+
+    $hiddenCategoryResult = $service->checkStockAvailability($coverInHiddenCategory->id, 1, $bookInHiddenCategory->id);
+    expect($hiddenCategoryResult['available'])->toBeFalse()
+        ->and($hiddenCategoryResult['is_visible'])->toBeFalse()
+        ->and($hiddenCategoryResult['stock'])->toBe(0)
+        ->and($hiddenCategoryResult['max_quantity'])->toBe(0)
+        ->and($hiddenCategoryResult['status'])->toBe('unavailable');
+});
+
+test('admin API trả 422 và rollback khi bỏ loại bìa đã có đơn hàng hoặc nhật ký kho', function () {
+    Storage::fake('public');
+
+    $admin = User::factory()->admin()->create();
+    $customer = User::factory()->create();
+    $category = Category::factory()->create(['is_active' => true]);
+
+    $this->actingAs($admin);
+
+    // 1. Bị chặn khi biến thể đã phát sinh order_items (kèm rollback title và xóa ảnh vừa upload)
+    $bookWithOrder = Book::factory()->withoutDefaultCover()->create([
+        'category_id' => $category->id,
+        'title' => 'Tên sách ban đầu',
+    ]);
+    $paperback1 = BookCover::factory()->paperback()->create([
+        'book_id' => $bookWithOrder->id,
+        'price' => 80000,
+        'stock' => 20,
+    ]);
+    $hardcoverWithOrder = BookCover::factory()->hardcover()->create([
+        'book_id' => $bookWithOrder->id,
+        'price' => 140000,
+        'stock' => 5,
+    ]);
+
+    $order = Order::create([
+        'user_id' => $customer->id,
+        'recipient_name' => 'Khách hàng',
+        'phone' => '0912345678',
+        'shipping_address' => 'Hà Nội',
+        'subtotal' => 140000,
+        'shipping_fee' => 30000,
+        'total' => 170000,
+        'payment_method' => 'cod',
+        'payment_status' => 'unpaid',
+        'status' => 'pending',
+    ]);
+
+    OrderItem::create([
+        'order_id' => $order->id,
+        'book_id' => $bookWithOrder->id,
+        'book_cover_id' => $hardcoverWithOrder->id,
+        'book_title' => $bookWithOrder->title,
+        'unit_price' => $hardcoverWithOrder->price,
+        'quantity' => 1,
+    ]);
+
+    expect($hardcoverWithOrder->canBeDeleted())->toBeFalse();
+
+    $orderBlockedResponse = $this->postJson("/admin/books/{$bookWithOrder->id}", [
+        'title' => 'Tên mới không được lưu',
+        'image' => UploadedFile::fake()->image('new-cover.jpg'),
+        'covers' => [
+            ['cover_type' => BookCover::COVER_PAPERBACK, 'price' => 90000, 'stock' => 10],
+        ],
+    ]);
+
+    $orderBlockedResponse->assertUnprocessable()
+        ->assertJsonValidationErrors(['covers']);
+
+    $this->assertDatabaseHas('book_covers', ['id' => $hardcoverWithOrder->id]);
+
+    $bookWithOrder->refresh();
+    $paperback1->refresh();
+    expect($bookWithOrder->title)->toBe('Tên sách ban đầu')
+        ->and($paperback1->price)->toBe(80000)
+        ->and(Storage::disk('public')->allFiles('books'))->toBe([]);
+
+    // 2. Bị chặn khi biến thể đã phát sinh stock_movements
+    $bookWithMovement = Book::factory()->withoutDefaultCover()->create([
+        'category_id' => $category->id,
+    ]);
+    BookCover::factory()->paperback()->create([
+        'book_id' => $bookWithMovement->id,
+        'price' => 85000,
+        'stock' => 15,
+    ]);
+    $hardcoverWithMovement = BookCover::factory()->hardcover()->create([
+        'book_id' => $bookWithMovement->id,
+        'price' => 150000,
+        'stock' => 10,
+    ]);
+
+    StockMovement::create([
+        'book_id' => $bookWithMovement->id,
+        'book_cover_id' => $hardcoverWithMovement->id,
+        'user_id' => $admin->id,
+        'type' => 'import',
+        'quantity_change' => 10,
+        'note' => 'Nhập kho ban đầu',
+    ]);
+
+    expect($hardcoverWithMovement->canBeDeleted())->toBeFalse();
+
+    $movementBlockedResponse = $this->postJson("/admin/books/{$bookWithMovement->id}", [
+        'covers' => [
+            ['cover_type' => BookCover::COVER_PAPERBACK, 'price' => 85000, 'stock' => 15],
+        ],
+    ]);
+
+    $movementBlockedResponse->assertUnprocessable()
+        ->assertJsonValidationErrors(['covers']);
+
+    $this->assertDatabaseHas('book_covers', ['id' => $hardcoverWithMovement->id]);
+
+    // 3. Cho phép xóa loại bìa chưa phát sinh đơn hàng lẫn nhật ký kho
+    $bookFree = Book::factory()->withoutDefaultCover()->create([
+        'category_id' => $category->id,
+    ]);
+    BookCover::factory()->paperback()->create([
+        'book_id' => $bookFree->id,
+        'price' => 85000,
+        'stock' => 12,
+    ]);
+    $deletableCover = BookCover::factory()->hardcover()->create([
+        'book_id' => $bookFree->id,
+        'price' => 150000,
+        'stock' => 5,
+    ]);
+
+    expect($deletableCover->canBeDeleted())->toBeTrue();
+
+    $allowedResponse = $this->postJson("/admin/books/{$bookFree->id}", [
+        'covers' => [
+            ['cover_type' => BookCover::COVER_PAPERBACK, 'price' => 95000, 'stock' => 8],
+        ],
+    ]);
+
+    $allowedResponse->assertOk();
+    $this->assertDatabaseMissing('book_covers', ['id' => $deletableCover->id]);
+
+    $bookFree->refresh();
+    expect($bookFree->price)->toBe(95000)
+        ->and($bookFree->stock)->toBe(8);
 });
