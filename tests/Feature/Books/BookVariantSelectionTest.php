@@ -333,7 +333,7 @@ test('từ chối biến thể của sách khác và phát sự kiện khi dữ 
         ->set('quantity', 2)
         ->call('addToCart')
         ->assertSet('noticeType', 'success')
-        ->assertSee('Đã xác nhận loại bìa và tồn kho hợp lệ.')
+        ->assertSee('Đã thêm sách vào giỏ hàng.')
         ->assertDispatched('book-variant-selected', bookId: $book->id, bookCoverId: $paperback->id, quantity: 2);
 });
 
