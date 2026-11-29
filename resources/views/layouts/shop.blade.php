@@ -25,10 +25,10 @@
                               dark:border-zinc-700 dark:bg-zinc-800 dark:placeholder:text-zinc-400">
             </form>
 
-            <div class="ml-auto flex flex-wrap items-center gap-4 text-sm">
+            <div class="ml-auto flex flex-wrap items-center gap-x-4 gap-y-2 text-sm">
                 <livewire:cart.mini-cart />
 
-                <nav aria-label="Tài khoản" class="flex flex-wrap items-center gap-4">
+                <nav aria-label="Tài khoản" class="flex flex-wrap items-center gap-3 whitespace-nowrap sm:gap-4">
                     @auth
                         <a href="{{ route('dashboard') }}" class="hover:underline">Tài khoản</a>
                     @else

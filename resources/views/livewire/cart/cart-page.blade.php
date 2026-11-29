@@ -118,35 +118,64 @@
                             wire:target="{{ $rowTarget }}"
                             class="flex flex-col gap-4 rounded-xl border p-4 transition-opacity sm:flex-row {{ $cardBorderClass }}"
                         >
-                            <img
-                                src="{{ $item['cover_image'] }}"
-                                alt="Bìa sách {{ $item['title'] }}"
-                                class="h-28 w-20 shrink-0 rounded-md border border-zinc-200 object-cover sm:h-32 sm:w-24 dark:border-zinc-700 {{ $isUnavailableItem ? 'opacity-60 grayscale' : '' }}"
-                            >
+                            <div class="flex gap-4 sm:contents">
+                                <img
+                                    src="{{ $item['cover_image'] }}"
+                                    alt="Bìa sách {{ $item['title'] }}"
+                                    class="h-24 w-18 shrink-0 rounded-md border border-zinc-200 object-cover sm:h-32 sm:w-24 dark:border-zinc-700 {{ $isUnavailableItem ? 'opacity-60 grayscale' : '' }}"
+                                >
+
+                                <div class="min-w-0 flex-1 sm:hidden">
+                                    @if (! $isHidden && filled($item['slug']))
+                                        <a
+                                            href="{{ route('books.show', $item['slug']) }}"
+                                            class="line-clamp-2 text-base font-medium text-zinc-900 hover:underline dark:text-zinc-100"
+                                        >
+                                            {{ $item['title'] }}
+                                        </a>
+                                    @else
+                                        <h2 class="line-clamp-2 text-base font-medium text-zinc-500 dark:text-zinc-400">
+                                            {{ $item['title'] }}
+                                        </h2>
+                                    @endif
+
+                                    @if (filled($item['author']))
+                                        <p class="mt-0.5 truncate text-sm text-zinc-500 dark:text-zinc-400">
+                                            {{ $item['author'] }}
+                                        </p>
+                                    @endif
+
+                                    <p class="mt-1 text-sm font-semibold text-zinc-900 dark:text-zinc-100">
+                                        {{ number_format($item['unit_price'], 0, ',', '.') }} đ
+                                    </p>
+                                </div>
+                            </div>
 
                             <div class="flex min-w-0 flex-1 flex-col justify-between gap-3">
-                                <div class="flex flex-wrap items-start justify-between gap-2">
+                                <div class="flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between">
                                     <div class="min-w-0">
-                                        @if (! $isHidden && filled($item['slug']))
-                                            <a
-                                                href="{{ route('books.show', $item['slug']) }}"
-                                                class="text-base font-medium text-zinc-900 hover:underline dark:text-zinc-100"
-                                            >
-                                                {{ $item['title'] }}
-                                            </a>
-                                        @else
-                                            <h2 class="text-base font-medium text-zinc-500 dark:text-zinc-400">
-                                                {{ $item['title'] }}
-                                            </h2>
-                                        @endif
+                                        <div class="hidden sm:block">
+                                            @if (! $isHidden && filled($item['slug']))
+                                                <a
+                                                    href="{{ route('books.show', $item['slug']) }}"
+                                                    class="line-clamp-2 text-base font-medium text-zinc-900 hover:underline dark:text-zinc-100"
+                                                >
+                                                    {{ $item['title'] }}
+                                                </a>
+                                            @else
+                                                <h2 class="line-clamp-2 text-base font-medium text-zinc-500 dark:text-zinc-400">
+                                                    {{ $item['title'] }}
+                                                </h2>
+                                            @endif
 
-                                        @if (filled($item['author']))
-                                            <p class="mt-0.5 text-sm text-zinc-500 dark:text-zinc-400">
-                                                {{ $item['author'] }}
-                                            </p>
-                                        @endif
+                                            @if (filled($item['author']))
+                                                <p class="mt-0.5 truncate text-sm text-zinc-500 dark:text-zinc-400">
+                                                    {{ $item['author'] }}
+                                                </p>
+                                            @endif
+                                        </div>
 
-                                        <div class="mt-2 flex flex-wrap items-center gap-2 text-xs">
+                                        <div class="flex flex-wrap items-center gap-2 text-xs sm:mt-2">
                                             <span class="rounded bg-zinc-100 px-2 py-0.5 font-medium text-zinc-700 dark:bg-zinc-800 dark:text-zinc-300">
                                                 {{ $item['cover_label'] }}
                                             </span>
@@ -185,11 +214,12 @@
                                         @endif
                                     </div>
 
-                                    <div class="text-left sm:text-right">
-                                        <p class="text-sm text-zinc-500 dark:text-zinc-400">
+                                    <div class="flex shrink-0 items-baseline justify-between gap-2 sm:block sm:text-right">
+                                        <p class="hidden text-sm text-zinc-500 sm:block dark:text-zinc-400">
                                             Đơn giá: {{ number_format($item['unit_price'], 0, ',', '.') }} đ
                                         </p>
-                                        <p class="mt-1 text-base font-semibold text-zinc-900 dark:text-zinc-100">
+                                        <span class="text-xs text-zinc-500 sm:hidden dark:text-zinc-400">Thành tiền</span>
+                                        <p class="text-base font-semibold text-zinc-900 sm:mt-1 dark:text-zinc-100">
                                             {{ number_format($item['line_total'], 0, ',', '.') }} đ
                                         </p>
                                     </div>
