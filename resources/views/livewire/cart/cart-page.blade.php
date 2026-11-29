@@ -51,10 +51,40 @@
     @else
         <div class="grid gap-8 lg:grid-cols-[1fr_340px]">
             <section aria-label="Danh sách sản phẩm trong giỏ">
-                <div class="mb-3 flex items-center justify-between">
+                <div class="mb-3 flex flex-wrap items-center justify-between gap-2">
                     <span class="text-sm font-medium text-zinc-700 dark:text-zinc-300">
                         Sản phẩm đã chọn ({{ $cart['item_count'] }})
                     </span>
+
+                    @if ($confirmingClear)
+                        <div class="flex flex-wrap items-center gap-2 text-xs">
+                            <span class="font-medium text-red-600 dark:text-red-400">Xác nhận xóa hết giỏ hàng?</span>
+                            <button
+                                type="button"
+                                wire:click="clearCart"
+                                wire:loading.attr="disabled"
+                                wire:target="clearCart"
+                                class="cursor-pointer rounded-md bg-red-600 px-2.5 py-1 font-medium text-white hover:bg-red-700 disabled:opacity-50"
+                            >
+                                Xác nhận
+                            </button>
+                            <button
+                                type="button"
+                                wire:click="cancelClearCart"
+                                class="cursor-pointer rounded-md border border-zinc-300 px-2.5 py-1 font-medium text-zinc-700 hover:bg-zinc-100 dark:border-zinc-700 dark:text-zinc-200 dark:hover:bg-zinc-800"
+                            >
+                                Hủy
+                            </button>
+                        </div>
+                    @else
+                        <button
+                            type="button"
+                            wire:click="askClearCart"
+                            class="cursor-pointer text-xs font-medium text-zinc-500 underline-offset-2 hover:text-red-600 hover:underline dark:text-zinc-400 dark:hover:text-red-400"
+                        >
+                            Xóa tất cả
+                        </button>
+                    @endif
                 </div>
 
                 <div class="space-y-4">
@@ -62,10 +92,13 @@
                         @php
                             $coverId = $item['book_cover_id'];
                             $isHidden = $item['issue_code'] === \App\Services\CartService::ISSUE_BOOK_HIDDEN;
+                            $rowTarget = "increment({$coverId}), decrement({$coverId}), updateItemQuantity({$coverId}), quantities.{$coverId}, removeItem({$coverId})";
                         @endphp
                         <article
                             wire:key="cart-item-{{ $coverId }}"
-                            class="flex flex-col gap-4 rounded-xl border border-zinc-200 bg-white p-4 sm:flex-row dark:border-zinc-800 dark:bg-zinc-900"
+                            wire:loading.class="opacity-60"
+                            wire:target="{{ $rowTarget }}"
+                            class="flex flex-col gap-4 rounded-xl border border-zinc-200 bg-white p-4 transition-opacity sm:flex-row dark:border-zinc-800 dark:bg-zinc-900"
                         >
                             <img
                                 src="{{ $item['cover_image'] }}"
@@ -128,9 +161,12 @@
                                     <div class="inline-flex items-center rounded-md border border-zinc-300 dark:border-zinc-700">
                                         <button
                                             type="button"
-                                            disabled
+                                            wire:click="decrement({{ $coverId }})"
+                                            wire:loading.attr="disabled"
+                                            wire:target="{{ $rowTarget }}"
+                                            @disabled($item['quantity'] <= 1)
                                             aria-label="Giảm số lượng {{ $item['title'] }}"
-                                            class="px-3 py-1.5 text-sm font-medium text-zinc-700 disabled:opacity-40 dark:text-zinc-300"
+                                            class="cursor-pointer px-3 py-1.5 text-sm font-medium text-zinc-700 hover:bg-zinc-100 disabled:cursor-not-allowed disabled:opacity-40 dark:text-zinc-300 dark:hover:bg-zinc-800"
                                         >
                                             −
                                         </button>
@@ -138,24 +174,35 @@
                                             type="number"
                                             min="1"
                                             max="{{ max(1, $item['stock']) }}"
-                                            value="{{ $item['quantity'] }}"
-                                            readonly
+                                            wire:model.live.debounce.350ms="quantities.{{ $coverId }}"
+                                            wire:loading.attr="disabled"
+                                            wire:target="{{ $rowTarget }}"
                                             aria-label="Số lượng {{ $item['title'] }}"
-                                            class="w-16 border-x border-zinc-300 bg-transparent px-2 py-1.5 text-center text-sm text-zinc-900 dark:border-zinc-700 dark:text-zinc-100"
+                                            class="w-16 border-x border-zinc-300 bg-transparent px-2 py-1.5 text-center text-sm text-zinc-900 focus:outline-none disabled:opacity-50 dark:border-zinc-700 dark:text-zinc-100"
                                         >
                                         <button
                                             type="button"
-                                            disabled
+                                            wire:click="increment({{ $coverId }})"
+                                            wire:loading.attr="disabled"
+                                            wire:target="{{ $rowTarget }}"
+                                            @disabled(! $item['can_increase'])
                                             aria-label="Tăng số lượng {{ $item['title'] }}"
-                                            class="px-3 py-1.5 text-sm font-medium text-zinc-700 disabled:opacity-40 dark:text-zinc-300"
+                                            class="cursor-pointer px-3 py-1.5 text-sm font-medium text-zinc-700 hover:bg-zinc-100 disabled:cursor-not-allowed disabled:opacity-40 dark:text-zinc-300 dark:hover:bg-zinc-800"
                                         >
                                             +
                                         </button>
                                     </div>
 
-                                    <span class="text-xs text-zinc-400 dark:text-zinc-500">
-                                        Số lượng: {{ $item['quantity'] }}
-                                    </span>
+                                    <button
+                                        type="button"
+                                        wire:click="removeItem({{ $coverId }})"
+                                        wire:loading.attr="disabled"
+                                        wire:target="{{ $rowTarget }}"
+                                        aria-label="Xóa {{ $item['title'] }} khỏi giỏ hàng"
+                                        class="cursor-pointer rounded-md px-2.5 py-1.5 text-xs font-medium text-zinc-500 transition hover:bg-red-50 hover:text-red-600 disabled:opacity-50 dark:text-zinc-400 dark:hover:bg-red-950/50 dark:hover:text-red-400"
+                                    >
+                                        Xóa
+                                    </button>
                                 </div>
                             </div>
                         </article>
