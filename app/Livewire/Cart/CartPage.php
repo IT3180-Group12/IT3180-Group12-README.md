@@ -4,6 +4,7 @@ namespace App\Livewire\Cart;
 
 use App\Services\CartService;
 use Illuminate\Contracts\View\View;
+use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Route;
 use Livewire\Attributes\Locked;
 use Livewire\Attributes\On;
@@ -151,6 +152,55 @@ class CartPage extends Component
         $this->dispatch('cart-updated', totalQuantity: 0);
     }
 
+    public function adjustToAvailableStock(int $bookCoverId, CartService $cartService): void
+    {
+        $cart = $cartService->getCart();
+        $item = $this->findCartItem($cart, $bookCoverId);
+
+        if ($item === null) {
+            $this->syncQuantitiesFromCart($cart);
+            $this->notice = 'Sản phẩm không còn trong giỏ hàng.';
+            $this->noticeType = 'warning';
+
+            return;
+        }
+
+        if ($item['issue_code'] === CartService::ISSUE_EXCEEDS_STOCK && $item['stock'] > 0) {
+            $this->applyQuantityUpdate($bookCoverId, $item['stock'], $cartService);
+        }
+    }
+
+    public function proceedToCheckout(CartService $cartService): void
+    {
+        $cart = $cartService->getCart();
+        $this->syncQuantitiesFromCart($cart);
+
+        if ($cart['items'] === []) {
+            $this->notice = 'Giỏ hàng của bạn đang trống.';
+            $this->noticeType = 'warning';
+
+            return;
+        }
+
+        if (! $cart['can_checkout']) {
+            $this->notice = 'Vui lòng xử lý các sản phẩm không khả dụng hoặc vượt tồn kho trước khi thanh toán.';
+            $this->noticeType = 'error';
+
+            return;
+        }
+
+        if (Route::has('checkout.index')) {
+            $this->redirectRoute('checkout.index');
+
+            return;
+        }
+
+        $this->notice = Auth::guest()
+            ? 'Vui lòng đăng nhập để chuẩn bị đặt hàng. Chức năng thanh toán sẽ được kích hoạt ở bước tiếp theo.'
+            : 'Giỏ hàng đã hợp lệ. Chức năng thanh toán đang được hoàn thiện ở mục 2.2.1/2.2.3.';
+        $this->noticeType = 'info';
+    }
+
     public function render(CartService $cartService): View
     {
         /** @var CartSummary $cart */
@@ -159,7 +209,6 @@ class CartPage extends Component
 
         return view('livewire.cart.cart-page', [
             'cart' => $cart,
-            'hasCheckoutRoute' => Route::has('checkout.index'),
             'shippingFee' => self::DEFAULT_SHIPPING_FEE,
         ]);
     }
