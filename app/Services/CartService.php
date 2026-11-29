@@ -10,6 +10,7 @@ use App\Models\Category;
 use App\Models\User;
 use BadMethodCallException;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Session;
 
 /**
@@ -194,7 +195,94 @@ class CartService
      */
     public function addItem(int $bookCoverId, int $quantity = 1, ?User $user = null): array
     {
-        throw new BadMethodCallException('Chưa triển khai.');
+        $resolvedUser = $this->resolveUser($user);
+
+        if ($quantity < 1) {
+            return $this->rejectedResult(0, $resolvedUser, 'Số lượng thêm vào giỏ phải lớn hơn hoặc bằng 1.');
+        }
+
+        if ($resolvedUser instanceof User) {
+            return DB::transaction(function () use ($resolvedUser, $bookCoverId, $quantity): array {
+                /** @var BookCover|null $cover */
+                $cover = BookCover::query()
+                    ->with('book.category')
+                    ->whereKey($bookCoverId)
+                    ->lockForUpdate()
+                    ->first();
+
+                if (! $cover instanceof BookCover) {
+                    return $this->rejectedResult(0, $resolvedUser, 'Biến thể loại bìa không tồn tại.');
+                }
+
+                $availability = $this->checkCoverStockForCart($cover, false);
+                if (! $availability['ok']) {
+                    return $this->rejectedResult(0, $resolvedUser, $availability['message']);
+                }
+
+                $cart = Cart::query()->firstOrCreate(['user_id' => $resolvedUser->id]);
+
+                /** @var CartItem|null $existingItem */
+                $existingItem = CartItem::query()
+                    ->where('cart_id', $cart->id)
+                    ->where('book_cover_id', $cover->id)
+                    ->lockForUpdate()
+                    ->first();
+
+                $currentQty = $existingItem instanceof CartItem ? $existingItem->quantity : 0;
+                $plan = $this->resolveAdditionPlan($currentQty, $quantity, $availability['stock']);
+
+                if ($plan['should_persist']) {
+                    if ($existingItem instanceof CartItem) {
+                        $existingItem->quantity = $plan['next_quantity'];
+                        $existingItem->save();
+                    } else {
+                        CartItem::query()->create([
+                            'cart_id' => $cart->id,
+                            'book_id' => $cover->book_id,
+                            'book_cover_id' => $cover->id,
+                            'quantity' => $plan['next_quantity'],
+                        ]);
+                    }
+                }
+
+                return [
+                    'status' => $plan['status'],
+                    'quantity' => $plan['next_quantity'],
+                    'total_quantity' => $this->getTotalQuantity($resolvedUser),
+                    'message' => $plan['message'],
+                ];
+            });
+        }
+
+        /** @var BookCover|null $cover */
+        $cover = BookCover::query()
+            ->with('book.category')
+            ->find($bookCoverId);
+
+        if (! $cover instanceof BookCover) {
+            return $this->rejectedResult(0, null, 'Biến thể loại bìa không tồn tại.');
+        }
+
+        $availability = $this->checkCoverStockForCart($cover, false);
+        if (! $availability['ok']) {
+            return $this->rejectedResult(0, null, $availability['message']);
+        }
+
+        $rawItems = $this->readRawSessionCart();
+        $currentQty = $rawItems[$bookCoverId] ?? 0;
+        $plan = $this->resolveAdditionPlan($currentQty, $quantity, $availability['stock']);
+
+        if ($plan['should_persist']) {
+            $rawItems[$bookCoverId] = $plan['next_quantity'];
+            $this->writeRawSessionCart($rawItems);
+        }
+
+        return [
+            'status' => $plan['status'],
+            'quantity' => $plan['next_quantity'],
+            'total_quantity' => $this->getTotalQuantity(null),
+            'message' => $plan['message'],
+        ];
     }
 
     /**
@@ -204,7 +292,105 @@ class CartService
      */
     public function updateQuantity(int $bookCoverId, int $quantity, ?User $user = null): array
     {
-        throw new BadMethodCallException('Chưa triển khai.');
+        $resolvedUser = $this->resolveUser($user);
+
+        if ($quantity < 1) {
+            return $this->rejectedResult(
+                $this->resolveCurrentItemQuantity($bookCoverId, $resolvedUser),
+                $resolvedUser,
+                'Số lượng sản phẩm phải lớn hơn hoặc bằng 1.'
+            );
+        }
+
+        if ($resolvedUser instanceof User) {
+            return DB::transaction(function () use ($resolvedUser, $bookCoverId, $quantity): array {
+                /** @var Cart|null $cart */
+                $cart = Cart::query()
+                    ->where('user_id', $resolvedUser->id)
+                    ->first();
+
+                if (! $cart instanceof Cart) {
+                    return $this->rejectedResult(0, $resolvedUser, 'Sản phẩm không có trong giỏ hàng.');
+                }
+
+                // Khóa biến thể trước khi khóa dòng giỏ hàng để thống nhất thứ tự khóa
+                /** @var BookCover|null $cover */
+                $cover = BookCover::query()
+                    ->with('book.category')
+                    ->whereKey($bookCoverId)
+                    ->lockForUpdate()
+                    ->first();
+
+                /** @var CartItem|null $existingItem */
+                $existingItem = CartItem::query()
+                    ->where('cart_id', $cart->id)
+                    ->where('book_cover_id', $bookCoverId)
+                    ->lockForUpdate()
+                    ->first();
+
+                if (! $existingItem instanceof CartItem) {
+                    return $this->rejectedResult(0, $resolvedUser, 'Sản phẩm không có trong giỏ hàng.');
+                }
+
+                $currentQty = $existingItem->quantity;
+
+                if (! $cover instanceof BookCover) {
+                    return $this->rejectedResult($currentQty, $resolvedUser, 'Sản phẩm hiện không khả dụng. Vui lòng xóa khỏi giỏ hàng.');
+                }
+
+                $availability = $this->checkCoverStockForCart($cover, true);
+                if (! $availability['ok']) {
+                    return $this->rejectedResult($currentQty, $resolvedUser, $availability['message']);
+                }
+
+                $plan = $this->resolveUpdatePlan($quantity, $availability['stock']);
+                $existingItem->quantity = $plan['next_quantity'];
+                $existingItem->save();
+
+                return [
+                    'status' => $plan['status'],
+                    'quantity' => $plan['next_quantity'],
+                    'total_quantity' => $this->getTotalQuantity($resolvedUser),
+                    'message' => $plan['message'],
+                ];
+            });
+        }
+
+        $rawItems = $this->readRawSessionCart();
+
+        if (! isset($rawItems[$bookCoverId])) {
+            return $this->rejectedResult(0, null, 'Sản phẩm không có trong giỏ hàng.');
+        }
+
+        $currentQty = $rawItems[$bookCoverId];
+
+        /** @var BookCover|null $cover */
+        $cover = BookCover::query()
+            ->with('book.category')
+            ->find($bookCoverId);
+
+        if (! $cover instanceof BookCover) {
+            unset($rawItems[$bookCoverId]);
+            $this->writeRawSessionCart($rawItems);
+
+            return $this->rejectedResult(0, null, 'Biến thể loại bìa không còn tồn tại.');
+        }
+
+        $availability = $this->checkCoverStockForCart($cover, true);
+        if (! $availability['ok']) {
+            return $this->rejectedResult($currentQty, null, $availability['message']);
+        }
+
+        $plan = $this->resolveUpdatePlan($quantity, $availability['stock']);
+        $rawItems[$bookCoverId] = $plan['next_quantity'];
+        $this->writeRawSessionCart($rawItems);
+
+        return [
+            'status' => $plan['status'],
+            'quantity' => $plan['next_quantity'],
+            'total_quantity' => $this->getTotalQuantity(null),
+            'message' => $plan['message'],
+        ];
     }
 
     /**
@@ -212,7 +398,38 @@ class CartService
      */
     public function removeItem(int $bookCoverId, ?User $user = null): bool
     {
-        throw new BadMethodCallException('Chưa triển khai.');
+        $resolvedUser = $this->resolveUser($user);
+
+        if ($resolvedUser instanceof User) {
+            return DB::transaction(function () use ($resolvedUser, $bookCoverId): bool {
+                /** @var Cart|null $cart */
+                $cart = Cart::query()
+                    ->where('user_id', $resolvedUser->id)
+                    ->first();
+
+                if (! $cart instanceof Cart) {
+                    return false;
+                }
+
+                $deleted = CartItem::query()
+                    ->where('cart_id', $cart->id)
+                    ->where('book_cover_id', $bookCoverId)
+                    ->delete();
+
+                return $deleted > 0;
+            });
+        }
+
+        $rawItems = $this->readRawSessionCart();
+
+        if (! isset($rawItems[$bookCoverId])) {
+            return false;
+        }
+
+        unset($rawItems[$bookCoverId]);
+        $this->writeRawSessionCart($rawItems);
+
+        return true;
     }
 
     /**
@@ -220,7 +437,24 @@ class CartService
      */
     public function clear(?User $user = null): void
     {
-        throw new BadMethodCallException('Chưa triển khai.');
+        $resolvedUser = $this->resolveUser($user);
+
+        if ($resolvedUser instanceof User) {
+            DB::transaction(function () use ($resolvedUser): void {
+                /** @var Cart|null $cart */
+                $cart = Cart::query()
+                    ->where('user_id', $resolvedUser->id)
+                    ->first();
+
+                if ($cart instanceof Cart) {
+                    $cart->items()->delete();
+                }
+            });
+
+            return;
+        }
+
+        Session::forget(self::SESSION_KEY);
     }
 
     /**
@@ -245,7 +479,7 @@ class CartService
     }
 
     /**
-     * @return array<int, int>
+     * @return array<int, int<1, max>>
      */
     private function readRawSessionCart(): array
     {
@@ -391,5 +625,134 @@ class CartService
             'has_issues' => $hasIssues,
             'can_checkout' => $items !== [] && ! $hasIssues,
         ];
+    }
+
+    /**
+     * @return array{ok: true, stock: int<1, max>}|array{ok: false, message: string}
+     */
+    private function checkCoverStockForCart(BookCover $cover, bool $inCart): array
+    {
+        if (! $this->isCoverVisible($cover)) {
+            return [
+                'ok' => false,
+                'message' => $inCart
+                    ? 'Sản phẩm hiện không khả dụng. Vui lòng xóa khỏi giỏ hàng.'
+                    : 'Sản phẩm hiện không khả dụng.',
+            ];
+        }
+
+        $stock = (int) $cover->stock;
+
+        if ($stock <= 0) {
+            return [
+                'ok' => false,
+                'message' => $inCart
+                    ? 'Loại bìa này hiện đã hết hàng. Vui lòng xóa khỏi giỏ hàng.'
+                    : 'Loại bìa này hiện đã hết hàng.',
+            ];
+        }
+
+        return [
+            'ok' => true,
+            'stock' => $stock,
+        ];
+    }
+
+    /**
+     * @param  int<0, max>  $currentQty
+     * @param  int<1, max>  $addedQty
+     * @param  int<1, max>  $stock
+     * @return array{
+     *     status: 'added'|'adjusted'|'rejected',
+     *     next_quantity: int<1, max>,
+     *     should_persist: bool,
+     *     message: string
+     * }
+     */
+    private function resolveAdditionPlan(int $currentQty, int $addedQty, int $stock): array
+    {
+        if ($currentQty >= $stock) {
+            return [
+                'status' => self::STATUS_REJECTED,
+                'next_quantity' => $stock,
+                // Hạ số lượng nếu dữ liệu đang có trong giỏ vượt tồn kho mới theo BR-04
+                'should_persist' => $currentQty > $stock,
+                'message' => "Bạn đã có tối đa {$stock} cuốn loại bìa này trong giỏ hàng.",
+            ];
+        }
+
+        $desiredQty = $currentQty + $addedQty;
+
+        if ($desiredQty > $stock) {
+            return [
+                'status' => self::STATUS_ADJUSTED,
+                'next_quantity' => $stock,
+                'should_persist' => true,
+                'message' => "Loại bìa này chỉ còn {$stock} cuốn. Giỏ hàng đã được cập nhật về mức tối đa.",
+            ];
+        }
+
+        return [
+            'status' => self::STATUS_ADDED,
+            'next_quantity' => $desiredQty,
+            'should_persist' => true,
+            'message' => 'Đã thêm sách vào giỏ hàng.',
+        ];
+    }
+
+    /**
+     * @param  int<1, max>  $requestedQty
+     * @param  int<1, max>  $stock
+     * @return array{
+     *     status: 'updated'|'adjusted',
+     *     next_quantity: int<1, max>,
+     *     message: string
+     * }
+     */
+    private function resolveUpdatePlan(int $requestedQty, int $stock): array
+    {
+        if ($requestedQty > $stock) {
+            return [
+                'status' => self::STATUS_ADJUSTED,
+                'next_quantity' => $stock,
+                'message' => "Loại bìa này chỉ còn {$stock} cuốn. Số lượng đã được điều chỉnh.",
+            ];
+        }
+
+        return [
+            'status' => self::STATUS_UPDATED,
+            'next_quantity' => $requestedQty,
+            'message' => 'Đã cập nhật số lượng sản phẩm.',
+        ];
+    }
+
+    /**
+     * @return CartMutationResult
+     */
+    private function rejectedResult(int $quantity, ?User $user, string $message): array
+    {
+        return [
+            'status' => self::STATUS_REJECTED,
+            'quantity' => $quantity,
+            'total_quantity' => $this->getTotalQuantity($user),
+            'message' => $message,
+        ];
+    }
+
+    private function resolveCurrentItemQuantity(int $bookCoverId, ?User $user): int
+    {
+        if ($user instanceof User) {
+            $rawQuantity = CartItem::query()
+                ->join('carts', 'carts.id', '=', 'cart_items.cart_id')
+                ->where('carts.user_id', $user->id)
+                ->where('cart_items.book_cover_id', $bookCoverId)
+                ->value('cart_items.quantity');
+
+            return is_numeric($rawQuantity) ? (int) $rawQuantity : 0;
+        }
+
+        $rawItems = $this->readRawSessionCart();
+
+        return $rawItems[$bookCoverId] ?? 0;
     }
 }
