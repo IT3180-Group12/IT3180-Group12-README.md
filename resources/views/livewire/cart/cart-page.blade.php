@@ -1,3 +1,218 @@
+@php
+    $noticeClass = match ($noticeType) {
+        'error' => 'border-red-200 bg-red-50 text-red-700 dark:border-red-900/60 dark:bg-red-950/60 dark:text-red-300',
+        'warning' => 'border-amber-200 bg-amber-50 text-amber-800 dark:border-amber-900/60 dark:bg-amber-950/60 dark:text-amber-300',
+        'success' => 'border-green-200 bg-green-50 text-green-700 dark:border-green-900/60 dark:bg-green-950/60 dark:text-green-300',
+        default => 'border-zinc-200 bg-zinc-50 text-zinc-700 dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-300',
+    };
+@endphp
+
 <div>
-    <h1 class="text-2xl font-semibold">Giỏ hàng của bạn</h1>
+    <nav aria-label="Điều hướng phân cấp" class="mb-4 text-sm text-zinc-500 dark:text-zinc-400">
+        <a href="{{ route('home') }}" class="hover:underline">Trang chủ</a>
+        <span class="mx-1">/</span>
+        <span class="text-zinc-900 dark:text-zinc-100">Giỏ hàng</span>
+    </nav>
+
+    <div class="mb-6 flex flex-wrap items-baseline justify-between gap-2">
+        <h1 class="text-2xl font-semibold text-zinc-900 dark:text-zinc-100">Giỏ hàng của bạn</h1>
+        @if ($cart['items'] !== [])
+            <p class="text-sm text-zinc-500 dark:text-zinc-400">
+                {{ $cart['total_quantity'] }} cuốn ({{ $cart['item_count'] }} sản phẩm)
+            </p>
+        @endif
+    </div>
+
+    @if (filled($notice))
+        <div
+            role="{{ $noticeType === 'error' ? 'alert' : 'status' }}"
+            class="mb-6 rounded-lg border px-4 py-3 text-sm {{ $noticeClass }}"
+        >
+            {{ $notice }}
+        </div>
+    @endif
+
+    @if ($cart['items'] === [])
+        <div class="rounded-xl border border-dashed border-zinc-300 px-6 py-14 text-center dark:border-zinc-700">
+            <svg xmlns="http://www.w3.org/2000/svg" class="mx-auto size-12 text-zinc-400 dark:text-zinc-500" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.5" aria-hidden="true">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M2.25 3h1.386c.51 0 .955.343 1.087.835l.383 1.437M7.5 14.25a3 3 0 0 0-3 3h15.75m-12.75-3h11.218c1.121-2.3 2.1-4.684 2.924-7.138a60.114 60.114 0 0 0-16.536-1.84M7.5 14.25 5.106 5.272M6 20.25a.75.75 0 1 1-1.5 0 .75.75 0 0 1 1.5 0Zm12.75 0a.75.75 0 1 1-1.5 0 .75.75 0 0 1 1.5 0Z" />
+            </svg>
+            <h2 class="mt-4 text-lg font-medium text-zinc-900 dark:text-zinc-100">Giỏ hàng của bạn đang trống</h2>
+            <p class="mt-1 text-sm text-zinc-500 dark:text-zinc-400">
+                Hãy khám phá các đầu sách hiện có và chọn cho mình những cuốn sách yêu thích.
+            </p>
+            <a
+                href="{{ route('books.index') }}"
+                class="mt-6 inline-flex items-center rounded-md bg-zinc-900 px-5 py-2.5 text-sm font-medium text-white transition hover:bg-zinc-700 dark:bg-white dark:text-zinc-900 dark:hover:bg-zinc-200"
+            >
+                Tiếp tục mua sắm
+            </a>
+        </div>
+    @else
+        <div class="grid gap-8 lg:grid-cols-[1fr_340px]">
+            <section aria-label="Danh sách sản phẩm trong giỏ">
+                <div class="mb-3 flex items-center justify-between">
+                    <span class="text-sm font-medium text-zinc-700 dark:text-zinc-300">
+                        Sản phẩm đã chọn ({{ $cart['item_count'] }})
+                    </span>
+                </div>
+
+                <div class="space-y-4">
+                    @foreach ($cart['items'] as $item)
+                        @php
+                            $coverId = $item['book_cover_id'];
+                            $isHidden = $item['issue_code'] === \App\Services\CartService::ISSUE_BOOK_HIDDEN;
+                        @endphp
+                        <article
+                            wire:key="cart-item-{{ $coverId }}"
+                            class="flex flex-col gap-4 rounded-xl border border-zinc-200 bg-white p-4 sm:flex-row dark:border-zinc-800 dark:bg-zinc-900"
+                        >
+                            <img
+                                src="{{ $item['cover_image'] }}"
+                                alt="Bìa sách {{ $item['title'] }}"
+                                class="h-28 w-20 shrink-0 rounded-md border border-zinc-200 object-cover sm:h-32 sm:w-24 dark:border-zinc-700"
+                            >
+
+                            <div class="flex min-w-0 flex-1 flex-col justify-between gap-3">
+                                <div class="flex flex-wrap items-start justify-between gap-2">
+                                    <div class="min-w-0">
+                                        @if (! $isHidden && filled($item['slug']))
+                                            <a
+                                                href="{{ route('books.show', $item['slug']) }}"
+                                                class="text-base font-medium text-zinc-900 hover:underline dark:text-zinc-100"
+                                            >
+                                                {{ $item['title'] }}
+                                            </a>
+                                        @else
+                                            <h2 class="text-base font-medium text-zinc-500 dark:text-zinc-400">
+                                                {{ $item['title'] }}
+                                            </h2>
+                                        @endif
+
+                                        @if (filled($item['author']))
+                                            <p class="mt-0.5 text-sm text-zinc-500 dark:text-zinc-400">
+                                                {{ $item['author'] }}
+                                            </p>
+                                        @endif
+
+                                        <div class="mt-2 flex flex-wrap items-center gap-2 text-xs">
+                                            <span class="rounded bg-zinc-100 px-2 py-0.5 font-medium text-zinc-700 dark:bg-zinc-800 dark:text-zinc-300">
+                                                {{ $item['cover_label'] }}
+                                            </span>
+
+                                            @if ($item['is_available'])
+                                                @if ($item['stock'] <= \App\Models\BookCover::LOW_STOCK_THRESHOLD)
+                                                    <span class="font-medium text-amber-600 dark:text-amber-400">
+                                                        Chỉ còn {{ $item['stock'] }} cuốn
+                                                    </span>
+                                                @else
+                                                    <span class="text-zinc-500 dark:text-zinc-400">
+                                                        Còn {{ $item['stock'] }} cuốn
+                                                    </span>
+                                                @endif
+                                            @endif
+                                        </div>
+                                    </div>
+
+                                    <div class="text-left sm:text-right">
+                                        <p class="text-sm text-zinc-500 dark:text-zinc-400">
+                                            Đơn giá: {{ number_format($item['unit_price'], 0, ',', '.') }} đ
+                                        </p>
+                                        <p class="mt-1 text-base font-semibold text-zinc-900 dark:text-zinc-100">
+                                            {{ number_format($item['line_total'], 0, ',', '.') }} đ
+                                        </p>
+                                    </div>
+                                </div>
+
+                                <div class="flex flex-wrap items-center justify-between gap-3 border-t border-zinc-100 pt-3 dark:border-zinc-800">
+                                    <div class="inline-flex items-center rounded-md border border-zinc-300 dark:border-zinc-700">
+                                        <button
+                                            type="button"
+                                            disabled
+                                            aria-label="Giảm số lượng {{ $item['title'] }}"
+                                            class="px-3 py-1.5 text-sm font-medium text-zinc-700 disabled:opacity-40 dark:text-zinc-300"
+                                        >
+                                            −
+                                        </button>
+                                        <input
+                                            type="number"
+                                            min="1"
+                                            max="{{ max(1, $item['stock']) }}"
+                                            value="{{ $item['quantity'] }}"
+                                            readonly
+                                            aria-label="Số lượng {{ $item['title'] }}"
+                                            class="w-16 border-x border-zinc-300 bg-transparent px-2 py-1.5 text-center text-sm text-zinc-900 dark:border-zinc-700 dark:text-zinc-100"
+                                        >
+                                        <button
+                                            type="button"
+                                            disabled
+                                            aria-label="Tăng số lượng {{ $item['title'] }}"
+                                            class="px-3 py-1.5 text-sm font-medium text-zinc-700 disabled:opacity-40 dark:text-zinc-300"
+                                        >
+                                            +
+                                        </button>
+                                    </div>
+
+                                    <span class="text-xs text-zinc-400 dark:text-zinc-500">
+                                        Số lượng: {{ $item['quantity'] }}
+                                    </span>
+                                </div>
+                            </div>
+                        </article>
+                    @endforeach
+                </div>
+            </section>
+
+            <aside aria-label="Tóm tắt đơn hàng" class="h-fit rounded-xl border border-zinc-200 bg-zinc-50 p-5 lg:sticky lg:top-6 dark:border-zinc-800 dark:bg-zinc-900">
+                <h2 class="text-lg font-semibold text-zinc-900 dark:text-zinc-100">Tóm tắt đơn hàng</h2>
+
+                <dl class="mt-4 space-y-2.5 border-b border-zinc-200 pb-4 text-sm dark:border-zinc-800">
+                    <div class="flex items-center justify-between">
+                        <dt class="text-zinc-600 dark:text-zinc-400">Số mặt hàng</dt>
+                        <dd class="font-medium text-zinc-900 dark:text-zinc-100">{{ $cart['item_count'] }} loại</dd>
+                    </div>
+                    <div class="flex items-center justify-between">
+                        <dt class="text-zinc-600 dark:text-zinc-400">Tổng số lượng</dt>
+                        <dd class="font-medium text-zinc-900 dark:text-zinc-100">{{ $cart['total_quantity'] }} cuốn</dd>
+                    </div>
+                    <div class="flex items-center justify-between">
+                        <dt class="text-zinc-600 dark:text-zinc-400">Tạm tính</dt>
+                        <dd class="text-base font-semibold text-zinc-900 dark:text-zinc-100">
+                            {{ number_format($cart['subtotal'], 0, ',', '.') }} đ
+                        </dd>
+                    </div>
+                    <div class="flex items-start justify-between gap-2 text-xs text-zinc-500 dark:text-zinc-400">
+                        <dt>Phí vận chuyển</dt>
+                        <dd class="text-right">{{ number_format($shippingFee, 0, ',', '.') }} đ (tính ở bước thanh toán)</dd>
+                    </div>
+                </dl>
+
+                <div class="mt-5 space-y-2.5">
+                    @if ($hasCheckoutRoute)
+                        <a
+                            href="{{ route('checkout.index') }}"
+                            class="block w-full rounded-md bg-zinc-900 px-4 py-2.5 text-center text-sm font-medium text-white hover:bg-zinc-700 dark:bg-white dark:text-zinc-900 dark:hover:bg-zinc-200"
+                        >
+                            Tiến hành thanh toán
+                        </a>
+                    @else
+                        <button
+                            type="button"
+                            disabled
+                            class="w-full cursor-not-allowed rounded-md bg-zinc-900 px-4 py-2.5 text-center text-sm font-medium text-white opacity-50 dark:bg-white dark:text-zinc-900"
+                        >
+                            Tiến hành thanh toán
+                        </button>
+                    @endif
+
+                    <a
+                        href="{{ route('books.index') }}"
+                        class="block w-full rounded-md border border-zinc-300 bg-white px-4 py-2.5 text-center text-sm font-medium text-zinc-800 hover:bg-zinc-100 dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-100 dark:hover:bg-zinc-700"
+                    >
+                        Tiếp tục mua sắm
+                    </a>
+                </div>
+            </aside>
+        </div>
+    @endif
 </div>
