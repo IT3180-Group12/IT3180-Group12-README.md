@@ -15,6 +15,10 @@ Route::get('sach', [BookCatalogController::class, 'index'])
 Route::get('sach/{slug}', [BookCatalogController::class, 'show'])
     ->name('books.show');
 
+// Task 2.1.3 - GH-01: trang giỏ hàng tương tác cho khách vãng lai và khách đăng nhập
+Route::view('gio-hang', 'cart.index', ['title' => 'Giỏ hàng'])
+    ->name('cart.index');
+
 Route::middleware(['auth', 'verified'])->group(function () {
     Route::view('dashboard', 'dashboard')->name('dashboard');
 });
