@@ -333,7 +333,7 @@ test('lọc khoảng giá hoạt động chính xác theo từng biến thể bo
     BookCover::factory()->paperback()->create(['book_id' => $bookA->id, 'price' => 80000, 'stock' => 10]);
     BookCover::factory()->hardcover()->create(['book_id' => $bookA->id, 'price' => 150000, 'stock' => 5]);
 
-    // Sách B: bìa mềm 50k, bìa cứng 300k -> không có biến thể nào trong khoảng 90k..120k
+    // Sách B không có biến thể nào nằm trong khoảng 90k đến 120k
     $bookB = Book::factory()->withoutDefaultCover()->create([
         'category_id' => $category->id,
         'is_active' => true,
@@ -525,6 +525,7 @@ test('admin API trả 422 và rollback khi bỏ loại bìa đã có đơn hàng
     ]);
 
     $orderBlockedResponse->assertUnprocessable()
+        ->assertJsonPath('status', 'error')
         ->assertJsonValidationErrors(['covers']);
 
     $this->assertDatabaseHas('book_covers', ['id' => $hardcoverWithOrder->id]);
@@ -568,6 +569,7 @@ test('admin API trả 422 và rollback khi bỏ loại bìa đã có đơn hàng
     ]);
 
     $movementBlockedResponse->assertUnprocessable()
+        ->assertJsonPath('status', 'error')
         ->assertJsonValidationErrors(['covers']);
 
     $this->assertDatabaseHas('book_covers', ['id' => $hardcoverWithMovement->id]);
@@ -601,4 +603,56 @@ test('admin API trả 422 và rollback khi bỏ loại bìa đã có đơn hàng
     $bookFree->refresh();
     expect($bookFree->price)->toBe(95000)
         ->and($bookFree->stock)->toBe(8);
+});
+
+test('admin API chặn mảng covers rỗng, giá không dương hoặc tồn kho âm và giữ nguyên dữ liệu cũ', function () {
+    $this->actingAs(User::factory()->admin()->create());
+    $category = Category::factory()->create(['is_active' => true]);
+
+    $invalidCreateResponse = $this->postJson('/admin/books', [
+        'category_id' => $category->id,
+        'title' => 'Sách lỗi giá và tồn kho biến thể',
+        'author' => 'Tác giả',
+        'publisher' => 'NXB Trẻ',
+        'publish_year' => 2024,
+        'pages' => 200,
+        'covers' => [
+            ['cover_type' => BookCover::COVER_PAPERBACK, 'price' => 0, 'stock' => -1],
+        ],
+    ]);
+
+    $invalidCreateResponse->assertUnprocessable()
+        ->assertJsonValidationErrors(['covers.0.price', 'covers.0.stock']);
+
+    // Tạo sách hợp lệ để kiểm tra các ca cập nhật sai dữ liệu
+    $book = Book::factory()->withoutDefaultCover()->create([
+        'category_id' => $category->id,
+    ]);
+    $cover = BookCover::factory()->paperback()->create([
+        'book_id' => $book->id,
+        'price' => 100000,
+        'stock' => 10,
+    ]);
+
+    $emptyCoversResponse = $this->postJson("/admin/books/{$book->id}", [
+        'covers' => [],
+    ]);
+
+    $emptyCoversResponse->assertUnprocessable()
+        ->assertJsonValidationErrors(['covers']);
+
+    $this->assertDatabaseHas('book_covers', ['id' => $cover->id]);
+
+    $invalidUpdateResponse = $this->postJson("/admin/books/{$book->id}", [
+        'covers' => [
+            ['cover_type' => BookCover::COVER_PAPERBACK, 'price' => 0, 'stock' => -5],
+        ],
+    ]);
+
+    $invalidUpdateResponse->assertUnprocessable()
+        ->assertJsonValidationErrors(['covers.0.price', 'covers.0.stock']);
+
+    $cover->refresh();
+    expect($cover->price)->toBe(100000)
+        ->and($cover->stock)->toBe(10);
 });

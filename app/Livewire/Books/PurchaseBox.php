@@ -78,23 +78,31 @@ class PurchaseBox extends Component
     public function selectCover(int $coverId, BookCoverService $bookCoverService): void
     {
         // Chặn chọn biến thể không thuộc cuốn sách đang xem
-        $belongsToBook = BookCover::query()
+        $cover = BookCover::query()
             ->whereKey($coverId)
             ->where('book_id', $this->bookId)
-            ->exists();
+            ->first();
 
-        if (! $belongsToBook) {
+        if (! $cover instanceof BookCover) {
             $this->notice = 'Biến thể loại bìa không hợp lệ.';
             $this->noticeType = 'error';
 
             return;
         }
 
-        $this->selectedCoverId = $coverId;
+        $this->selectedCoverId = $cover->id;
         $this->notice = null;
         $this->noticeType = 'info';
 
         $this->syncAvailability($bookCoverService, false);
+
+        if ($this->selectedCoverId === $cover->id) {
+            $this->dispatch(
+                'book-cover-selection-changed',
+                bookId: $this->bookId,
+                label: $cover->coverLabel(),
+            );
+        }
     }
 
     public function updatedQuantity(mixed $value, BookCoverService $bookCoverService): void
@@ -192,6 +200,12 @@ class PurchaseBox extends Component
             $this->quantity = 1;
             $this->notice = 'Loại bìa đã chọn không còn tồn tại. Vui lòng chọn lại.';
             $this->noticeType = 'warning';
+
+            $this->dispatch(
+                'book-cover-selection-changed',
+                bookId: $this->bookId,
+                label: null,
+            );
 
             return false;
         }

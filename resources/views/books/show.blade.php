@@ -36,14 +36,12 @@
                 <dd>{{ $book->pages }}</dd>
 
                 <dt class="text-zinc-500">Loại bìa</dt>
-                <dd>
-                    @php
-                        $coverLabels = $book->covers
-                            ->map(static fn ($cover): string => $cover->coverLabel())
-                            ->implode(', ');
-                    @endphp
-                    {{ $coverLabels !== '' ? $coverLabels : ($book->cover_type === 'hardcover' ? 'Bìa cứng' : 'Bìa mềm') }}
-                </dd>
+                <dd
+                    data-book-cover-spec
+                    x-data="{ defaultLabel: @js($book->coverLabelsText()), selectedLabel: null }"
+                    x-on:book-cover-selection-changed.window="if ($event.detail && $event.detail.bookId === {{ $book->id }}) { selectedLabel = $event.detail.label ?? null; }"
+                    x-text="selectedLabel ?? defaultLabel"
+                >{{ $book->coverLabelsText() }}</dd>
 
                 @if ($book->isbn)
                     <dt class="text-zinc-500">ISBN</dt>

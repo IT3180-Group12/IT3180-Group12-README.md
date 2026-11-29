@@ -176,6 +176,65 @@ class Book extends Model
     }
 
     /**
+     * Lấy khoảng giá nhỏ nhất và lớn nhất từ các biến thể đã nạp sẵn.
+     *
+     * @return array{min: int, max: int}
+     */
+    public function priceRange(): array
+    {
+        $fallbackPrice = (int) $this->price;
+
+        if ($this->relationLoaded('covers') && $this->covers->isNotEmpty()) {
+            $rawMin = $this->covers->min('price');
+            $rawMax = $this->covers->max('price');
+
+            return [
+                'min' => is_numeric($rawMin) ? (int) $rawMin : $fallbackPrice,
+                'max' => is_numeric($rawMax) ? (int) $rawMax : $fallbackPrice,
+            ];
+        }
+
+        return [
+            'min' => $fallbackPrice,
+            'max' => $fallbackPrice,
+        ];
+    }
+
+    /**
+     * Lấy tổng tồn kho từ các biến thể đã nạp sẵn (tránh N+1).
+     */
+    public function totalStock(): int
+    {
+        if ($this->relationLoaded('covers') && $this->covers->isNotEmpty()) {
+            return (int) $this->covers->sum('stock');
+        }
+
+        return (int) $this->stock;
+    }
+
+    /**
+     * Lấy danh sách nhãn loại bìa tiếng Việt của sách.
+     */
+    public function coverLabelsText(): string
+    {
+        if ($this->relationLoaded('covers') && $this->covers->isNotEmpty()) {
+            $labels = $this->covers
+                ->map(static fn (BookCover $cover): string => $cover->coverLabel())
+                ->unique()
+                ->values()
+                ->implode(', ');
+
+            if ($labels !== '') {
+                return $labels;
+            }
+        }
+
+        $rawCoverType = $this->getAttribute('cover_type');
+
+        return BookCover::labelForType(is_string($rawCoverType) ? $rawCoverType : null);
+    }
+
+    /**
      * Lấy đường dẫn ảnh bìa sách.
      */
     public function coverUrl(): string

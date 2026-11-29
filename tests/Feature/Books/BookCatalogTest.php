@@ -1,6 +1,8 @@
 <?php
 
+use App\Livewire\Books\PurchaseBox;
 use App\Models\Book;
+use App\Models\BookCover;
 use App\Models\Category;
 use App\Models\Order;
 use App\Models\User;
@@ -321,4 +323,156 @@ test('bán chạy cộng số lượng và không tính đơn đã hủy', funct
     expect($books->pluck('sold')->map(
         fn ($quantity) => (int) $quantity
     )->all())->toBe([7, 5, 0]);
+});
+
+test('danh sách sách nạp sẵn biến thể và sắp xếp giá theo biến thể thấp nhất', function () {
+    $category = Category::factory()->create(['is_active' => true]);
+
+    $bookA = Book::factory()->withoutDefaultCover()->create([
+        'category_id' => $category->id,
+        'is_active' => true,
+        'title' => 'Sách giá thấp nhất 90k',
+    ]);
+    BookCover::factory()->paperback()->create([
+        'book_id' => $bookA->id,
+        'price' => 90000,
+        'stock' => 10,
+    ]);
+    BookCover::factory()->hardcover()->create([
+        'book_id' => $bookA->id,
+        'price' => 250000,
+        'stock' => 5,
+    ]);
+
+    $bookB = Book::factory()->withoutDefaultCover()->create([
+        'category_id' => $category->id,
+        'is_active' => true,
+        'title' => 'Sách giá thấp nhất 120k',
+    ]);
+    BookCover::factory()->paperback()->create([
+        'book_id' => $bookB->id,
+        'price' => 120000,
+        'stock' => 10,
+    ]);
+    BookCover::factory()->hardcover()->create([
+        'book_id' => $bookB->id,
+        'price' => 180000,
+        'stock' => 5,
+    ]);
+
+    $ascBooks = $this->get(route('books.index', ['sort' => 'price_asc']))->viewData('books');
+
+    expect($ascBooks->pluck('id')->all())->toBe([$bookA->id, $bookB->id])
+        ->and($ascBooks->every(fn (Book $item): bool => $item->relationLoaded('covers')))->toBeTrue();
+
+    $descBooks = $this->get(route('books.index', ['sort' => 'price_desc']))->viewData('books');
+
+    expect($descBooks->pluck('id')->all())->toBe([$bookB->id, $bookA->id]);
+});
+
+test('trang chi tiết hiển thị đầy đủ danh sách loại bìa và khoảng giá cho sách nhiều biến thể', function () {
+    $category = Category::factory()->create(['is_active' => true]);
+
+    $book = Book::factory()->withoutDefaultCover()->create([
+        'category_id' => $category->id,
+        'is_active' => true,
+        'slug' => 'sach-nhieu-bien-the-chi-tiet',
+    ]);
+    BookCover::factory()->paperback()->create([
+        'book_id' => $book->id,
+        'price' => 85000,
+        'stock' => 10,
+    ]);
+    BookCover::factory()->hardcover()->outOfStock()->create([
+        'book_id' => $book->id,
+        'price' => 140000,
+    ]);
+
+    $response = $this->get(route('books.show', $book->slug));
+
+    $response->assertOk()
+        ->assertSeeLivewire(PurchaseBox::class)
+        ->assertSee('85.000 đ - 140.000 đ')
+        ->assertSee('Bìa mềm')
+        ->assertSee('Bìa cứng')
+        ->assertSee('(Hết hàng)');
+
+    expect($response->viewData('book')->relationLoaded('covers'))->toBeTrue();
+});
+
+test('bán chạy cộng dồn số lượng qua nhiều loại bìa của cùng một sách và bỏ qua đơn đã hủy', function () {
+    $user = User::factory()->create();
+    $category = Category::factory()->create(['is_active' => true]);
+
+    $bookA = Book::factory()->withoutDefaultCover()->create([
+        'category_id' => $category->id,
+        'is_active' => true,
+    ]);
+    $bookAPaperback = BookCover::factory()->paperback()->create([
+        'book_id' => $bookA->id,
+        'price' => 90000,
+        'stock' => 30,
+    ]);
+    $bookAHardcover = BookCover::factory()->hardcover()->create([
+        'book_id' => $bookA->id,
+        'price' => 150000,
+        'stock' => 30,
+    ]);
+
+    $bookB = Book::factory()->withoutDefaultCover()->create([
+        'category_id' => $category->id,
+        'is_active' => true,
+    ]);
+    $bookBPaperback = BookCover::factory()->paperback()->create([
+        'book_id' => $bookB->id,
+        'price' => 100000,
+        'stock' => 30,
+    ]);
+    $bookBHardcover = BookCover::factory()->hardcover()->create([
+        'book_id' => $bookB->id,
+        'price' => 170000,
+        'stock' => 80,
+    ]);
+
+    $purchases = [
+        [$bookA, $bookAPaperback, 'completed', 2],
+        [$bookA, $bookAHardcover, 'pending', 4],
+        [$bookB, $bookBPaperback, 'completed', 5],
+        [$bookB, $bookBHardcover, 'cancelled', 50],
+    ];
+
+    foreach ($purchases as [$book, $cover, $status, $quantity]) {
+        $subtotal = $cover->price * $quantity;
+
+        $order = Order::create([
+            'user_id' => $user->id,
+            'recipient_name' => 'Khách kiểm thử',
+            'phone' => '0912345678',
+            'shipping_address' => 'Địa chỉ kiểm thử',
+            'subtotal' => $subtotal,
+            'shipping_fee' => 0,
+            'total' => $subtotal,
+            'payment_method' => 'cod',
+            'payment_status' => $status === 'completed' ? 'paid' : 'unpaid',
+            'status' => $status,
+        ]);
+
+        $order->items()->create([
+            'book_id' => $book->id,
+            'book_cover_id' => $cover->id,
+            'book_title' => $book->title,
+            'cover_type' => $cover->cover_type,
+            'unit_price' => $cover->price,
+            'quantity' => $quantity,
+        ]);
+    }
+
+    $response = $this->get(route('books.index', ['sort' => 'bestseller']));
+
+    $response->assertOk();
+
+    $books = $response->viewData('books');
+
+    expect($books->pluck('id')->all())->toBe([$bookA->id, $bookB->id])
+        ->and($books->pluck('sold')->map(fn ($quantity) => (int) $quantity)->all())->toBe([6, 5]);
 });

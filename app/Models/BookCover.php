@@ -124,15 +124,23 @@ class BookCover extends Model
     }
 
     /**
+     * Nhãn hiển thị tiếng Việt từ mã loại bìa.
+     */
+    public static function labelForType(?string $coverType): string
+    {
+        return match ($coverType) {
+            self::COVER_HARDCOVER => 'Bìa cứng',
+            self::COVER_PAPERBACK => 'Bìa mềm',
+            default => $coverType !== null && $coverType !== '' ? $coverType : 'Bìa mềm',
+        };
+    }
+
+    /**
      * Nhãn hiển thị tiếng Việt cho loại bìa.
      */
     public function coverLabel(): string
     {
-        return match ($this->cover_type) {
-            self::COVER_HARDCOVER => 'Bìa cứng',
-            self::COVER_PAPERBACK => 'Bìa mềm',
-            default => $this->cover_type,
-        };
+        return self::labelForType($this->cover_type);
     }
 
     public function isOutOfStock(): bool
