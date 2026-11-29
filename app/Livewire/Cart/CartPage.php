@@ -102,10 +102,10 @@ class CartPage extends Component
     public function updateItemQuantity(int $bookCoverId, mixed $rawQuantity, CartService $cartService): void
     {
         $normalized = is_string($rawQuantity) ? trim($rawQuantity) : $rawQuantity;
-        $isPositiveInteger = is_int($normalized)
+        $isPositiveInt = (is_int($normalized) && $normalized >= 1)
             || (is_string($normalized) && ctype_digit($normalized) && (int) $normalized >= 1);
 
-        if (! $isPositiveInteger) {
+        if (! $isPositiveInt) {
             $result = $cartService->updateQuantity($bookCoverId, 0);
             $this->syncQuantitiesFromCart($cartService->getCart());
             $this->notice = $result['message'];
