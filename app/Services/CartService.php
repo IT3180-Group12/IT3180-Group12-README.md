@@ -8,7 +8,6 @@ use App\Models\Cart;
 use App\Models\CartItem;
 use App\Models\Category;
 use App\Models\User;
-use BadMethodCallException;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Session;
@@ -464,7 +463,106 @@ class CartService
      */
     public function mergeSessionCartToUser(User $user): array
     {
-        throw new BadMethodCallException('Chưa triển khai.');
+        $sessionItems = $this->readRawSessionCart();
+
+        if ($sessionItems === []) {
+            return [
+                'merged_items' => 0,
+                'adjusted_items' => 0,
+                'skipped_items' => 0,
+                'total_quantity' => $this->getTotalQuantity($user),
+            ];
+        }
+
+        $result = DB::transaction(function () use ($user, $sessionItems): array {
+            // Khóa theo thứ tự id tăng dần để hạn chế deadlock khi có nhiều thao tác đồng thời
+            $covers = BookCover::query()
+                ->with('book.category')
+                ->whereIn('id', array_keys($sessionItems))
+                ->orderBy('id')
+                ->lockForUpdate()
+                ->get()
+                ->keyBy('id');
+
+            $hasMergeableCover = false;
+            foreach ($sessionItems as $bookCoverId => $sessionQty) {
+                $cover = $covers->get($bookCoverId);
+                if ($cover instanceof BookCover && $this->isCoverVisible($cover) && $cover->stock > 0) {
+                    $hasMergeableCover = true;
+                    break;
+                }
+            }
+
+            if (! $hasMergeableCover) {
+                return [
+                    'merged_items' => 0,
+                    'adjusted_items' => 0,
+                    'skipped_items' => count($sessionItems),
+                    'total_quantity' => $this->getTotalQuantity($user),
+                ];
+            }
+
+            $cart = Cart::query()->firstOrCreate(['user_id' => $user->id]);
+
+            $existingItems = CartItem::query()
+                ->where('cart_id', $cart->id)
+                ->orderBy('id')
+                ->lockForUpdate()
+                ->get()
+                ->keyBy('book_cover_id');
+
+            $mergedItems = 0;
+            $adjustedItems = 0;
+            $skippedItems = 0;
+
+            foreach ($sessionItems as $bookCoverId => $sessionQty) {
+                $cover = $covers->get($bookCoverId);
+
+                if (! $cover instanceof BookCover || ! $this->isCoverVisible($cover) || $cover->stock <= 0) {
+                    $skippedItems++;
+
+                    continue;
+                }
+
+                $stock = (int) $cover->stock;
+                $existingItem = $existingItems->get($bookCoverId);
+                $currentQty = $existingItem instanceof CartItem ? $existingItem->quantity : 0;
+                $mergedQty = $currentQty + $sessionQty;
+                $finalQty = min($mergedQty, $stock);
+
+                if ($finalQty < $mergedQty) {
+                    $adjustedItems++;
+                }
+
+                if ($existingItem instanceof CartItem) {
+                    if ($existingItem->quantity !== $finalQty) {
+                        $existingItem->quantity = $finalQty;
+                        $existingItem->save();
+                    }
+                } else {
+                    CartItem::query()->create([
+                        'cart_id' => $cart->id,
+                        'book_id' => $cover->book_id,
+                        'book_cover_id' => $cover->id,
+                        'quantity' => $finalQty,
+                    ]);
+                }
+
+                $mergedItems++;
+            }
+
+            return [
+                'merged_items' => $mergedItems,
+                'adjusted_items' => $adjustedItems,
+                'skipped_items' => $skippedItems,
+                'total_quantity' => $this->getTotalQuantity($user),
+            ];
+        });
+
+        // Chỉ xóa key giỏ hàng để giữ nguyên url.intended cho luồng chuyển hướng sau đăng nhập
+        Session::forget(self::SESSION_KEY);
+
+        return $result;
     }
 
     private function resolveUser(?User $user): ?User
