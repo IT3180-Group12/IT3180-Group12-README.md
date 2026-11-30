@@ -4,6 +4,8 @@ use App\Http\Controllers\Admin\CategoryController;
 use App\Http\Controllers\BookCatalogController;
 use App\Http\Controllers\BookController;
 use App\Livewire\Admin\Categories\Index as CategoryIndex;
+use App\Livewire\Admin\Orders\Index as AdminOrderIndex;
+use App\Livewire\Admin\Orders\Show as AdminOrderShow;
 use Illuminate\Support\Facades\Route;
 
 Route::view('/', 'welcome')->name('home');
@@ -44,6 +46,11 @@ Route::middleware(['auth', 'can:admin'])
             Route::get('{id}', [BookController::class, 'show'])->name('show');
             Route::post('{id}', [BookController::class, 'update'])->name('update');
             Route::patch('{id}/status', [BookController::class, 'toggleStatus'])->name('toggle');
+        });
+
+        Route::prefix('orders')->name('orders.')->group(function () {
+            Route::livewire('/', AdminOrderIndex::class)->name('index');
+            Route::livewire('{order}', AdminOrderShow::class)->name('show');
         });
     });
 
