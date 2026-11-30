@@ -30,6 +30,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
 Route::middleware('auth')->group(function () {
     // Task 2.3.1 - DH-05: đơn hàng của tôi
     Route::get('don-hang', [CustomerOrderController::class, 'index'])->name('orders.index');
+    Route::get('don-hang/{order:code}', [CustomerOrderController::class, 'show'])->name('orders.show');
 
     Route::post('dat-hang', [CheckoutController::class, 'store'])->name('orders.store');
     Route::get('don-hang/{order:code}/thanh-cong', [CheckoutController::class, 'success'])->name('orders.success');
