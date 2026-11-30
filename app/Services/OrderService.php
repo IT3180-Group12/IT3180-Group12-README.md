@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\Exceptions\OrderCancellationException;
 use App\Exceptions\OrderPlacementException;
 use App\Models\Address;
 use App\Models\Book;
@@ -66,6 +67,53 @@ class OrderService
 
             throw $exception;
         }
+    }
+
+    /**
+     * Khách hủy đơn của chính mình khi đơn còn "Chờ xác nhận" và hoàn kho (DH-04, BR-05).
+     *
+     * @throws OrderCancellationException
+     */
+    public function cancelByCustomer(User $user, Order $order): Order
+    {
+        return DB::transaction(function () use ($user, $order): Order {
+            // Khóa đơn rồi đọc lại trạng thái mới nhất: Admin có thể vừa xác nhận đơn
+            $lockedOrder = Order::query()
+                ->with('items')
+                ->whereKey($order->id)
+                ->lockForUpdate()
+                ->first();
+
+            if (! $lockedOrder instanceof Order || (int) $lockedOrder->user_id !== (int) $user->id) {
+                throw new OrderCancellationException('Không tìm thấy đơn hàng.');
+            }
+
+            if ($lockedOrder->status === Order::STATUS_CANCELLED) {
+                throw new OrderCancellationException('Đơn hàng này đã được hủy trước đó.');
+            }
+
+            if (! $lockedOrder->canBeCancelledByCustomer()) {
+                throw new OrderCancellationException(
+                    'Đơn hàng đã được shop xác nhận nên không thể tự hủy. Vui lòng liên hệ shop để được hỗ trợ.'
+                );
+            }
+
+            // Hoàn kho từng dòng, khóa loại bìa theo id tăng dần như khi đặt hàng
+            foreach ($lockedOrder->items->sortBy('book_cover_id') as $item) {
+                $this->bookCoverService->adjustStock(
+                    (int) $item->book_cover_id,
+                    $item->quantity,
+                    'cancel_return',
+                    $lockedOrder->id,
+                    $user->id,
+                    "Hoàn kho do khách hủy đơn {$lockedOrder->code}",
+                );
+            }
+
+            $lockedOrder->update(['status' => Order::STATUS_CANCELLED]);
+
+            return $lockedOrder;
+        }, 3);
     }
 
     private function createOrderInTransaction(

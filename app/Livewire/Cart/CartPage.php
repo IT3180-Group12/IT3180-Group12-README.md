@@ -18,8 +18,6 @@ use Livewire\Component;
  */
 class CartPage extends Component
 {
-    private const DEFAULT_SHIPPING_FEE = 30000;
-
     /**
      * Số lượng từng dòng biến thể theo book_cover_id đang hiển thị trên giao diện.
      *
@@ -209,7 +207,7 @@ class CartPage extends Component
 
         return view('livewire.cart.cart-page', [
             'cart' => $cart,
-            'shippingFee' => self::DEFAULT_SHIPPING_FEE,
+            'shippingFee' => (int) config('bookstore.shipping_fee', 30000),
         ]);
     }
 

@@ -1,5 +1,12 @@
 <?php
 
+use App\Models\Address;
+use App\Models\Book;
+use App\Models\BookCover;
+use App\Models\Cart;
+use App\Models\CartItem;
+use App\Models\Category;
+use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
@@ -44,7 +51,38 @@ expect()->extend('toBeOne', function () {
 |
 */
 
-function something()
+/**
+ * Tạo khách có địa chỉ và giỏ hàng; $lines = [[giá, tồn kho, số lượng trong giỏ], ...].
+ *
+ * @param  list<array{int, int, int}>  $lines
+ * @return array{user: User, address: Address, covers: list<BookCover>}
+ */
+function customerWithCart(array $lines): array
 {
-    // ..
+    $user = User::factory()->create();
+    $address = Address::factory()->create(['user_id' => $user->id, 'is_default' => true]);
+    $category = Category::factory()->create(['is_active' => true]);
+    $cart = Cart::query()->create(['user_id' => $user->id]);
+
+    $covers = [];
+    foreach ($lines as [$price, $stock, $quantity]) {
+        $book = Book::factory()->create([
+            'category_id' => $category->id,
+            'price' => $price,
+            'stock' => $stock,
+            'cover_type' => 'paperback',
+        ]);
+        $cover = $book->covers()->firstOrFail();
+
+        CartItem::query()->create([
+            'cart_id' => $cart->id,
+            'book_id' => $book->id,
+            'book_cover_id' => $cover->id,
+            'quantity' => $quantity,
+        ]);
+
+        $covers[] = $cover;
+    }
+
+    return ['user' => $user, 'address' => $address, 'covers' => $covers];
 }
