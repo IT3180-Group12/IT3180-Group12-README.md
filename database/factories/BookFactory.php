@@ -3,8 +3,10 @@
 namespace Database\Factories;
 
 use App\Models\Book;
+use App\Models\BookCover;
 use App\Models\Category;
 use Illuminate\Database\Eloquent\Factories\Factory;
+use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Str;
 
 /**
@@ -12,6 +14,8 @@ use Illuminate\Support\Str;
  */
 class BookFactory extends Factory
 {
+    private bool $skipDefaultCover = false;
+
     public function definition(): array
     {
         $title = fake()->sentence(3);
@@ -29,8 +33,25 @@ class BookFactory extends Factory
             'stock' => fake()->numberBetween(10, 100),
             'description' => fake()->paragraph(),
             'image' => 'books/sample.jpg',
-            'cover_type' => fake()->randomElement(['paperback', 'hardcover']),
+            'cover_type' => BookCover::COVER_PAPERBACK,
             'is_active' => true,
         ];
+    }
+
+    public function withoutDefaultCover(): static
+    {
+        $clone = clone $this;
+        $clone->skipDefaultCover = true;
+
+        return $clone;
+    }
+
+    public function create($attributes = [], ?Model $parent = null)
+    {
+        if ($this->skipDefaultCover) {
+            return Book::withoutDefaultCover(fn () => parent::create($attributes, $parent));
+        }
+
+        return parent::create($attributes, $parent);
     }
 }

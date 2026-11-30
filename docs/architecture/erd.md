@@ -18,9 +18,13 @@ erDiagram
     users |o--o{ stock_movements : "thao tác"
     carts ||--o{ cart_items : "gồm"
     categories ||--o{ books : "chứa"
+    books ||--o{ book_covers : "có loại bìa"
     books ||--o{ cart_items : "được thêm vào"
     books ||--o{ order_items : "được mua trong"
     books ||--o{ stock_movements : "thay đổi tồn"
+    book_covers ||--o{ cart_items : "được chọn trong"
+    book_covers ||--o{ order_items : "được bán trong"
+    book_covers ||--o{ stock_movements : "biến động tồn"
     orders ||--|{ order_items : "gồm"
     orders |o--o{ stock_movements : "sinh ra"
 
@@ -54,8 +58,9 @@ erDiagram
     }
     cart_items {
         bigint id PK
-        bigint cart_id FK "UK(cart_id, book_id)"
-        bigint book_id FK "UK(cart_id, book_id)"
+        bigint cart_id FK "UK(cart_id, book_cover_id)"
+        bigint book_id FK
+        bigint book_cover_id FK "UK(cart_id, book_cover_id)"
         int quantity
         timestamp created_at
         timestamp updated_at
@@ -77,11 +82,21 @@ erDiagram
         varchar isbn UK "nullable"
         smallint publish_year
         smallint pages
-        int price "VNĐ"
-        int stock "tồn kho hiện tại"
+        int price "giá thấp nhất đồng bộ từ book_covers"
+        int stock "tổng tồn kho đồng bộ từ book_covers"
         text description "nullable"
         varchar image "đường dẫn ảnh bìa, nullable"
+        enum cover_type "paperback | hardcover (đại diện)"
         boolean is_active
+        timestamp created_at
+        timestamp updated_at
+    }
+    book_covers {
+        bigint id PK
+        bigint book_id FK "UK(book_id, cover_type)"
+        varchar cover_type "paperback | hardcover"
+        int price "VNĐ"
+        int stock "tồn kho biến thể"
         timestamp created_at
         timestamp updated_at
     }
@@ -102,15 +117,18 @@ erDiagram
     }
     order_items {
         bigint id PK
-        bigint order_id FK "UK(order_id, book_id)"
-        bigint book_id FK "UK(order_id, book_id)"
+        bigint order_id FK "UK(order_id, book_cover_id)"
+        bigint book_id FK
+        bigint book_cover_id FK "UK(order_id, book_cover_id)"
         varchar book_title "snapshot"
+        varchar cover_type "snapshot"
         int unit_price "giá lúc mua"
         int quantity
     }
     stock_movements {
         bigint id PK
         bigint book_id FK
+        bigint book_cover_id FK
         bigint order_id FK "nullable"
         bigint user_id FK "nullable, người thao tác"
         enum type "import | sale | cancel_return | adjust"
@@ -125,14 +143,18 @@ erDiagram
 | Quan hệ | Kiểu | Ghi chú |
 |---|---|---|
 | users → addresses | 1 – n | Sổ địa chỉ; mỗi user tối đa 1 địa chỉ `is_default = 1` (kiểm tra ở code). |
-| users → carts | 1 – 0..1 | Mỗi user tối đa 1 giỏ (`carts.user_id` là UK). Phải đăng nhập mới có giỏ. |
-| carts → cart_items | 1 – n | UK(`cart_id`, `book_id`): thêm sách đã có thì tăng `quantity`. |
-| books → cart_items | 1 – n | |
+| users → carts | 1 – 0..1 | Mỗi user tối đa 1 giỏ (`carts.user_id` là UK). |
+| carts → cart_items | 1 – n | UK(`cart_id`, `book_cover_id`): thêm cùng loại bìa đã có thì tăng `quantity`; khác loại bìa nằm thành dòng riêng. |
+| books → book_covers | 1 – n | Mỗi đầu sách có một hoặc nhiều biến thể loại bìa (`UK(book_id, cover_type)`). |
+| book_covers → cart_items | 1 – n | Ghi nhận đúng loại bìa khách chọn trong giỏ. |
+| book_covers → order_items | 1 – n | Biến thể đã phát sinh đơn hàng không được xóa cứng (`RESTRICT`). |
+| book_covers → stock_movements | 1 – n | Nhật ký nhập/xuất/hoàn kho theo từng loại bìa. |
+| books → cart_items | 1 – n | Tham chiếu sách cha (khớp `book_covers.book_id`). |
 | categories → books | 1 – n | Mỗi sách thuộc 1 danh mục. |
 | users → orders | 1 – n | Lịch sử đơn hàng. |
-| orders → order_items | 1 – n | Mỗi đơn có ít nhất 1 dòng. UK(`order_id`, `book_id`). |
+| orders → order_items | 1 – n | Mỗi đơn có ít nhất 1 dòng. UK(`order_id`, `book_cover_id`). |
 | books → order_items | 1 – n | Sách đã bán thì không xóa, chỉ ẩn bằng `is_active`. |
-| books → stock_movements | 1 – n | Nhật ký nhập/xuất kho. |
+| books → stock_movements | 1 – n | Tham chiếu sách cha của biến thể. |
 | orders → stock_movements | 0..1 – n | Có khi xuất/hoàn kho do đơn hàng; trống khi nhập/điều chỉnh tay. |
 | users → stock_movements | 0..1 – n | Người thực hiện thay đổi kho. |
 
@@ -175,15 +197,16 @@ erDiagram
 - `user_id`: khóa ngoại tham chiếu tới `users.id`, giỏ của user nào; là UK nên mỗi user tối đa 1 giỏ; xóa user thì xóa luôn giỏ — `BIGINT UNSIGNED`
 
 ### cart_items
-> cart_items(id [PK], cart_id [FK → carts.id], book_id [FK → books.id], quantity, created_at, updated_at)
+> cart_items(id [PK], cart_id [FK → carts.id], book_id [FK → books.id], book_cover_id [FK → book_covers.id], quantity, created_at, updated_at)
 >
-> UK(cart_id, book_id)
-- Bảng lưu các sách trong giỏ hàng, mỗi dòng là 1 đầu sách trong 1 giỏ
-- UK phức `(cart_id, book_id)`: mỗi sách chỉ xuất hiện 1 lần trong 1 giỏ; thêm sách đã có thì tăng `quantity`
+> UK(cart_id, book_cover_id)
+- Bảng lưu các sách trong giỏ hàng, mỗi dòng là 1 biến thể loại bìa của sách trong 1 giỏ
+- UK phức `(cart_id, book_cover_id)`: cho phép mua đồng thời nhiều loại bìa của cùng 1 sách trong cùng giỏ; thêm trùng loại bìa đã có thì tăng `quantity`
 - `id`: mã dòng, khóa chính — `BIGINT UNSIGNED`
 - `cart_id`: khóa ngoại tham chiếu tới `carts.id`, thuộc giỏ nào; xóa giỏ thì xóa luôn các dòng — `BIGINT UNSIGNED`
 - `book_id`: khóa ngoại tham chiếu tới `books.id`, sách nào — `BIGINT UNSIGNED`
-- `quantity`: số lượng sách muốn mua, ≥ 1 và không vượt quá `books.stock` — `INT UNSIGNED`
+- `book_cover_id`: khóa ngoại tham chiếu tới `book_covers.id`, biến thể loại bìa nào — `BIGINT UNSIGNED`
+- `quantity`: số lượng biến thể muốn mua, ≥ 1 và không vượt quá `book_covers.stock` — `INT UNSIGNED`
 - `created_at`, `updated_at`: thời điểm thêm vào giỏ/sửa số lượng — `TIMESTAMP`
 
 ### categories
@@ -197,8 +220,8 @@ erDiagram
 **VD**: name = "Giải tích", slug = "giai-tich" → URL `/danh-muc/giai-tich`
 
 ### books
-> books(id [PK], category_id [FK → categories.id], title, slug [UK], author, publisher, isbn [UK], publish_year, pages, price, stock, description, image, is_active, created_at, updated_at)
-- Bảng lưu thông tin các đầu sách
+> books(id [PK], category_id [FK → categories.id], title, slug [UK], author, publisher, isbn [UK], publish_year, pages, price, stock, description, image, cover_type, is_active, created_at, updated_at)
+- Bảng lưu thông tin chung của các đầu sách; giá bán và tồn kho chi tiết từng biến thể nằm ở bảng `book_covers`
 - `id`: mã sách, khóa chính — `BIGINT UNSIGNED`
 - `category_id`: khóa ngoại tham chiếu tới `categories.id`, sách thuộc danh mục nào — `BIGINT UNSIGNED`
 - `title`: tên sách — `VARCHAR(255)`
@@ -208,12 +231,25 @@ erDiagram
 - `isbn`: mã số sách quốc tế (10 hoặc 13 ký tự, bỏ dấu `-`), là UK; có thể trống với sách không có ISBN — `VARCHAR(13)`, NULL
 - `publish_year`: năm xuất bản — `SMALLINT UNSIGNED`
 - `pages`: số trang — `SMALLINT UNSIGNED`
-- `price`: giá bán hiện tại (VNĐ) — `INT UNSIGNED`
-- `stock`: số lượng tồn kho hiện tại; trừ khi khách đặt đơn, cộng lại khi hủy đơn hoặc nhập kho — `INT UNSIGNED`
+- `price`: giá hiển thị đại diện (VNĐ), tự đồng bộ bằng giá thấp nhất trong `book_covers` — `INT UNSIGNED`
+- `stock`: tổng tồn kho đại diện, tự đồng bộ bằng tổng `stock` trong `book_covers` — `INT UNSIGNED`
 - `description`: mô tả, giới thiệu sách — `TEXT`, NULL
 - `image`: đường dẫn file ảnh bìa (không lưu ảnh trong DB), VD `books/giai-tich-1.jpg` — `VARCHAR(255)`, NULL
+- `cover_type`: loại bìa đại diện (`paperback` | `hardcover`), tự đồng bộ từ `book_covers` — `ENUM('paperback','hardcover')`
 - `is_active`: sách còn hiển thị để bán không, mặc định `1`; `0` thì tạm ẩn khỏi cửa hàng (dùng thay cho việc xóa sách đã có người mua) — `BOOLEAN` (`TINYINT(1)`)
 - `created_at`, `updated_at`: thời điểm thêm/sửa sách — `TIMESTAMP`
+
+### book_covers
+> book_covers(id [PK], book_id [FK → books.id], cover_type, price, stock, created_at, updated_at)
+>
+> UK(book_id, cover_type)
+- Bảng lưu các biến thể loại bìa của mỗi cuốn sách (nguồn chân lý duy nhất cho giá bán và tồn kho từng biến thể)
+- `id`: mã biến thể, khóa chính — `BIGINT UNSIGNED`
+- `book_id`: khóa ngoại tham chiếu tới `books.id` — `BIGINT UNSIGNED`
+- `cover_type`: loại bìa (`paperback` bìa mềm / `hardcover` bìa cứng) — `VARCHAR(50)`
+- `price`: giá bán riêng của loại bìa (VNĐ, > 0) — `INT UNSIGNED`
+- `stock`: số lượng tồn kho riêng của loại bìa (≥ 0) — `INT UNSIGNED`
+- `created_at`, `updated_at`: thời điểm tạo/sửa — `TIMESTAMP`
 
 ### orders
 > orders(id [PK], user_id [FK → users.id], recipient_name, phone, shipping_address, subtotal, shipping_fee, total, payment_status, status, note, created_at, updated_at)
@@ -233,26 +269,29 @@ erDiagram
 - `created_at`: thời điểm đặt hàng; `updated_at`: lần cập nhật trạng thái gần nhất — `TIMESTAMP`
 
 ### order_items
-> order_items(id [PK], order_id [FK → orders.id], book_id [FK → books.id], book_title, unit_price, quantity)
+> order_items(id [PK], order_id [FK → orders.id], book_id [FK → books.id], book_cover_id [FK → book_covers.id], book_title, cover_type, unit_price, quantity)
 >
-> UK(order_id, book_id)
-- Bảng lưu các sách trong mỗi đơn hàng, mỗi dòng là 1 đầu sách trong 1 đơn (bảng trung gian giải quyết quan hệ n–n giữa `orders` và `books`)
-- `book_title`, `unit_price` là **snapshot** lúc mua, để admin đổi tên/giá sách sau này thì đơn cũ vẫn đúng
+> UK(order_id, book_cover_id)
+- Bảng lưu các biến thể sách trong mỗi đơn hàng; UK(`order_id`, `book_cover_id`) cho phép cùng một đơn có nhiều loại bìa của cùng một sách
+- `book_title`, `cover_type`, `unit_price` là **snapshot** lúc mua, để admin đổi tên/loại bìa/giá sau này thì đơn cũ vẫn đúng
 - Không có `created_at`, `updated_at` (dùng thời gian của `orders`); Model khai báo `public $timestamps = false;`
 - `id`: mã dòng, khóa chính — `BIGINT UNSIGNED`
 - `order_id`: khóa ngoại tham chiếu tới `orders.id`, thuộc đơn nào; xóa đơn thì xóa luôn các dòng — `BIGINT UNSIGNED`
 - `book_id`: khóa ngoại tham chiếu tới `books.id`, sách nào; sách đã bán thì không cho xóa — `BIGINT UNSIGNED`
+- `book_cover_id`: khóa ngoại tham chiếu tới `book_covers.id`, biến thể nào (`RESTRICT`); dùng để hoàn kho chính xác khi hủy đơn — `BIGINT UNSIGNED`
 - `book_title`: tên sách lúc mua — `VARCHAR(255)`
+- `cover_type`: loại bìa lúc mua — `VARCHAR(50)`
 - `unit_price`: giá 1 quyển lúc mua (VNĐ) — `INT UNSIGNED`
 - `quantity`: số lượng mua, ≥ 1 — `INT UNSIGNED`
 
 ### stock_movements
-> stock_movements(id [PK], book_id [FK → books.id], order_id [FK → orders.id, nullable], user_id [FK → users.id, nullable], type, quantity_change, note, created_at)
-- Bảng lưu nhật ký kho: mỗi dòng ghi 1 lần tồn kho của 1 cuốn sách thay đổi. Tổng `quantity_change` của 1 sách phải bằng `books.stock` của sách đó
-- Mỗi lần sửa `books.stock` phải ghi thêm 1 dòng vào bảng này, trong cùng 1 transaction
+> stock_movements(id [PK], book_id [FK → books.id], book_cover_id [FK → book_covers.id], order_id [FK → orders.id, nullable], user_id [FK → users.id, nullable], type, quantity_change, note, created_at)
+- Bảng lưu nhật ký kho: mỗi dòng ghi 1 lần tồn kho của 1 biến thể `book_covers` thay đổi. Tổng `quantity_change` của 1 biến thể phải bằng `book_covers.stock` của biến thể đó
+- Mỗi lần sửa `book_covers.stock` phải ghi thêm 1 dòng vào bảng này, trong cùng 1 transaction, và đồng bộ lại `books.stock`
 - Nhật ký chỉ thêm, không sửa, không xóa; ghi sai thì thêm 1 dòng `adjust` để bù. Vì vậy chỉ có `created_at`, Model khai báo `const UPDATED_AT = null;`
 - `id`: mã dòng nhật ký, khóa chính — `BIGINT UNSIGNED`
-- `book_id`: khóa ngoại tham chiếu tới `books.id`, sách nào thay đổi tồn kho — `BIGINT UNSIGNED`
+- `book_id`: khóa ngoại tham chiếu tới `books.id`, sách cha — `BIGINT UNSIGNED`
+- `book_cover_id`: khóa ngoại tham chiếu tới `book_covers.id`, biến thể thay đổi tồn kho — `BIGINT UNSIGNED`
 - `order_id`: khóa ngoại tham chiếu tới `orders.id`, đơn hàng gây ra thay đổi; để trống khi admin nhập/điều chỉnh kho bằng tay — `BIGINT UNSIGNED`, NULL
 - `user_id`: khóa ngoại tham chiếu tới `users.id`, người thực hiện (admin nhập kho, hoặc khách đặt đơn) — `BIGINT UNSIGNED`, NULL
 - `type`: lý do thay đổi, nhận `import` (nhập kho), `sale` (bán), `cancel_return` (hoàn kho do hủy đơn), `adjust` (điều chỉnh sau kiểm kho) — `ENUM('import','sale','cancel_return','adjust')`
@@ -265,7 +304,7 @@ erDiagram
 | Cột | Giá trị |
 |---|---|
 | `users.role` | `customer`, `admin` |
-| `books.cover_type` | `paperback` (bìa mềm), `hardcover` (bìa cứng) |
+| `book_covers.cover_type` / `books.cover_type` | `paperback` (bìa mềm), `hardcover` (bìa cứng) |
 | `orders.status` | `pending` → `confirmed` → `shipping` → `completed`; hoặc `cancelled` (chỉ hủy khi chưa `shipping`) |
 | `orders.payment_method` | `cod`, `bank_qr` |
 | `orders.payment_status` | `unpaid`, `paid`, `refunded` |

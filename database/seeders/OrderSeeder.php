@@ -30,7 +30,12 @@ class OrderSeeder extends Seeder
         }
 
         // Xác thực các đầu sách mẫu bắt buộc phải tồn tại để đảm bảo toàn vẹn khóa ngoại
-        $books = Book::query()->whereIn('id', [1, 2, 3, 4])->get()->keyBy('id');
+        $books = Book::query()
+            ->with(['covers' => fn ($query) => $query->orderBy('id')])
+            ->whereIn('id', [1, 2, 3, 4])
+            ->get()
+            ->keyBy('id');
+
         if ($books->count() < 4) {
             return;
         }
@@ -40,22 +45,36 @@ class OrderSeeder extends Seeder
         $book3 = $books->get(3);
         $book4 = $books->get(4);
 
+        if (! $book1 || ! $book2 || ! $book3 || ! $book4) {
+            return;
+        }
+
+        $cover1 = $book1->covers->first();
+        $cover2 = $book2->covers->first();
+        $cover3 = $book3->covers->first();
+        $cover4 = $book4->covers->first();
+
+        if (! $cover1 || ! $cover2 || ! $cover3 || ! $cover4) {
+            return;
+        }
+
         // Khởi tạo giỏ hàng và sản phẩm trong giỏ cho khách hàng
         $cart = Cart::firstOrCreate(['user_id' => $customerId]);
 
         CartItem::firstOrCreate(
             [
                 'cart_id' => $cart->id,
-                'book_id' => $book2->id,
+                'book_cover_id' => $cover2->id,
             ],
             [
+                'book_id' => $book2->id,
                 'quantity' => 1,
             ]
         );
 
-        // Khởi tạo đơn hàng mẫu kèm tính toán doanh số động dựa trên đơn giá sách thực tế
-        $unitPrice1 = $book1->price;
-        $unitPrice3 = $book3->price;
+        // Khởi tạo đơn hàng mẫu kèm tính toán doanh số động dựa trên đơn giá biến thể thực tế
+        $unitPrice1 = $cover1->price;
+        $unitPrice3 = $cover3->price;
         $subtotal = ($unitPrice1 * 2) + ($unitPrice3 * 1);
         $shippingFee = 30000;
         $total = $subtotal + $shippingFee;
@@ -77,14 +96,16 @@ class OrderSeeder extends Seeder
             ]
         );
 
-        // Snapshot thông tin sản phẩm và đơn giá tại thời điểm phát sinh đơn hàng
+        // Snapshot thông tin sản phẩm, loại bìa và đơn giá tại thời điểm phát sinh đơn hàng
         OrderItem::firstOrCreate(
             [
                 'order_id' => $order->id,
-                'book_id' => $book1->id,
+                'book_cover_id' => $cover1->id,
             ],
             [
+                'book_id' => $book1->id,
                 'book_title' => $book1->title,
+                'cover_type' => $cover1->cover_type,
                 'unit_price' => $unitPrice1,
                 'quantity' => 2,
             ]
@@ -93,20 +114,23 @@ class OrderSeeder extends Seeder
         OrderItem::firstOrCreate(
             [
                 'order_id' => $order->id,
-                'book_id' => $book3->id,
+                'book_cover_id' => $cover3->id,
             ],
             [
+                'book_id' => $book3->id,
                 'book_title' => $book3->title,
+                'cover_type' => $cover3->cover_type,
                 'unit_price' => $unitPrice3,
                 'quantity' => 1,
             ]
         );
 
-        // Lịch sử biến động kho thỏa mãn quy tắc: books.stock == SUM(quantity_change)
+        // Lịch sử biến động kho thỏa mãn quy tắc: book_covers.stock == SUM(quantity_change)
         $movements = [
             // Giai đoạn 1: Nhập kho ban đầu do quản trị viên thực hiện
             [
                 'book_id' => $book1->id,
+                'book_cover_id' => $cover1->id,
                 'order_id' => null,
                 'user_id' => $adminId,
                 'type' => 'import',
@@ -116,6 +140,7 @@ class OrderSeeder extends Seeder
             ],
             [
                 'book_id' => $book2->id,
+                'book_cover_id' => $cover2->id,
                 'order_id' => null,
                 'user_id' => $adminId,
                 'type' => 'import',
@@ -125,6 +150,7 @@ class OrderSeeder extends Seeder
             ],
             [
                 'book_id' => $book3->id,
+                'book_cover_id' => $cover3->id,
                 'order_id' => null,
                 'user_id' => $adminId,
                 'type' => 'import',
@@ -134,6 +160,7 @@ class OrderSeeder extends Seeder
             ],
             [
                 'book_id' => $book4->id,
+                'book_cover_id' => $cover4->id,
                 'order_id' => null,
                 'user_id' => $adminId,
                 'type' => 'import',
@@ -145,6 +172,7 @@ class OrderSeeder extends Seeder
             // Giai đoạn 2: Xuất kho phục vụ đơn hàng đã hoàn tất
             [
                 'book_id' => $book1->id,
+                'book_cover_id' => $cover1->id,
                 'order_id' => $order->id,
                 'user_id' => $customerId,
                 'type' => 'sale',
@@ -154,6 +182,7 @@ class OrderSeeder extends Seeder
             ],
             [
                 'book_id' => $book3->id,
+                'book_cover_id' => $cover3->id,
                 'order_id' => $order->id,
                 'user_id' => $customerId,
                 'type' => 'sale',
@@ -163,10 +192,32 @@ class OrderSeeder extends Seeder
             ],
         ];
 
+        // Bổ sung nhật ký nhập kho cho các biến thể phụ (nếu có) để khớp tổng tồn kho
+        $primaryCoverIds = [$cover1->id, $cover2->id, $cover3->id, $cover4->id];
+        foreach ($books as $book) {
+            foreach ($book->covers as $extraCover) {
+                if (in_array($extraCover->id, $primaryCoverIds, true) || $extraCover->stock <= 0) {
+                    continue;
+                }
+
+                $movements[] = [
+                    'book_id' => $book->id,
+                    'book_cover_id' => $extraCover->id,
+                    'order_id' => null,
+                    'user_id' => $adminId,
+                    'type' => 'import',
+                    'quantity_change' => $extraCover->stock,
+                    'note' => 'Nhập kho biến thể '.$extraCover->coverLabel(),
+                    'created_at' => $now->copy()->subDays(4),
+                ];
+            }
+        }
+
         foreach ($movements as $m) {
             StockMovement::firstOrCreate(
                 [
                     'book_id' => $m['book_id'],
+                    'book_cover_id' => $m['book_cover_id'],
                     'order_id' => $m['order_id'],
                     'type' => $m['type'],
                     'quantity_change' => $m['quantity_change'],

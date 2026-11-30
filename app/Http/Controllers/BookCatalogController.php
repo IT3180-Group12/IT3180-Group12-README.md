@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Http\Requests\BookIndexRequest;
 use App\Models\Book;
+use App\Models\BookCover;
 use App\Models\Category;
 use App\Models\OrderItem;
 use Illuminate\Contracts\View\View;
@@ -23,7 +24,7 @@ class BookCatalogController extends Controller
 
         $query = Book::query()
             ->visibleToCustomers()
-            ->with('category');
+            ->with(['category', 'covers']);
 
         $keyword = trim((string) ($filters['q'] ?? ''));
 
@@ -51,12 +52,20 @@ class BookCatalogController extends Controller
             $query->where('publisher', $filters['publisher']);
         }
 
-        if (isset($filters['min_price'])) {
-            $query->where('price', '>=', (int) $filters['min_price']);
-        }
+        if (isset($filters['min_price']) || isset($filters['max_price'])) {
+            $query->whereHas(
+                'covers',
+                /** @param  Builder<BookCover>  $coverQuery */
+                function (Builder $coverQuery) use ($filters): void {
+                    if (isset($filters['min_price'])) {
+                        $coverQuery->where('price', '>=', (int) $filters['min_price']);
+                    }
 
-        if (isset($filters['max_price'])) {
-            $query->where('price', '<=', (int) $filters['max_price']);
+                    if (isset($filters['max_price'])) {
+                        $coverQuery->where('price', '<=', (int) $filters['max_price']);
+                    }
+                }
+            );
         }
 
         $query = match ($filters['sort'] ?? 'newest') {
@@ -101,7 +110,7 @@ class BookCatalogController extends Controller
         $book = Book::query()
             ->visibleToCustomers()
             ->where('slug', $slug)
-            ->with('category')
+            ->with(['category', 'covers'])
             ->firstOrFail();
 
         return view('books.show', [

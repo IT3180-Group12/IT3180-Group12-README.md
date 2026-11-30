@@ -1,0 +1,279 @@
+<?php
+
+namespace App\Livewire\Books;
+
+use App\Models\Book;
+use App\Models\BookCover;
+use App\Services\BookCoverService;
+use Illuminate\Contracts\View\View;
+use Illuminate\Database\Eloquent\ModelNotFoundException;
+use InvalidArgumentException;
+use Livewire\Attributes\Locked;
+use Livewire\Component;
+
+class PurchaseBox extends Component
+{
+    #[Locked]
+    public int $bookId;
+
+    #[Locked]
+    public ?int $selectedCoverId = null;
+
+    public int|string|null $quantity = 1;
+
+    #[Locked]
+    public bool $isBookVisible = true;
+
+    /**
+     * Trạng thái tồn kho mới nhất của biến thể đang chọn.
+     *
+     * @var array{
+     *     available: bool,
+     *     is_visible: bool,
+     *     stock: int,
+     *     max_quantity: int,
+     *     status: string,
+     *     label: string,
+     *     price: int,
+     *     cover_type: string
+     * }|null
+     */
+    #[Locked]
+    public ?array $availability = null;
+
+    #[Locked]
+    public ?string $notice = null;
+
+    #[Locked]
+    public string $noticeType = 'info';
+
+    public function mount(Book $book, BookCoverService $bookCoverService): void
+    {
+        $this->bookId = $book->id;
+
+        $covers = $book->relationLoaded('covers')
+            ? $book->covers
+            : $book->covers()->get();
+
+        // Tự chọn sẵn nếu sách chỉ có đúng một loại bìa
+        if ($covers->count() === 1) {
+            $onlyCover = $covers->first();
+
+            if ($onlyCover instanceof BookCover) {
+                $this->selectedCoverId = $onlyCover->id;
+                $this->syncAvailability($bookCoverService, false, null, false);
+
+                return;
+            }
+        }
+
+        // Bắt buộc khách tự chọn loại bìa khi sách có nhiều biến thể
+        $this->selectedCoverId = null;
+        $this->isBookVisible = Book::query()
+            ->visibleToCustomers()
+            ->whereKey($this->bookId)
+            ->exists();
+    }
+
+    public function selectCover(int $coverId, BookCoverService $bookCoverService): void
+    {
+        // Chặn chọn biến thể không thuộc cuốn sách đang xem
+        $cover = BookCover::query()
+            ->whereKey($coverId)
+            ->where('book_id', $this->bookId)
+            ->first();
+
+        if (! $cover instanceof BookCover) {
+            $this->notice = 'Biến thể loại bìa không hợp lệ.';
+            $this->noticeType = 'error';
+
+            return;
+        }
+
+        $this->selectedCoverId = $cover->id;
+        $this->notice = null;
+        $this->noticeType = 'info';
+
+        $this->syncAvailability($bookCoverService, false);
+
+        if ($this->selectedCoverId === $cover->id) {
+            $this->dispatch(
+                'book-cover-selection-changed',
+                bookId: $this->bookId,
+                label: $cover->coverLabel(),
+            );
+        }
+    }
+
+    public function updatedQuantity(mixed $value, BookCoverService $bookCoverService): void
+    {
+        $this->quantity = $this->normalizeQuantity($value);
+
+        if ($this->selectedCoverId !== null) {
+            $this->syncAvailability($bookCoverService, false);
+        }
+    }
+
+    public function refreshStock(BookCoverService $bookCoverService): void
+    {
+        $this->syncAvailability($bookCoverService, true);
+    }
+
+    public function addToCart(BookCoverService $bookCoverService): void
+    {
+        $requestedQuantity = $this->normalizeQuantity($this->quantity);
+        $this->quantity = $requestedQuantity;
+
+        if ($this->selectedCoverId === null) {
+            $this->isBookVisible = Book::query()
+                ->visibleToCustomers()
+                ->whereKey($this->bookId)
+                ->exists();
+
+            if (! $this->isBookVisible) {
+                $this->notice = 'Sản phẩm hiện không khả dụng.';
+                $this->noticeType = 'error';
+
+                return;
+            }
+
+            $this->notice = 'Vui lòng chọn loại bìa trước khi thêm vào giỏ.';
+            $this->noticeType = 'warning';
+
+            return;
+        }
+
+        // Kiểm tra lại tồn kho trực tiếp từ DB ngay thời điểm bấm thêm vào giỏ
+        $isReady = $this->syncAvailability($bookCoverService, false, $requestedQuantity, true);
+
+        if (! $isReady) {
+            return;
+        }
+
+        // Phát sự kiện mang biến thể và số lượng cho module giỏ hàng xử lý
+        $this->dispatch(
+            'book-variant-selected',
+            bookId: $this->bookId,
+            bookCoverId: $this->selectedCoverId,
+            quantity: $requestedQuantity,
+        );
+
+        $this->notice = 'Đã xác nhận loại bìa và tồn kho hợp lệ.';
+        $this->noticeType = 'success';
+    }
+
+    private function normalizeQuantity(mixed $value): int
+    {
+        return is_numeric($value) ? max(1, (int) $value) : 1;
+    }
+
+    private function syncAvailability(
+        BookCoverService $bookCoverService,
+        bool $isPolling,
+        ?int $requestedQuantity = null,
+        bool $reportOutOfStockNotice = true,
+    ): bool {
+        if ($this->selectedCoverId === null) {
+            $this->isBookVisible = Book::query()
+                ->visibleToCustomers()
+                ->whereKey($this->bookId)
+                ->exists();
+
+            if (! $this->isBookVisible) {
+                $this->notice = 'Sản phẩm hiện không khả dụng.';
+                $this->noticeType = 'error';
+            } elseif ($isPolling && $this->noticeType === 'error') {
+                $this->notice = null;
+                $this->noticeType = 'info';
+            }
+
+            return false;
+        }
+
+        $qty = $requestedQuantity ?? $this->normalizeQuantity($this->quantity);
+
+        try {
+            $result = $bookCoverService->checkStockAvailability($this->selectedCoverId, $qty, $this->bookId);
+        } catch (ModelNotFoundException|InvalidArgumentException) {
+            $this->selectedCoverId = null;
+            $this->availability = null;
+            $this->quantity = 1;
+            $this->notice = 'Loại bìa đã chọn không còn tồn tại. Vui lòng chọn lại.';
+            $this->noticeType = 'warning';
+
+            $this->dispatch(
+                'book-cover-selection-changed',
+                bookId: $this->bookId,
+                label: null,
+            );
+
+            return false;
+        }
+
+        $this->availability = $result;
+        $this->isBookVisible = $result['is_visible'];
+
+        if (! $result['is_visible']) {
+            $this->notice = 'Sản phẩm hiện không khả dụng.';
+            $this->noticeType = 'error';
+
+            return false;
+        }
+
+        if ($result['stock'] <= 0) {
+            $this->quantity = 1;
+
+            if ($reportOutOfStockNotice) {
+                $this->notice = 'Loại bìa này hiện đã hết hàng.';
+                $this->noticeType = 'warning';
+            }
+
+            return false;
+        }
+
+        // Tự động hạ số lượng về mức tồn tối đa theo quy tắc BR-04
+        if ($qty > $result['stock']) {
+            $this->quantity = $result['stock'];
+            $this->availability['available'] = true;
+            $this->notice = "Loại bìa này chỉ còn {$result['stock']} cuốn. Số lượng đã được điều chỉnh.";
+            $this->noticeType = 'warning';
+
+            return false;
+        }
+
+        if (! $isPolling || $this->noticeType !== 'success') {
+            $this->notice = null;
+            $this->noticeType = 'info';
+        }
+
+        return true;
+    }
+
+    public function render(): View
+    {
+        $covers = BookCover::query()
+            ->where('book_id', $this->bookId)
+            ->orderBy('id')
+            ->get();
+
+        if ($covers->isEmpty()) {
+            $fallbackPrice = Book::query()->whereKey($this->bookId)->value('price');
+            $minPrice = is_numeric($fallbackPrice) ? (int) $fallbackPrice : 0;
+            $maxPrice = $minPrice;
+        } else {
+            $rawMinPrice = $covers->min('price');
+            $rawMaxPrice = $covers->max('price');
+            $minPrice = is_numeric($rawMinPrice) ? (int) $rawMinPrice : 0;
+            $maxPrice = is_numeric($rawMaxPrice) ? (int) $rawMaxPrice : 0;
+        }
+
+        $totalStock = (int) $covers->sum('stock');
+
+        return view('livewire.books.purchase-box', [
+            'covers' => $covers,
+            'minPrice' => $minPrice,
+            'maxPrice' => $maxPrice,
+            'totalStock' => $totalStock,
+        ]);
+    }
+}
