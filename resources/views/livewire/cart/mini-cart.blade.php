@@ -52,7 +52,7 @@
                 <a
                     href="{{ route('books.index') }}"
                     x-on:click="open = false"
-                    class="mt-3 inline-flex items-center rounded-md bg-zinc-900 px-4 py-2 text-xs font-medium text-white hover:bg-zinc-700 dark:bg-white dark:text-zinc-900 dark:hover:bg-zinc-200"
+                    class="mt-3 inline-flex items-center rounded-md bg-brand px-4 py-2 text-xs font-medium text-on-brand hover:bg-brand-hover"
                 >
                     Khám phá sách
                 </a>
@@ -148,7 +148,7 @@
                         <a
                             href="{{ route('checkout.index') }}"
                             x-on:click="open = false"
-                            class="flex-1 rounded-md bg-zinc-900 px-3 py-2 text-center text-xs font-medium text-white hover:bg-zinc-700 dark:bg-white dark:text-zinc-900 dark:hover:bg-zinc-200"
+                            class="flex-1 rounded-md bg-brand px-3 py-2 text-center text-xs font-medium text-on-brand hover:bg-brand-hover"
                         >
                             Thanh toán
                         </a>

@@ -52,7 +52,7 @@
             </p>
             <a
                 href="{{ route('books.index') }}"
-                class="mt-6 inline-flex items-center rounded-md bg-zinc-900 px-5 py-2.5 text-sm font-medium text-white transition hover:bg-zinc-700 dark:bg-white dark:text-zinc-900 dark:hover:bg-zinc-200"
+                class="mt-6 inline-flex items-center rounded-md bg-brand px-5 py-2.5 text-sm font-medium text-on-brand transition hover:bg-brand-hover"
             >
                 Tiếp tục mua sắm
             </a>
@@ -319,7 +319,7 @@
                         wire:loading.attr="disabled"
                         wire:target="proceedToCheckout"
                         @disabled(! $cart['can_checkout'])
-                        class="w-full cursor-pointer rounded-md bg-zinc-900 px-4 py-2.5 text-center text-sm font-medium text-white transition hover:bg-zinc-700 disabled:cursor-not-allowed disabled:opacity-50 dark:bg-white dark:text-zinc-900 dark:hover:bg-zinc-200"
+                        class="w-full cursor-pointer rounded-md bg-brand px-4 py-2.5 text-center text-sm font-medium text-on-brand transition hover:bg-brand-hover disabled:cursor-not-allowed disabled:opacity-50"
                     >
                         <span wire:loading.remove wire:target="proceedToCheckout">Tiến hành thanh toán</span>
                         <span wire:loading wire:target="proceedToCheckout">Đang kiểm tra giỏ hàng...</span>

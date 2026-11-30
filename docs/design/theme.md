@@ -165,6 +165,10 @@ Muốn theme tối là mặc định cho trang cửa hàng: thêm `class="dark"`
 
 **4. Favicon**: chép `readme-mark-small.svg` vào `public/` với tên `favicon.svg` (ghi đè file cũ), và chép `readme-mark.svg` vào `public/images/`. Xuất `favicon.ico` 32×32 từ `readme-mark-small.svg`, và `apple-touch-icon.png` 180×180 từ `readme-mark.svg`.
 
+### Về dải màu `zinc`
+
+Dải `--color-zinc-50` … `--color-zinc-950` trong `app.css` đã được đổi sang tông "ngà → navy" để các trang cũ (còn dùng class `zinc-*`) tự hợp với theme. **Code mới dùng token** (`bg-paper`, `bg-surface`, `text-ink`, `text-ink-muted`, `border-line`, `bg-brand`...), không dùng `zinc-*`, vì tên `zinc` không còn mô tả đúng màu thật.
+
 ## 7. Khả năng tiếp cận
 
 - Chữ thường ≥ 4.5:1, chữ ≥ 24px và icon ≥ 3:1, ở cả hai theme.
