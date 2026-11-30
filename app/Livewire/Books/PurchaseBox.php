@@ -5,6 +5,7 @@ namespace App\Livewire\Books;
 use App\Models\Book;
 use App\Models\BookCover;
 use App\Services\BookCoverService;
+use App\Services\CartService;
 use Illuminate\Contracts\View\View;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
 use InvalidArgumentException;
@@ -119,7 +120,7 @@ class PurchaseBox extends Component
         $this->syncAvailability($bookCoverService, true);
     }
 
-    public function addToCart(BookCoverService $bookCoverService): void
+    public function addToCart(BookCoverService $bookCoverService, CartService $cartService): void
     {
         $requestedQuantity = $this->normalizeQuantity($this->quantity);
         $this->quantity = $requestedQuantity;
@@ -150,7 +151,16 @@ class PurchaseBox extends Component
             return;
         }
 
-        // Phát sự kiện mang biến thể và số lượng cho module giỏ hàng xử lý
+        $result = $cartService->addItem($this->selectedCoverId, $requestedQuantity);
+
+        if ($result['status'] === CartService::STATUS_REJECTED) {
+            $this->notice = $result['message'];
+            $this->noticeType = 'warning';
+
+            return;
+        }
+
+        // Giữ sự kiện biến thể cho module 2.1.1 và phát thêm cart-updated cho Mini-cart 2.1.3
         $this->dispatch(
             'book-variant-selected',
             bookId: $this->bookId,
@@ -158,8 +168,13 @@ class PurchaseBox extends Component
             quantity: $requestedQuantity,
         );
 
-        $this->notice = 'Đã xác nhận loại bìa và tồn kho hợp lệ.';
-        $this->noticeType = 'success';
+        $this->dispatch(
+            'cart-updated',
+            totalQuantity: $result['total_quantity'],
+        );
+
+        $this->notice = $result['message'];
+        $this->noticeType = $result['status'] === CartService::STATUS_ADJUSTED ? 'warning' : 'success';
     }
 
     private function normalizeQuantity(mixed $value): int
