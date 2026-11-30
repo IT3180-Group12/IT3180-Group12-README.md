@@ -5,10 +5,16 @@ use App\Http\Controllers\BookCatalogController;
 use App\Http\Controllers\BookController;
 use App\Http\Controllers\CancelOrderController;
 use App\Http\Controllers\CheckoutController;
+use App\Http\Controllers\LocaleController;
+use App\Http\Middleware\SetLocale;
 use App\Livewire\Admin\Categories\Index as CategoryIndex;
 use Illuminate\Support\Facades\Route;
 
 Route::view('/', 'welcome')->name('home');
+// Language switcher: /language/vi, /language/en (other values → 404)
+Route::get('language/{locale}', LocaleController::class)
+    ->whereIn('locale', SetLocale::SUPPORTED)
+    ->name('locale.switch');
 
 // Task 1.4.3 - SP-01..04: trang sách cho khách, không yêu cầu đăng nhập
 Route::get('sach', [BookCatalogController::class, 'index'])
