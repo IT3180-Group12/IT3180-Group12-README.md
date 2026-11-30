@@ -1,69 +1,63 @@
-<div class="space-y-6">
+<div class="space-y-6" style="font-family: 'Segoe UI', -apple-system, BlinkMacSystemFont, Roboto, Helvetica, Arial, sans-serif;">
     <!-- Header Section -->
     <div class="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
         <div>
-            <div class="flex items-center gap-2">
-                <flux:heading size="xl" class="font-bold text-zinc-900 dark:text-white">
-                    Quản lý danh mục sản phẩm
-                </flux:heading>
-                <flux:badge color="indigo" size="sm">Task 1.4.1</flux:badge>
-            </div>
-            <flux:subheading class="mt-1 text-zinc-500 dark:text-zinc-400">
-                Thêm mới, cập nhật, ẩn/hiện danh mục hàng hóa và kiểm soát ràng buộc toàn vẹn (BR-09).
+            <flux:heading size="xl" class="font-bold tracking-tight text-zinc-900 dark:text-white">
+                Quản lý danh mục sản phẩm
+            </flux:heading>
+            <flux:subheading class="mt-1 text-sm text-zinc-600 dark:text-zinc-300">
+                Tổ chức, phân loại đầu sách theo chủ đề và quản lý hiển thị cửa hàng.
             </flux:subheading>
         </div>
 
         <div class="flex items-center gap-2">
-            <flux:button variant="primary" icon="plus" wire:click="openCreateModal" class="cursor-pointer">
+            <flux:button variant="primary" icon="plus" wire:click="openCreateModal" class="cursor-pointer font-medium">
                 Thêm danh mục mới
             </flux:button>
         </div>
     </div>
 
-    <!-- Quy tắc nghiệp vụ BR-09 Callout -->
-    <div class="rounded-xl border border-amber-200 bg-amber-50/80 p-4 dark:border-amber-900/50 dark:bg-amber-950/30">
-        <div class="flex items-start gap-3">
-            <div class="mt-0.5 flex size-5 shrink-0 items-center justify-center rounded-full bg-amber-500/20 text-amber-600 dark:text-amber-400">
-                <flux:icon icon="information-circle" class="size-4" />
+    <!-- Summary Stats -->
+    <div class="grid grid-cols-1 gap-4 sm:grid-cols-3">
+        <div class="rounded-xl border border-zinc-200 bg-white p-5 shadow-xs dark:border-zinc-700 dark:bg-zinc-900">
+            <div class="text-sm font-medium text-zinc-600 dark:text-zinc-300">Tổng danh mục</div>
+            <div class="mt-2 flex items-baseline justify-between gap-2">
+                <span class="text-3xl font-bold tracking-tight text-zinc-900 tabular-nums dark:text-white">
+                    {{ $totalCategories }}
+                </span>
+                <span class="text-xs font-medium text-zinc-500 dark:text-zinc-400">Danh mục toàn hệ thống</span>
             </div>
-            <div class="text-sm">
-                <span class="font-semibold text-amber-900 dark:text-amber-300">Quy tắc nghiệp vụ BR-09:</span>
-                <span class="text-amber-800 dark:text-amber-400">
-                    Danh mục chỉ được phép xóa khi không có bất kỳ sách nào thuộc về nó. Nếu danh mục đang có sách, hệ thống áp dụng ràng buộc khóa ngoại (RESTRICT) và yêu cầu chuyển sang trạng thái <strong>Ẩn</strong> thay vì xóa. Khi danh mục bị ẩn, toàn bộ sách thuộc danh mục đó sẽ không hiển thị ở phía khách mua hàng.
+        </div>
+
+        <div class="rounded-xl border border-zinc-200 bg-white p-5 shadow-xs dark:border-zinc-700 dark:bg-zinc-900">
+            <div class="text-sm font-medium text-zinc-600 dark:text-zinc-300">Đang hiển thị</div>
+            <div class="mt-2 flex items-baseline justify-between gap-2">
+                <span class="text-3xl font-bold tracking-tight text-emerald-600 tabular-nums dark:text-emerald-400">
+                    {{ $activeCategories }}
+                </span>
+                <span class="inline-flex items-center gap-1.5 text-xs font-medium text-emerald-600 dark:text-emerald-400">
+                    <span class="size-2 rounded-full bg-emerald-500"></span>
+                    Đang mở cho khách xem
+                </span>
+            </div>
+        </div>
+
+        <div class="rounded-xl border border-zinc-200 bg-white p-5 shadow-xs dark:border-zinc-700 dark:bg-zinc-900">
+            <div class="text-sm font-medium text-zinc-600 dark:text-zinc-300">Đang tạm ẩn</div>
+            <div class="mt-2 flex items-baseline justify-between gap-2">
+                <span class="text-3xl font-bold tracking-tight text-amber-600 tabular-nums dark:text-amber-400">
+                    {{ $inactiveCategories }}
+                </span>
+                <span class="inline-flex items-center gap-1.5 text-xs font-medium text-amber-600 dark:text-amber-400">
+                    <span class="size-2 rounded-full bg-amber-500"></span>
+                    Đang ẩn khỏi cửa hàng
                 </span>
             </div>
         </div>
     </div>
 
-    <!-- Summary Stats -->
-    <div class="grid grid-cols-1 gap-4 sm:grid-cols-3">
-        <div class="rounded-xl border border-zinc-200 bg-white p-4 shadow-xs dark:border-zinc-700/60 dark:bg-zinc-800">
-            <div class="text-xs font-medium text-zinc-500 dark:text-zinc-400">Tổng danh mục</div>
-            <div class="mt-1 flex items-baseline justify-between">
-                <div class="text-2xl font-bold text-zinc-900 dark:text-white">{{ $totalCategories }}</div>
-                <flux:badge color="blue" size="sm">Tất cả</flux:badge>
-            </div>
-        </div>
-
-        <div class="rounded-xl border border-zinc-200 bg-white p-4 shadow-xs dark:border-zinc-700/60 dark:bg-zinc-800">
-            <div class="text-xs font-medium text-zinc-500 dark:text-zinc-400">Đang hiển thị (Active)</div>
-            <div class="mt-1 flex items-baseline justify-between">
-                <div class="text-2xl font-bold text-emerald-600 dark:text-emerald-400">{{ $activeCategories }}</div>
-                <flux:badge color="green" size="sm">Hiển thị cho khách</flux:badge>
-            </div>
-        </div>
-
-        <div class="rounded-xl border border-zinc-200 bg-white p-4 shadow-xs dark:border-zinc-700/60 dark:bg-zinc-800">
-            <div class="text-xs font-medium text-zinc-500 dark:text-zinc-400">Đang tạm ẩn (Inactive)</div>
-            <div class="mt-1 flex items-baseline justify-between">
-                <div class="text-2xl font-bold text-amber-600 dark:text-amber-400">{{ $inactiveCategories }}</div>
-                <flux:badge color="amber" size="sm">Ẩn khỏi khách</flux:badge>
-            </div>
-        </div>
-    </div>
-
     <!-- Filters & Search Toolbar -->
-    <div class="flex flex-col gap-3 rounded-xl border border-zinc-200 bg-white p-4 shadow-xs sm:flex-row sm:items-center sm:justify-between dark:border-zinc-700/60 dark:bg-zinc-800">
+    <div class="flex flex-col gap-3 rounded-xl border border-zinc-200 bg-white p-4 shadow-xs sm:flex-row sm:items-center sm:justify-between dark:border-zinc-700 dark:bg-zinc-900">
         <div class="w-full sm:max-w-xs">
             <flux:input
                 wire:model.live.debounce.300ms="search"
@@ -74,26 +68,25 @@
         </div>
 
         <div class="flex items-center gap-2">
-            <span class="text-xs font-medium text-zinc-500 dark:text-zinc-400">Trạng thái:</span>
-            <div class="inline-flex rounded-lg border border-zinc-200 bg-zinc-50 p-1 dark:border-zinc-700 dark:bg-zinc-900">
+            <div class="inline-flex rounded-lg border border-zinc-200 bg-zinc-100 p-1 dark:border-zinc-700 dark:bg-zinc-800">
                 <button
                     type="button"
                     wire:click="$set('statusFilter', 'all')"
-                    class="rounded-md px-3 py-1 text-xs font-medium transition {{ $statusFilter === 'all' ? 'bg-white shadow-xs text-zinc-900 dark:bg-zinc-800 dark:text-white' : 'text-zinc-600 hover:text-zinc-900 dark:text-zinc-400 dark:hover:text-white' }}"
+                    class="rounded-md px-3 py-1.5 text-xs font-medium transition cursor-pointer {{ $statusFilter === 'all' ? 'bg-white text-zinc-900 shadow-xs dark:bg-zinc-700 dark:text-white' : 'text-zinc-600 hover:text-zinc-900 dark:text-zinc-300 dark:hover:text-white' }}"
                 >
                     Tất cả ({{ $totalCategories }})
                 </button>
                 <button
                     type="button"
                     wire:click="$set('statusFilter', 'active')"
-                    class="rounded-md px-3 py-1 text-xs font-medium transition {{ $statusFilter === 'active' ? 'bg-white shadow-xs text-emerald-600 dark:bg-zinc-800 dark:text-emerald-400' : 'text-zinc-600 hover:text-zinc-900 dark:text-zinc-400 dark:hover:text-white' }}"
+                    class="rounded-md px-3 py-1.5 text-xs font-medium transition cursor-pointer {{ $statusFilter === 'active' ? 'bg-white text-emerald-700 shadow-xs dark:bg-zinc-700 dark:text-emerald-300' : 'text-zinc-600 hover:text-zinc-900 dark:text-zinc-300 dark:hover:text-white' }}"
                 >
                     Đang hiện ({{ $activeCategories }})
                 </button>
                 <button
                     type="button"
                     wire:click="$set('statusFilter', 'inactive')"
-                    class="rounded-md px-3 py-1 text-xs font-medium transition {{ $statusFilter === 'inactive' ? 'bg-white shadow-xs text-amber-600 dark:bg-zinc-800 dark:text-amber-400' : 'text-zinc-600 hover:text-zinc-900 dark:text-zinc-400 dark:hover:text-white' }}"
+                    class="rounded-md px-3 py-1.5 text-xs font-medium transition cursor-pointer {{ $statusFilter === 'inactive' ? 'bg-white text-amber-700 shadow-xs dark:bg-zinc-700 dark:text-amber-300' : 'text-zinc-600 hover:text-zinc-900 dark:text-zinc-300 dark:hover:text-white' }}"
                 >
                     Đang ẩn ({{ $inactiveCategories }})
                 </button>
@@ -102,57 +95,58 @@
     </div>
 
     <!-- Categories Table -->
-    <div class="overflow-hidden rounded-xl border border-zinc-200 bg-white shadow-xs dark:border-zinc-700/60 dark:bg-zinc-800">
+    <div class="overflow-hidden rounded-xl border border-zinc-200 bg-white shadow-xs dark:border-zinc-700 dark:bg-zinc-900">
         <div class="overflow-x-auto">
             <table class="w-full text-start text-sm">
-                <thead class="border-b border-zinc-200 bg-zinc-50/75 text-xs font-semibold text-zinc-600 uppercase dark:border-zinc-700 dark:bg-zinc-900/50 dark:text-zinc-300">
+                <thead class="border-b border-zinc-200 bg-zinc-100/80 text-xs font-semibold text-zinc-700 dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-200">
                     <tr>
-                        <th class="px-4 py-3.5 text-start w-16">ID</th>
-                        <th class="px-4 py-3.5 text-start">Tên danh mục & Đường dẫn (Slug)</th>
-                        <th class="px-4 py-3.5 text-center w-36">Số lượng sách</th>
-                        <th class="px-4 py-3.5 text-center w-36">Trạng thái</th>
-                        <th class="px-4 py-3.5 text-start w-40">Ngày tạo</th>
-                        <th class="px-4 py-3.5 text-end w-44">Thao tác</th>
+                        <th class="px-4 py-3.5 text-start whitespace-nowrap w-14">ID</th>
+                        <th class="px-4 py-3.5 text-start min-w-[220px]">Tên danh mục & Đường dẫn (Slug)</th>
+                        <th class="px-4 py-3.5 text-center whitespace-nowrap">Số lượng sách</th>
+                        <th class="px-4 py-3.5 text-center whitespace-nowrap">Trạng thái</th>
+                        <th class="px-4 py-3.5 text-center whitespace-nowrap">Ngày tạo</th>
+                        <th class="px-4 py-3.5 text-center whitespace-nowrap">Thao tác</th>
                     </tr>
                 </thead>
-                <tbody class="divide-y divide-zinc-200 dark:divide-zinc-700/60">
+                <tbody class="divide-y divide-zinc-200 dark:divide-zinc-700/80">
                     @forelse ($categories as $category)
-                        <tr class="transition hover:bg-zinc-50/50 dark:hover:bg-zinc-750">
+                        <tr class="transition hover:bg-zinc-50 dark:hover:bg-zinc-800/60">
                             <!-- ID -->
-                            <td class="px-4 py-3.5 text-zinc-500 dark:text-zinc-400 font-mono text-xs">
+                            <td class="px-4 py-3.5 text-start whitespace-nowrap w-14 text-xs font-medium text-zinc-500 tabular-nums dark:text-zinc-400">
                                 #{{ $category->id }}
                             </td>
 
                             <!-- Name & Slug -->
-                            <td class="px-4 py-3.5">
-                                <div class="font-semibold text-zinc-900 dark:text-white">
+                            <td class="px-4 py-3.5 text-start min-w-[220px]">
+                                <div class="text-sm font-semibold text-zinc-900 dark:text-white">
                                     {{ $category->name }}
                                 </div>
-                                <div class="mt-0.5 flex items-center gap-1.5 text-xs text-zinc-500 font-mono dark:text-zinc-400">
-                                    <span>/danh-muc/{{ $category->slug }}</span>
+                                <div class="mt-0.5 text-xs text-zinc-500 dark:text-zinc-400">
+                                    /danh-muc/{{ $category->slug }}
                                 </div>
                             </td>
 
                             <!-- Books count -->
-                            <td class="px-4 py-3.5 text-center">
+                            <td class="px-4 py-3.5 text-center whitespace-nowrap">
                                 @if ($category->books_count > 0)
-                                    <flux:badge color="indigo" size="sm" icon="book-open">
+                                    <span class="inline-flex items-center gap-1.5 rounded-md bg-zinc-100 px-2.5 py-1 text-xs font-medium text-zinc-800 tabular-nums dark:bg-zinc-800 dark:text-zinc-200">
+                                        <flux:icon icon="book-open" class="size-3.5 text-zinc-500 dark:text-zinc-400" />
                                         {{ $category->books_count }} cuốn
-                                    </flux:badge>
+                                    </span>
                                 @else
-                                    <flux:badge color="zinc" size="sm">
+                                    <span class="inline-flex items-center rounded-md px-2.5 py-1 text-xs text-zinc-500 tabular-nums dark:text-zinc-400">
                                         0 cuốn
-                                    </flux:badge>
+                                    </span>
                                 @endif
                             </td>
 
-                            <!-- Status (Active / Inactive) with Toggle Button -->
-                            <td class="px-4 py-3.5 text-center">
+                            <!-- Status (Active / Inactive) -->
+                            <td class="px-4 py-3.5 text-center whitespace-nowrap">
                                 <button
                                     type="button"
                                     wire:click="toggleStatus({{ $category->id }})"
                                     title="Bấm để {{ $category->is_active ? 'Ẩn' : 'Hiện' }} danh mục"
-                                    class="inline-flex cursor-pointer items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-semibold transition {{ $category->is_active ? 'bg-emerald-50 text-emerald-700 ring-1 ring-emerald-600/20 hover:bg-emerald-100 dark:bg-emerald-950/40 dark:text-emerald-300 dark:ring-emerald-500/30' : 'bg-amber-50 text-amber-700 ring-1 ring-amber-600/20 hover:bg-amber-100 dark:bg-amber-950/40 dark:text-amber-300 dark:ring-amber-500/30' }}"
+                                    class="inline-flex cursor-pointer items-center gap-1.5 rounded-full px-3 py-1 text-xs font-semibold transition {{ $category->is_active ? 'bg-emerald-50 text-emerald-700 ring-1 ring-emerald-600/20 hover:bg-emerald-100 dark:bg-emerald-950/60 dark:text-emerald-300 dark:ring-emerald-500/40 dark:hover:bg-emerald-900/60' : 'bg-amber-50 text-amber-700 ring-1 ring-amber-600/20 hover:bg-amber-100 dark:bg-amber-950/60 dark:text-amber-300 dark:ring-amber-500/40 dark:hover:bg-amber-900/60' }}"
                                 >
                                     <span class="size-1.5 rounded-full {{ $category->is_active ? 'bg-emerald-500' : 'bg-amber-500' }}"></span>
                                     {{ $category->is_active ? 'Đang hiện' : 'Đang ẩn' }}
@@ -160,13 +154,13 @@
                             </td>
 
                             <!-- Created At -->
-                            <td class="px-4 py-3.5 text-xs text-zinc-500 dark:text-zinc-400">
+                            <td class="px-4 py-3.5 text-center whitespace-nowrap text-xs text-zinc-600 tabular-nums dark:text-zinc-300">
                                 {{ $category->created_at ? $category->created_at->format('d/m/Y H:i') : '—' }}
                             </td>
 
                             <!-- Actions -->
-                            <td class="px-4 py-3.5 text-end">
-                                <div class="inline-flex items-center gap-1.5">
+                            <td class="px-4 py-3.5 text-center whitespace-nowrap">
+                                <div class="inline-flex items-center justify-center gap-1.5">
                                     <!-- Edit Button -->
                                     <flux:button
                                         variant="ghost"
@@ -187,7 +181,7 @@
                                             icon="lock-closed"
                                             wire:click="confirmDelete({{ $category->id }})"
                                             title="Danh mục có {{ $category->books_count }} sách (BR-09: chỉ được Ẩn, không thể xóa)"
-                                            class="cursor-pointer text-amber-600 hover:text-amber-700 hover:bg-amber-50 dark:text-amber-400 dark:hover:bg-amber-950/30"
+                                            class="cursor-pointer text-amber-600 hover:text-amber-700 hover:bg-amber-50 dark:text-amber-400 dark:hover:bg-amber-950/40"
                                         >
                                             Xóa
                                         </flux:button>
@@ -198,7 +192,7 @@
                                             icon="trash"
                                             wire:click="confirmDelete({{ $category->id }})"
                                             title="Xóa danh mục trống"
-                                            class="cursor-pointer text-red-600 hover:text-red-700 hover:bg-red-50 dark:text-red-400 dark:hover:bg-red-950/30"
+                                            class="cursor-pointer text-red-600 hover:text-red-700 hover:bg-red-50 dark:text-red-400 dark:hover:bg-red-950/40"
                                         >
                                             Xóa
                                         </flux:button>
@@ -210,9 +204,9 @@
                         <tr>
                             <td colspan="6" class="px-4 py-12 text-center text-zinc-500 dark:text-zinc-400">
                                 <div class="flex flex-col items-center justify-center">
-                                    <flux:icon icon="tag" class="size-10 text-zinc-300 dark:text-zinc-600 mb-2" />
-                                    <p class="font-medium">Không tìm thấy danh mục nào.</p>
-                                    <p class="text-xs text-zinc-400 mt-1">
+                                    <flux:icon icon="tag" class="size-8 text-zinc-400 dark:text-zinc-500 mb-2" />
+                                    <p class="font-medium text-zinc-700 dark:text-zinc-200">Không tìm thấy danh mục nào.</p>
+                                    <p class="text-xs text-zinc-500 dark:text-zinc-400 mt-1">
                                         {{ $search !== '' ? 'Thử tìm kiếm với từ khóa khác hoặc xóa bộ lọc.' : 'Bắt đầu bằng cách bấm "Thêm danh mục mới".' }}
                                     </p>
                                 </div>
@@ -302,7 +296,7 @@
                     <flux:checkbox
                         wire:model="is_active"
                         label="Kích hoạt hiển thị cho khách"
-                        description="Nếu tắt (Ẩn), sách thuộc danh mục sẽ tạm thời không xuất hiện ngoài cửa hàng (BR-09)"
+                        description="Nếu tắt, sách thuộc danh mục sẽ tạm thời không xuất hiện ngoài cửa hàng"
                     />
                 </div>
             </div>
