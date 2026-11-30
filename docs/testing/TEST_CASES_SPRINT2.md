@@ -76,8 +76,8 @@ php artisan test tests/Feature/Orders          # chỉ đặt hàng / hủy đơ
 | TC-DH-07 | DH-02, BR-07 | **COD**: giỏ 2×100.000 đ + 1×50.000 đ → Đặt hàng | Đơn `Chờ xác nhận`, tạm tính 250.000 đ, ship 30.000 đ, tổng 280.000 đ; tồn kho trừ đúng; giỏ trống | TĐ+TC | `Orders/PlaceOrderTest › đặt hàng thành công: tạo đơn, snapshot, trừ kho…` | Đạt (TĐ) · TC: Chờ 2.2.3 |
 | TC-DH-08 | DH-02, BR-10 | Đặt 2 đơn cùng ngày; đặt 1 đơn sau 0h (giờ VN) | Mã `BS<yyMMdd>0001`, `…0002`; sang ngày mới quay về `0001` | TĐ | `Orders/PlaceOrderTest › mã đơn tăng dần trong ngày theo giờ Việt Nam (BR-10)` | Đạt (TĐ) |
 | TC-DH-09 | DH-02 | Đặt thành công | Chuyển tới `/don-hang/<mã>/thanh-cong`, hiện mã đơn | TĐ+TC | `Orders/PlaceOrderTest › đặt hàng qua HTTP thành công thì chuyển sang trang thành công của đúng đơn` | Đạt (TĐ) |
-| TC-DH-10 | DH-02 | **QR**: chọn Chuyển khoản QR → Đặt hàng | Trang thành công hiện mã QR của shop, số tiền = tổng thanh toán, nội dung chuyển khoản = mã đơn | TC | — | Chờ 2.2.2 |
-| TC-DH-11 | DH-02 | Đơn QR: mở lại từ chi tiết đơn | Thông tin QR xem lại được | TC | — | Chờ 2.2.2 + 2.3.1 |
+| TC-DH-10 | DH-02 | **QR**: chọn Chuyển khoản QR → Đặt hàng | Trang thành công hiện mã QR của shop, số tiền = tổng thanh toán, nội dung chuyển khoản = mã đơn | TĐ+TC | `Orders/PaymentMethodTest › đặt hàng chuyển khoản QR hiển thị ảnh QR tĩnh, số tiền và nội dung chuyển khoản là mã đơn (TC-DH-10)` | Đạt (TĐ) · TC: chờ kiểm thủ công trên trình duyệt |
+| TC-DH-11 | DH-02 | Đơn QR: mở lại từ chi tiết đơn | Thông tin QR xem lại được | TĐ+TC | `Orders/PaymentMethodTest › component payment-instructions dùng lại được ở chi tiết đơn theo trạng thái đơn QR (TC-DH-11)` | Đạt component (TĐ) · Chờ 2.3.1 |
 | TC-DH-12 | DH-02, BR-04 | **Hết hàng**: giỏ có sách A đủ hàng + sách B (kho 1, giỏ 3) | Rollback toàn bộ: không tạo đơn, A và B không bị trừ, giỏ còn nguyên; báo rõ "B … chỉ còn 1 cuốn" | TĐ+TC | `Orders/PlaceOrderTest › thiếu hàng thì rollback toàn bộ…`, `› thiếu hàng qua HTTP thì quay lại trang trước kèm lỗi…` | Đạt (TĐ) · TC: Chờ 2.2.3 |
 | TC-DH-13 | DH-02, BR-08, BR-09 | Admin ẩn sách / ẩn danh mục sau khi khách đã thêm vào giỏ → khách đặt hàng | Không đặt được, tồn kho không đổi | TĐ | `Orders/PlaceOrderTest › sách bị ẩn hoặc danh mục bị ẩn thì không đặt được` | Đạt (TĐ) |
 | TC-DH-14 | DH-02 | **Chống đặt trùng**: bấm Đặt hàng 2 lần / F5 sau khi gửi form | Chỉ 1 đơn, chỉ trừ kho 1 lần; lần 2 về đúng trang thành công của đơn cũ | TĐ+TC | `Orders/PlaceOrderTest › gửi lại cùng checkout token…`, `› bấm đặt hàng hai lần với cùng token chỉ tạo một đơn` | Đạt (TĐ) · TC: Chờ 2.2.3 |
@@ -139,15 +139,15 @@ php artisan test tests/Feature/Orders          # chỉ đặt hàng / hủy đơ
 | GH-01 Giỏ hàng | 12 | 12 | 0 | 0 |
 | GH-02 Đồng bộ | 4 | 4 | 0 | 0 (TC-GH-15 phần thủ công chờ 2.2.3) |
 | DH-01 Thanh toán | 6 | 3 | 0 | 3 |
-| DH-02 Tạo đơn, COD, QR | 11 | 9 | 0 | 2 |
+| DH-02 Tạo đơn, COD, QR | 11 | 10 | 0 | 1 |
 | DH-03 Lịch sử đơn | 4 | 0 | 0 | 4 |
 | DH-04 Hủy đơn | 7 | 7 | 0 | 0 |
 | Đồng thời & toàn vẹn | 4 | 4 | 0 | 0 |
 | Bảo mật | 3 | 2 | 0 | 1 |
-| **Tổng** | **51** | **41** | **0** | **10** |
+| **Tổng** | **51** | **42** | **0** | **9** |
 
-- Lần chạy tự động: `composer test` trên `main` @ `e06445d` (sau #30): **173 passed** (Pint, PHPStan, Pest).
-- Cập nhật bảng này sau khi 2.2.2, 2.2.3, 2.3.1 merge và chạy phần thủ công.
+- Lần chạy tự động: `composer test` trên `feature/2.2.2-payment-cod-qr` @ `c9fcb8c`: **187 passed (1080 assertions)** (Pint 116 files PASS, PHPStan 86/86 0 lỗi, Pest 187 passed).
+- Cập nhật bảng này sau khi 2.2.3, 2.3.1 merge và chạy phần thủ công.
 
 ## 10. Truy vết yêu cầu → test case
 
