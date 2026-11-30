@@ -656,3 +656,22 @@ test('admin API chặn mảng covers rỗng, giá không dương hoặc tồn kh
     expect($cover->price)->toBe(100000)
         ->and($cover->stock)->toBe(10);
 });
+
+test('admin API chặn cập nhật price/stock kiểu cũ trên sách nhiều bìa khi không chỉ rõ cover_type', function () {
+    $this->actingAs(User::factory()->admin()->create());
+
+    $book = Book::factory()->create(['price' => 350000, 'stock' => 48, 'cover_type' => 'paperback']);
+    app(BookCoverService::class)->upsertCover($book, 'hardcover', 480000, 4);
+    $book->refresh();
+    expect($book->stock)->toBe(52);
+
+    // Gửi lại đúng giá trị tổng đang hiển thị, không kèm cover_type
+    $this->postJson("/admin/books/{$book->id}", ['price' => $book->price, 'stock' => $book->stock])
+        ->assertUnprocessable()
+        ->assertJsonValidationErrors(['covers']);
+
+    $book->refresh();
+    expect($book->covers()->where('cover_type', 'paperback')->value('stock'))->toBe(48)
+        ->and($book->covers()->where('cover_type', 'hardcover')->value('stock'))->toBe(4)
+        ->and($book->stock)->toBe(52);
+});
