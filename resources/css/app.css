@@ -47,6 +47,15 @@
     --color-accent: var(--color-brand);
     --color-accent-content: var(--color-brand);
     --color-accent-foreground: var(--color-on-brand);
+
+    /* Con trỏ nhấp nháy cho khung README.md ở trang đăng nhập → class animate-blink */
+    --animate-blink: blink 1s steps(1) infinite;
+
+    @keyframes blink {
+        50% {
+            opacity: 0;
+        }
+    }
 }
 
 @layer theme {
