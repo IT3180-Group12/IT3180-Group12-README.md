@@ -31,6 +31,7 @@
                 <nav aria-label="Tài khoản" class="flex flex-wrap items-center gap-3 whitespace-nowrap sm:gap-4">
                     @auth
                         <a href="{{ route('dashboard') }}" class="hover:underline">Tài khoản</a>
+                        <a href="{{ route('orders.index') }}" class="hover:underline">Đơn hàng của tôi</a>
                     @else
                         @if (Route::has('login'))
                             <a href="{{ route('login') }}" class="hover:underline">Đăng nhập</a>
