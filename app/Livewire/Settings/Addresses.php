@@ -2,6 +2,7 @@
 
 namespace App\Livewire\Settings;
 
+use App\Concerns\ProfileValidationRules;
 use App\Models\User;
 use Illuminate\Contracts\View\View;
 use Illuminate\Support\Facades\Auth;
@@ -13,6 +14,8 @@ use Livewire\Component;
 #[Title('Address book')]
 class Addresses extends Component
 {
+    use ProfileValidationRules;
+
     public string $recipientName = '';
 
     public string $phone = '';
@@ -60,15 +63,17 @@ class Addresses extends Component
 
     public function saveAddress(): void
     {
+        $this->phone = $this->normalizePhone($this->phone) ?? '';
+
         $validated = $this->validate([
             'recipientName' => ['required', 'string', 'max:255'],
-            'phone' => ['required', 'regex:/^0[0-9]{9}$/'],
+            'phone' => ['required', ...$this->phoneRules()],
             'province' => ['required', 'string', 'max:100'],
             'district' => ['nullable', 'string', 'max:100'],
             'ward' => ['required', 'string', 'max:100'],
             'street' => ['required', 'string', 'max:255'],
         ], [
-            'phone.regex' => 'The phone number must be 10 digits and start with 0.',
+            'phone.regex' => __('The phone number must have 10 digits and start with 03, 05, 07, 08 or 09.'),
         ]);
 
         $data = [
