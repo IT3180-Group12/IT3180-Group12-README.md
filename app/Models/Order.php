@@ -66,6 +66,14 @@ class Order extends Model
         return $prefix.str_pad((string) $sequence, 4, '0', STR_PAD_LEFT);
     }
 
+    /**
+     * Khách chỉ được tự hủy khi đơn còn "Chờ xác nhận" (DH-04).
+     */
+    public function canBeCancelledByCustomer(): bool
+    {
+        return $this->status === self::STATUS_PENDING;
+    }
+
     protected function casts(): array
     {
         return [
