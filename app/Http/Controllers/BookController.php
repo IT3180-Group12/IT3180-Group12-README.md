@@ -189,6 +189,16 @@ class BookController extends Controller
                     return;
                 }
 
+                $hasPriceOrStock = array_key_exists('price', $validated)
+                    || array_key_exists('stock', $validated);
+                $legacyType = $validated['cover_type'] ?? null;
+
+                // books.price/stock là giá thấp nhất/tổng các bìa: sách nhiều bìa phải chỉ rõ cover_type
+                if ($hasPriceOrStock && $book->covers()->count() > 1
+                    && ! $book->covers()->where('cover_type', $legacyType)->exists()) {
+                    throw new DomainException('Sách có nhiều loại bìa: gửi cover_type đang có, hoặc dùng covers[] để cập nhật giá và tồn kho.');
+                }
+
                 $requestedType = isset($validated['cover_type']) && is_string($validated['cover_type'])
                     ? $validated['cover_type']
                     : null;
