@@ -86,9 +86,9 @@
         @endforeach
     </div>
 
-    @error($errorKey)
+    @if (isset($errors) && $errors->has($errorKey))
         <p role="alert" class="text-sm text-red-600 dark:text-red-400">
-            {{ $message }}
+            {{ $errors->first($errorKey) }}
         </p>
-    @enderror
+    @endif
 </fieldset>
