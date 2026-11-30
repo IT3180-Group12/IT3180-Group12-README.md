@@ -1,4 +1,19 @@
-<x-layouts::auth :title="__('Register')">
+<x-layouts::auth.login
+    :title="__('Register')"
+    heading="Create your account"
+    :readme="[
+        '# Hello, new reader',
+        '',
+        '> Every book is a README for something you want to understand.',
+        '',
+        '## Create an account to',
+        '- [ ] keep your cart on every device',
+        '- [ ] place orders in a few clicks',
+        '- [ ] track every order',
+        '',
+        '<!-- 100 titles · nationwide delivery -->',
+    ]"
+>
     <div class="flex flex-col gap-6">
         <x-auth-header :title="__('Create an account')" :description="__('Enter your details below to create your account')" />
 
@@ -66,4 +81,4 @@
             <flux:link :href="route('login')" wire:navigate>{{ __('Log in') }}</flux:link>
         </div>
     </div>
-</x-layouts::auth>
+</x-layouts::auth.login>
