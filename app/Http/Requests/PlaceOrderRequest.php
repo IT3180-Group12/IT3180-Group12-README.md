@@ -1,0 +1,44 @@
+<?php
+
+namespace App\Http\Requests;
+
+use App\Models\Order;
+use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Validation\Rule;
+
+class PlaceOrderRequest extends FormRequest
+{
+    /**
+     * Route đã có middleware auth; quyền sở hữu địa chỉ do OrderService kiểm tra.
+     */
+    public function authorize(): bool
+    {
+        return true;
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    public function rules(): array
+    {
+        return [
+            'address_id' => ['required', 'integer'],
+            'payment_method' => ['required', Rule::in(Order::PAYMENT_METHODS)],
+            'note' => ['nullable', 'string', 'max:500'],
+            'checkout_token' => ['required', 'string', 'max:64'],
+        ];
+    }
+
+    /**
+     * @return array<string, string>
+     */
+    public function attributes(): array
+    {
+        return [
+            'address_id' => 'địa chỉ nhận hàng',
+            'payment_method' => 'phương thức thanh toán',
+            'note' => 'ghi chú',
+            'checkout_token' => 'phiên thanh toán',
+        ];
+    }
+}

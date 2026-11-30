@@ -3,6 +3,7 @@
 use App\Http\Controllers\Admin\CategoryController;
 use App\Http\Controllers\BookCatalogController;
 use App\Http\Controllers\BookController;
+use App\Http\Controllers\CheckoutController;
 use App\Livewire\Admin\Categories\Index as CategoryIndex;
 use Illuminate\Support\Facades\Route;
 
@@ -21,6 +22,12 @@ Route::view('gio-hang', 'cart.index', ['title' => 'Giỏ hàng'])
 
 Route::middleware(['auth', 'verified'])->group(function () {
     Route::view('dashboard', 'dashboard')->name('dashboard');
+});
+
+// Task 2.2.1 - DH-02: đặt hàng, yêu cầu đăng nhập
+Route::middleware('auth')->group(function () {
+    Route::post('dat-hang', [CheckoutController::class, 'store'])->name('orders.store');
+    Route::get('don-hang/{order:code}/thanh-cong', [CheckoutController::class, 'success'])->name('orders.success');
 });
 
 Route::middleware(['auth', 'can:admin'])

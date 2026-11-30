@@ -1,0 +1,201 @@
+<?php
+
+namespace App\Services;
+
+use App\Exceptions\OrderPlacementException;
+use App\Models\Address;
+use App\Models\Book;
+use App\Models\BookCover;
+use App\Models\CartItem;
+use App\Models\Order;
+use App\Models\OrderItem;
+use App\Models\User;
+use Illuminate\Database\UniqueConstraintViolationException;
+use Illuminate\Support\Facades\DB;
+
+class OrderService
+{
+    public function __construct(private readonly BookCoverService $bookCoverService) {}
+
+    /**
+     * Tạo đơn từ giỏ hàng của khách trong một transaction (DH-02).
+     *
+     * Gọi lại với cùng $checkoutToken sẽ trả về đúng đơn đã tạo, không tạo đơn thứ hai.
+     *
+     * @throws OrderPlacementException
+     */
+    public function placeOrder(
+        User $user,
+        int $addressId,
+        string $paymentMethod,
+        ?string $note,
+        string $checkoutToken,
+    ): Order {
+        // 1. Chống đặt trùng: token này đã tạo đơn rồi thì trả lại chính đơn đó
+        $existingOrder = $this->findOrderByToken($user, $checkoutToken);
+        if ($existingOrder instanceof Order) {
+            return $existingOrder;
+        }
+
+        if (! in_array($paymentMethod, Order::PAYMENT_METHODS, true)) {
+            throw new OrderPlacementException('Phương thức thanh toán không hợp lệ.');
+        }
+
+        // 2. Địa chỉ phải thuộc về chính khách đang đặt
+        $address = Address::query()
+            ->where('user_id', $user->id)
+            ->whereKey($addressId)
+            ->first();
+
+        if (! $address instanceof Address) {
+            throw new OrderPlacementException('Địa chỉ nhận hàng không hợp lệ.');
+        }
+
+        try {
+            // attempts = 3: MySQL hủy một bên khi 2 đơn chặn nhau (deadlock), Laravel tự chạy lại
+            return DB::transaction(
+                fn (): Order => $this->createOrderInTransaction($user, $address, $paymentMethod, $note, $checkoutToken),
+                3,
+            );
+        } catch (UniqueConstraintViolationException $exception) {
+            // Hai request cùng token chạy song song: request sau đụng unique, trả về đơn của request trước
+            $existingOrder = $this->findOrderByToken($user, $checkoutToken);
+            if ($existingOrder instanceof Order) {
+                return $existingOrder;
+            }
+
+            throw $exception;
+        }
+    }
+
+    private function createOrderInTransaction(
+        User $user,
+        Address $address,
+        string $paymentMethod,
+        ?string $note,
+        string $checkoutToken,
+    ): Order {
+        // 3. Đọc giỏ của khách
+        $cartItems = CartItem::query()
+            ->whereHas('cart', fn ($query) => $query->where('user_id', $user->id))
+            ->orderBy('book_cover_id')
+            ->get();
+
+        if ($cartItems->isEmpty()) {
+            throw new OrderPlacementException('Giỏ hàng đang trống.');
+        }
+
+        // 4. Khóa các loại bìa theo thứ tự id tăng dần, đọc tồn kho mới nhất
+        $covers = BookCover::query()
+            ->with('book')
+            ->whereIn('id', $cartItems->pluck('book_cover_id'))
+            ->orderBy('id')
+            ->lockForUpdate()
+            ->get()
+            ->keyBy('id');
+
+        $visibleBookIds = Book::query()
+            ->visibleToCustomers()
+            ->whereIn('id', $covers->pluck('book_id'))
+            ->pluck('id')
+            ->all();
+
+        // 5. Kiểm tra toàn bộ giỏ trước, gom mọi vấn đề để báo một lần
+        $problems = [];
+
+        foreach ($cartItems as $item) {
+            $cover = $covers->get($item->book_cover_id);
+
+            if (! $cover instanceof BookCover || ! in_array($cover->book_id, $visibleBookIds, true)) {
+                $problems[] = 'Một sách trong giỏ hiện không còn bán, vui lòng xóa khỏi giỏ.';
+
+                continue;
+            }
+
+            if ($cover->stock < $item->quantity) {
+                $problems[] = sprintf(
+                    '"%s" (%s) chỉ còn %d cuốn, giỏ đang có %d.',
+                    $cover->book->title,
+                    $cover->coverLabel(),
+                    $cover->stock,
+                    $item->quantity,
+                );
+            }
+        }
+
+        if ($problems !== []) {
+            throw new OrderPlacementException('Không thể đặt hàng, vui lòng chỉnh lại giỏ.', $problems);
+        }
+
+        // 6. Tính tiền theo giá hiện tại trong DB (BR-07), không tin giá phía trình duyệt
+        $subtotal = 0;
+        foreach ($cartItems as $item) {
+            $subtotal += $covers[$item->book_cover_id]->price * $item->quantity;
+        }
+
+        $shippingFee = (int) config('bookstore.shipping_fee', 30000);
+
+        // 7. Tạo đơn: snapshot người nhận và địa chỉ (BR-06); mã đơn do Order::booted() tự sinh
+        $order = Order::query()->create([
+            'checkout_token' => $checkoutToken,
+            'user_id' => $user->id,
+            'recipient_name' => $address->recipient_name,
+            'phone' => $address->phone,
+            'shipping_address' => $this->formatAddress($address),
+            'subtotal' => $subtotal,
+            'shipping_fee' => $shippingFee,
+            'total' => $subtotal + $shippingFee,
+            'payment_method' => $paymentMethod,
+            'payment_status' => 'unpaid',
+            'status' => Order::STATUS_PENDING,
+            'note' => $note,
+        ]);
+
+        // 8. Chi tiết đơn (snapshot tên sách, loại bìa, đơn giá) và trừ kho
+        foreach ($cartItems as $item) {
+            $cover = $covers[$item->book_cover_id];
+
+            OrderItem::query()->create([
+                'order_id' => $order->id,
+                'book_id' => $cover->book_id,
+                'book_cover_id' => $cover->id,
+                'book_title' => $cover->book->title,
+                'cover_type' => $cover->cover_type,
+                'unit_price' => $cover->price,
+                'quantity' => $item->quantity,
+            ]);
+
+            $this->bookCoverService->adjustStock(
+                $cover->id,
+                -$item->quantity,
+                'sale',
+                $order->id,
+                $user->id,
+                "Xuất kho cho đơn {$order->code}",
+            );
+        }
+
+        // 9. Đặt xong thì xóa giỏ (cùng transaction: lỗi ở trên thì giỏ vẫn còn nguyên)
+        CartItem::query()->whereKey($cartItems->modelKeys())->delete();
+
+        return $order->load('items');
+    }
+
+    private function findOrderByToken(User $user, string $checkoutToken): ?Order
+    {
+        return Order::query()
+            ->where('user_id', $user->id)
+            ->where('checkout_token', $checkoutToken)
+            ->first();
+    }
+
+    private function formatAddress(Address $address): string
+    {
+        $parts = array_filter(
+            [$address->street, $address->ward, $address->district, $address->province],
+            fn (?string $part): bool => $part !== null && trim($part) !== '',
+        );
+
+        return implode(', ', $parts);
+    }
+}
