@@ -8,7 +8,7 @@
     <header class="border-b border-zinc-200 dark:border-zinc-800">
         <div class="mx-auto flex max-w-6xl flex-wrap items-center gap-x-5 gap-y-3 px-4 py-4">
             <a href="{{ route('home') }}" class="whitespace-nowrap text-lg font-bold">
-                Book Store
+                {{ config('app.name') }}
             </a>
 
             <a href="{{ route('books.index') }}" class="text-sm font-medium hover:underline">
@@ -45,8 +45,46 @@
         @yield('content')
     </main>
 
-    <footer class="mt-12 border-t border-zinc-200 px-4 py-6 text-center text-sm text-zinc-500 dark:border-zinc-800">
-        Book Store — Nhóm 12, học phần IT3180
+    <footer class="mt-12 border-t border-zinc-200 bg-zinc-50 dark:border-zinc-800 dark:bg-zinc-950">
+        <div class="mx-auto grid max-w-6xl gap-8 px-4 py-10 text-sm sm:grid-cols-2 lg:grid-cols-4">
+
+            {{-- Cột 1: giới thiệu --}}
+            <div>
+                <a href="{{ route('home') }}" class="text-lg font-bold">{{ config('app.name') }}</a>
+                <p class="mt-3 text-zinc-600 dark:text-zinc-400">
+                    Nhà sách online, giao hàng toàn quốc.
+                </p>
+            </div>
+
+            {{-- Cột 2: mua sắm (chỉ link tới trang ĐÃ có) --}}
+            <nav aria-label="Mua sắm">
+                <h2 class="font-semibold">Mua sắm</h2>
+                <ul class="mt-3 space-y-2 text-zinc-600 dark:text-zinc-400">
+                    <li><a href="{{ route('books.index') }}" class="hover:underline">Tất cả sách</a></li>
+                    @auth
+                        <li><a href="{{ route('dashboard') }}" class="hover:underline">Tài khoản của tôi</a></li>
+                    @else
+                        <li><a href="{{ route('login') }}" class="hover:underline">Đăng nhập</a></li>
+                        <li><a href="{{ route('register') }}" class="hover:underline">Đăng ký</a></li>
+                    @endauth
+                </ul>
+            </nav>
+
+
+            {{-- Cột 3: liên hệ (THAY bằng thông tin thật của nhóm) --}}
+            <div>
+                <h2 class="font-semibold">Liên hệ</h2>
+                <ul class="mt-3 space-y-2 text-zinc-600 dark:text-zinc-400">
+                    <li>Email: <a href="mailto:lienhe@example.com" class="hover:underline">readme</a></li>
+                    <li>Hotline: 0900 000 000</li>
+                </ul>
+            </div>
+        </div>
+
+        {{-- Dòng bản quyền --}}
+        <div class="border-t border-zinc-200 py-4 text-center text-xs text-zinc-500 dark:border-zinc-800">
+            © {{ date('Y') }} {{ config('app.name') }} — Nhóm 12
+        </div>
     </footer>
 </body>
 </html>
