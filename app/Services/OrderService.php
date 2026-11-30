@@ -194,7 +194,7 @@ class OrderService
             'shipping_fee' => $shippingFee,
             'total' => $subtotal + $shippingFee,
             'payment_method' => $paymentMethod,
-            'payment_status' => 'unpaid',
+            'payment_status' => Order::PAYMENT_STATUS_UNPAID,
             'status' => Order::STATUS_PENDING,
             'note' => $note,
         ]);
