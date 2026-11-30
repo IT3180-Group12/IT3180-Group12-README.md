@@ -12,7 +12,7 @@
                     <a
                         href="{{ route('home') }}"
                         class="mb-6 inline-flex size-10 items-center justify-center rounded bg-black text-white"
-                        aria-label="Về trang chủ Book Store"
+                        aria-label="Về trang chủ {{ config('app.name') }}"
                         wire:navigate
                     >
                         <x-app-logo-icon class="size-7 fill-current" />
