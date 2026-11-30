@@ -5,17 +5,17 @@
                     lg:grid-cols-[1.15fr_1fr] lg:p-14">
         <div>
             <h1 class="max-w-xl text-4xl leading-tight font-bold tracking-tight sm:text-5xl">
-                Tìm cuốn sách tiếp theo của bạn
+                {{ __('Find your next book') }}
             </h1>
 
             <p class="mt-4 max-w-md text-ink-muted">
-                Khám phá sách theo thể loại, tác giả và mức giá phù hợp với bạn.
+                {{ __('Browse books by genre, author and price that suit you.') }}
             </p>
 
             <a href="{{ route('books.index') }}"
                class="mt-6 inline-flex rounded-full bg-brand px-6 py-3 text-sm
                       font-semibold text-on-brand hover:bg-brand-hover">
-                Khám phá ngay
+                {{ __('Explore now') }}
             </a>
         </div>
 
