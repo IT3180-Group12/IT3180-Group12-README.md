@@ -16,7 +16,10 @@ use Illuminate\Support\Facades\DB;
 
 class OrderService
 {
-    public function __construct(private readonly BookCoverService $bookCoverService) {}
+    public function __construct(
+        private readonly BookCoverService $bookCoverService,
+        private readonly PaymentService $paymentService,
+    ) {}
 
     /**
      * Tạo đơn từ giỏ hàng của khách trong một transaction (DH-02).
@@ -38,7 +41,7 @@ class OrderService
             return $existingOrder;
         }
 
-        if (! in_array($paymentMethod, Order::PAYMENT_METHODS, true)) {
+        if (! in_array($paymentMethod, $this->paymentService->allowedMethodCodes(), true)) {
             throw new OrderPlacementException('Phương thức thanh toán không hợp lệ.');
         }
 
@@ -194,7 +197,7 @@ class OrderService
             'shipping_fee' => $shippingFee,
             'total' => $subtotal + $shippingFee,
             'payment_method' => $paymentMethod,
-            'payment_status' => 'unpaid',
+            'payment_status' => $this->paymentService->initialPaymentStatus($paymentMethod),
             'status' => Order::STATUS_PENDING,
             'note' => $note,
         ]);

@@ -10,11 +10,23 @@ class Order extends Model
 {
     public const STATUS_PENDING = 'pending';
 
+    public const STATUS_CONFIRMED = 'confirmed';
+
+    public const STATUS_SHIPPING = 'shipping';
+
+    public const STATUS_COMPLETED = 'completed';
+
     public const STATUS_CANCELLED = 'cancelled';
 
     public const PAYMENT_COD = 'cod';
 
     public const PAYMENT_BANK_QR = 'bank_qr';
+
+    public const PAYMENT_STATUS_UNPAID = 'unpaid';
+
+    public const PAYMENT_STATUS_PAID = 'paid';
+
+    public const PAYMENT_STATUS_REFUNDED = 'refunded';
 
     /** @var list<string> */
     public const PAYMENT_METHODS = [self::PAYMENT_COD, self::PAYMENT_BANK_QR];
@@ -72,6 +84,59 @@ class Order extends Model
     public function canBeCancelledByCustomer(): bool
     {
         return $this->status === self::STATUS_PENDING;
+    }
+
+    public function isCod(): bool
+    {
+        return $this->payment_method === self::PAYMENT_COD;
+    }
+
+    public function isBankQr(): bool
+    {
+        return $this->payment_method === self::PAYMENT_BANK_QR;
+    }
+
+    public function isPaid(): bool
+    {
+        return $this->payment_status === self::PAYMENT_STATUS_PAID;
+    }
+
+    /**
+     * Chỉ hiển thị mã QR tĩnh khi đơn dùng QR và đang chờ thanh toán/xác nhận (DH-02).
+     */
+    public function shouldShowBankQr(): bool
+    {
+        return $this->isBankQr()
+            && $this->status === self::STATUS_PENDING
+            && $this->payment_status === self::PAYMENT_STATUS_UNPAID;
+    }
+
+    public function paymentMethodLabel(): string
+    {
+        return match ($this->payment_method) {
+            self::PAYMENT_BANK_QR => 'Chuyển khoản ngân hàng (Mã QR)',
+            default => 'Thanh toán khi nhận hàng (COD)',
+        };
+    }
+
+    public function paymentStatusLabel(): string
+    {
+        return match ($this->payment_status) {
+            self::PAYMENT_STATUS_PAID => 'Đã thanh toán',
+            self::PAYMENT_STATUS_REFUNDED => 'Đã hoàn tiền',
+            default => 'Chưa thanh toán',
+        };
+    }
+
+    public function statusLabel(): string
+    {
+        return match ($this->status) {
+            self::STATUS_CONFIRMED => 'Đã xác nhận',
+            self::STATUS_SHIPPING => 'Đang giao',
+            self::STATUS_COMPLETED => 'Hoàn thành',
+            self::STATUS_CANCELLED => 'Đã hủy',
+            default => 'Chờ xác nhận',
+        };
     }
 
     protected function casts(): array
