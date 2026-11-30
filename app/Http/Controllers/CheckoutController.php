@@ -7,6 +7,7 @@ use App\Http\Requests\PlaceOrderRequest;
 use App\Models\Order;
 use App\Models\User;
 use App\Services\OrderService;
+use App\Services\PaymentService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
@@ -42,12 +43,16 @@ class CheckoutController extends Controller
     }
 
     /**
-     * Trang "Đặt hàng thành công" (bản tạm, 2.2.3 làm giao diện, 2.2.2 thêm QR).
+     * Trang "Đặt hàng thành công" (M10 - DH-02, tích hợp COD / mã QR tĩnh 2.2.2).
      */
-    public function success(Request $request, Order $order): View
+    public function success(Request $request, Order $order, PaymentService $paymentService): View
     {
         abort_unless((int) $order->user_id === (int) $request->user()?->id, 404);
 
-        return view('orders.success', ['order' => $order->load('items')]);
+        return view('orders.success', [
+            'title' => 'Đặt hàng thành công',
+            'order' => $order->load('items'),
+            'payment' => $paymentService->getOrderPaymentSummary($order),
+        ]);
     }
 }
