@@ -1,8 +1,9 @@
 @props([
     'title' => null,
-    // Heading of the intro column
+    // Heading of the intro column (English key, translated with __() below)
     'heading' => 'Log in to keep shopping',
-    // Lines of the README.md card (max 12). Supported prefixes: "# ", "## ", "> ", "- [x] ", "- [ ] ", "<!--"
+    // Lines of the README.md card (max 12), English keys translated with __() below.
+    // Supported prefixes: "# ", "## ", "> ", "- [x] ", "- [ ] ", "<!--"
     'readme' => [
         '# Welcome back',
         '',
@@ -42,15 +43,15 @@
             <div class="hidden bg-paper lg:col-start-1 lg:row-span-3 lg:row-start-1 lg:block" aria-hidden="true"></div>
             <div class="hidden bg-night lg:col-start-2 lg:row-span-3 lg:row-start-1 lg:block" aria-hidden="true"></div>
 
-            {{-- Way back to the shop: top of the page on mobile, top of the navy column on large screens --}}
-            <a
-                href="{{ route('home') }}"
-                class="px-6 pt-6 text-sm text-ink-muted hover:underline sm:px-12
-                       lg:col-start-2 lg:row-start-1 lg:self-start lg:px-12 lg:pt-8 lg:pb-8 lg:text-on-night/75 lg:hover:text-on-night"
-                wire:navigate
-            >
-                &larr; Back to shop
-            </a>
+            {{-- Top bar: way back to the shop + language switcher (top of the page on mobile, top of the navy column on large screens) --}}
+            <div class="flex items-center justify-between gap-4 px-6 pt-6 text-sm text-ink-muted sm:px-12
+                        lg:col-start-2 lg:row-start-1 lg:self-start lg:px-12 lg:pt-8 lg:pb-8 lg:text-on-night/75">
+                <a href="{{ route('home') }}" class="hover:underline lg:hover:text-on-night" wire:navigate>
+                    &larr; {{ __('Back to shop') }}
+                </a>
+
+                <x-locale-switcher />
+            </div>
 
             {{-- Intro column --}}
             <section class="bg-paper px-6 py-8 sm:px-12 lg:col-start-1 lg:row-start-2 lg:self-stretch lg:bg-transparent lg:px-16 lg:py-0">
@@ -59,7 +60,7 @@
                     <a
                         href="{{ route('home') }}"
                         class="mb-6 inline-flex w-fit items-center gap-2.5"
-                        aria-label="{{ config('app.name') }} — home"
+                        aria-label="{{ config('app.name') }} — {{ __('home') }}"
                         wire:navigate
                     >
                         <x-app-logo-icon class="size-10" />
@@ -84,7 +85,10 @@
                         {{-- Body: line-number column + text column. Ligatures off so "<!--" isn't turned into an arrow --}}
                         <div class="grid flex-1 grid-cols-[auto_1fr] content-between gap-x-4 px-4 py-4 font-mono text-sm leading-6 text-ink [font-variant-ligatures:none]">
                             @foreach (range(1, 12) as $number)
-                                @php $line = $readme[$number - 1] ?? ''; @endphp
+                                @php
+                                    // Translate the line; empty lines stay empty
+                                    $line = filled($readme[$number - 1] ?? '') ? __($readme[$number - 1]) : '';
+                                @endphp
 
                                 {{-- Line number; line 12 in burgundy (the group number, same as the logo) --}}
                                 <span class="text-right {{ $number === 12 ? 'text-brand' : 'text-line' }}">{{ $number }}</span>
