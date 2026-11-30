@@ -139,6 +139,20 @@ class Order extends Model
         };
     }
 
+    /**
+     * Lớp Tailwind cho badge trạng thái đơn hàng, dùng chung cho danh sách và chi tiết.
+     */
+    public function statusBadgeClasses(): string
+    {
+        return match ($this->status) {
+            self::STATUS_CONFIRMED => 'bg-sky-100 text-sky-800 dark:bg-sky-900/40 dark:text-sky-300',
+            self::STATUS_SHIPPING => 'bg-indigo-100 text-indigo-800 dark:bg-indigo-900/40 dark:text-indigo-300',
+            self::STATUS_COMPLETED => 'bg-green-100 text-green-800 dark:bg-green-900/40 dark:text-green-300',
+            self::STATUS_CANCELLED => 'bg-red-100 text-red-800 dark:bg-red-900/40 dark:text-red-300',
+            default => 'bg-amber-100 text-amber-800 dark:bg-amber-900/40 dark:text-amber-300',
+        };
+    }
+
     protected function casts(): array
     {
         return [
