@@ -50,6 +50,8 @@ Nếu conflict: mở từng file, hiểu và chỉnh phần xung đột; chạy 
 - Lock-file diff có chủ đích, không đổi versions do cài đặt tùy tiện.
 - Không có `.env`, upload, dump DB, secret, code sao chép trong Users.
 - Test lỗi/ngoại lệ quan trọng đã được chạy; test DB không chạm dữ liệu demo/production.
+- Giao diện dùng token màu theme, không có màu tự chọn hay `dark:` cho màu ([quy ước](docs/design/conventions-ui-i18n.md)).
+- Chữ hiển thị bọc `__()` và có bản dịch trong `lang/vi.json`; đã thử EN/VI.
 
 Sau khi reviewer đồng ý, người được nhóm giao quyền merge dùng Squash and merge nếu nhóm chọn giữ lịch sử ngắn. Giữ quy ước này nhất quán. Các thành viên cập nhật main bằng `pull --ff-only`.
 
