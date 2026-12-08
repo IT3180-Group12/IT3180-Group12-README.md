@@ -4,7 +4,7 @@
     @include('partials.head')
     @stack('head')
 </head>
-<body class="min-h-screen bg-paper text-ink antialiased">
+<body class="min-h-screen overflow-x-clip bg-paper text-ink antialiased">
     <header class="border-b border-line">
         <div class="mx-auto flex max-w-6xl flex-wrap items-center gap-x-5 gap-y-3 px-4 py-4">
             {{-- Logo: mark + "README" + ".md" (mono, brand color) --}}
@@ -50,9 +50,15 @@
         </div>
     </header>
 
-    <main class="mx-auto max-w-6xl px-4 py-8">
-        @yield('content')
-    </main>
+    @hasSection('full_bleed')
+        <main>
+            @yield('content')
+        </main>
+    @else
+        <main class="mx-auto max-w-6xl px-4 py-8">
+            @yield('content')
+        </main>
+    @endif
 
     <footer class="mt-12 bg-night text-on-night">
         <div class="mx-auto grid max-w-6xl gap-8 px-4 py-10 text-sm sm:grid-cols-2 lg:grid-cols-4">
