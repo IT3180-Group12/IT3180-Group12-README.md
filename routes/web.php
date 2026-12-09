@@ -5,6 +5,7 @@ use App\Http\Controllers\BookCatalogController;
 use App\Http\Controllers\BookController;
 use App\Http\Controllers\CancelOrderController;
 use App\Http\Controllers\CheckoutController;
+use App\Http\Controllers\CustomerOrderController;
 use App\Livewire\Admin\Categories\Index as CategoryIndex;
 use Illuminate\Support\Facades\Route;
 
@@ -27,6 +28,10 @@ Route::middleware(['auth', 'verified'])->group(function () {
 
 // Task 2.2.1 - DH-02: đặt hàng, yêu cầu đăng nhập
 Route::middleware('auth')->group(function () {
+    // Task 2.3.1 - DH-05: đơn hàng của tôi
+    Route::get('don-hang', [CustomerOrderController::class, 'index'])->name('orders.index');
+    Route::get('don-hang/{order:code}', [CustomerOrderController::class, 'show'])->name('orders.show');
+
     Route::post('dat-hang', [CheckoutController::class, 'store'])->name('orders.store');
     Route::get('don-hang/{order:code}/thanh-cong', [CheckoutController::class, 'success'])->name('orders.success');
     Route::patch('don-hang/{order:code}/huy', CancelOrderController::class)->name('orders.cancel');
