@@ -31,8 +31,9 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::view('dashboard', 'dashboard')->name('dashboard');
 });
 
-// Task 2.2.1 - DH-02: đặt hàng, yêu cầu đăng nhập
+// Task 2.2.1 & 2.2.3 - DH-01, DH-02: thanh toán và đặt hàng, yêu cầu đăng nhập
 Route::middleware('auth')->group(function () {
+    Route::get('thanh-toan', [CheckoutController::class, 'index'])->name('checkout.index');
     Route::post('dat-hang', [CheckoutController::class, 'store'])->name('orders.store');
     Route::get('don-hang/{order:code}/thanh-cong', [CheckoutController::class, 'success'])->name('orders.success');
     Route::patch('don-hang/{order:code}/huy', CancelOrderController::class)->name('orders.cancel');
