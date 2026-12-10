@@ -2,9 +2,8 @@
     @php
         $totalOrders = \App\Models\Order::query()->count();
         $totalRevenue = (int) \App\Models\Order::query()
-            ->where('status', '!=', \App\Models\Order::STATUS_CANCELLED)
-            ->where('payment_status', '!=', \App\Models\Order::PAYMENT_STATUS_REFUNDED)
-            ->sum('total');
+            ->where('status', \App\Models\Order::STATUS_COMPLETED)
+            ->sum('subtotal');
         $pendingConfirmCount = \App\Models\Order::query()
             ->where('status', \App\Models\Order::STATUS_PENDING)
             ->count();
