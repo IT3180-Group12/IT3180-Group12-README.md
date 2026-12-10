@@ -157,6 +157,18 @@ class PurchaseBox extends Component
 
     public function addToCart(BookCoverService $bookCoverService, CartService $cartService): void
     {
+        $this->performAddToCart($bookCoverService, $cartService);
+    }
+
+    public function buyNow(BookCoverService $bookCoverService, CartService $cartService): void
+    {
+        if ($this->performAddToCart($bookCoverService, $cartService)) {
+            $this->redirectRoute('cart.index');
+        }
+    }
+
+    private function performAddToCart(BookCoverService $bookCoverService, CartService $cartService): bool
+    {
         $requestedQuantity = $this->normalizeQuantity($this->quantity);
         $this->quantity = $requestedQuantity;
 
@@ -170,20 +182,20 @@ class PurchaseBox extends Component
                 $this->notice = __('This product is currently unavailable.');
                 $this->noticeType = 'error';
 
-                return;
+                return false;
             }
 
             $this->notice = __('Please choose a cover type before adding to cart.');
             $this->noticeType = 'warning';
 
-            return;
+            return false;
         }
 
-        // Kiểm tra lại tồn kho trực tiếp từ DB ngay thời điểm bấm thêm vào giỏ
+        // Kiểm tra lại tồn kho trực tiếp từ DB ngay thời điểm bấm thêm vào giỏ hoặc mua ngay
         $isReady = $this->syncAvailability($bookCoverService, false, $requestedQuantity, true);
 
         if (! $isReady) {
-            return;
+            return false;
         }
 
         $result = $cartService->addItem($this->selectedCoverId, $requestedQuantity);
@@ -192,7 +204,7 @@ class PurchaseBox extends Component
             $this->notice = $result['message'];
             $this->noticeType = 'warning';
 
-            return;
+            return false;
         }
 
         // Giữ sự kiện biến thể cho module 2.1.1 và phát thêm cart-updated cho Mini-cart 2.1.3
@@ -210,6 +222,8 @@ class PurchaseBox extends Component
 
         $this->notice = $result['message'];
         $this->noticeType = $result['status'] === CartService::STATUS_ADJUSTED ? 'warning' : 'success';
+
+        return true;
     }
 
     private function normalizeQuantity(mixed $value): int

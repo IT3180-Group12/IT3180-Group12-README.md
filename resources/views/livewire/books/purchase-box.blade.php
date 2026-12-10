@@ -126,11 +126,24 @@
             type="button"
             wire:click="addToCart"
             wire:loading.attr="disabled"
+            wire:target="addToCart, buyNow"
             @disabled(! $canPurchase)
             class="cursor-pointer rounded-[10px] bg-brand px-5 py-2.5 text-sm font-medium text-on-brand transition hover:bg-brand-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-navy disabled:cursor-not-allowed disabled:opacity-50"
         >
-            <span wire:loading.remove wire:target="addToCart">{{ __('Add to cart') }}</span>
-            <span wire:loading wire:target="addToCart">{{ __('Checking...') }}</span>
+            <span wire:loading.remove wire:target="addToCart, buyNow">{{ __('Add to cart') }}</span>
+            <span wire:loading wire:target="addToCart, buyNow">{{ __('Checking...') }}</span>
+        </button>
+
+        <button
+            type="button"
+            wire:click="buyNow"
+            wire:loading.attr="disabled"
+            wire:target="addToCart, buyNow"
+            @disabled(! $canPurchase)
+            class="cursor-pointer rounded-[10px] border border-navy bg-navy-soft px-5 py-2.5 text-sm font-medium text-navy transition hover:bg-surface focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-navy disabled:cursor-not-allowed disabled:opacity-50"
+        >
+            <span wire:loading.remove wire:target="buyNow">{{ __('Buy now') }}</span>
+            <span wire:loading wire:target="buyNow">{{ __('Processing...') }}</span>
         </button>
     </div>
 </div>

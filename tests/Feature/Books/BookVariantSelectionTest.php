@@ -4,6 +4,8 @@ use App\Livewire\Books\PurchaseBox;
 use App\Models\Book;
 use App\Models\BookCover;
 use App\Models\Category;
+use App\Models\User;
+use App\Services\CartService;
 use Livewire\Features\SupportLockedProperties\CannotUpdateLockedPropertyException;
 use Livewire\Livewire;
 
@@ -823,4 +825,123 @@ test('cho phép xóa trống ô số lượng khi đang nhập và tự chuẩn 
         ->assertSet('quantity', '')
         ->call('normalizeQuantityInput')
         ->assertSet('quantity', 1);
+});
+
+test('nút mua ngay thêm đúng số lượng bìa đã chọn vào giỏ và chuyển thẳng tới trang giỏ hàng cho khách và thành viên', function (): void {
+    $category = Category::factory()->create(['is_active' => true]);
+
+    $book = Book::factory()->withoutDefaultCover()->create([
+        'category_id' => $category->id,
+        'is_active' => true,
+        'title' => 'Đắc Nhân Tâm Mua Ngay',
+        'slug' => 'dac-nhan-tam-mua-ngay',
+    ]);
+
+    $cover = BookCover::factory()->hardcover()->create([
+        'book_id' => $book->id,
+        'price' => 145000,
+        'stock' => 6,
+    ]);
+
+    $this->get(route('books.show', $book->slug))
+        ->assertOk()
+        ->assertSee('Mua ngay')
+        ->assertSee('wire:click="buyNow"', false);
+
+    // Khách vãng lai
+    Livewire::test(PurchaseBox::class, ['book' => $book->fresh('covers')])
+        ->set('quantity', 2)
+        ->call('buyNow')
+        ->assertDispatched('book-variant-selected', bookId: $book->id, bookCoverId: $cover->id, quantity: 2)
+        ->assertDispatched('cart-updated', totalQuantity: 2)
+        ->assertRedirect(route('cart.index'));
+
+    $guestCart = app(CartService::class)->getCart();
+    expect($guestCart['items'])->toHaveCount(1)
+        ->and($guestCart['items'][0]['book_cover_id'])->toBe($cover->id)
+        ->and($guestCart['items'][0]['quantity'])->toBe(2);
+
+    // Tài khoản đã đăng nhập
+    $user = User::factory()->create();
+
+    Livewire::actingAs($user)
+        ->test(PurchaseBox::class, ['book' => $book->fresh('covers')])
+        ->set('quantity', 3)
+        ->call('buyNow')
+        ->assertDispatched('book-variant-selected', bookId: $book->id, bookCoverId: $cover->id, quantity: 3)
+        ->assertDispatched('cart-updated', totalQuantity: 3)
+        ->assertRedirect(route('cart.index'));
+
+    $userCart = app(CartService::class)->getCart($user);
+    expect($userCart['items'])->toHaveCount(1)
+        ->and($userCart['items'][0]['book_cover_id'])->toBe($cover->id)
+        ->and($userCart['items'][0]['quantity'])->toBe(3);
+});
+
+test('nút mua ngay chặn chuyển hướng và giữ nguyên giỏ khi chưa chọn bìa, hết hàng hoặc sách bị ẩn', function (): void {
+    $category = Category::factory()->create(['is_active' => true]);
+
+    $multiCoverBook = Book::factory()->withoutDefaultCover()->create([
+        'category_id' => $category->id,
+        'is_active' => true,
+    ]);
+    BookCover::factory()->paperback()->create([
+        'book_id' => $multiCoverBook->id,
+        'price' => 90000,
+        'stock' => 5,
+    ]);
+    BookCover::factory()->hardcover()->create([
+        'book_id' => $multiCoverBook->id,
+        'price' => 120000,
+        'stock' => 4,
+    ]);
+
+    Livewire::test(PurchaseBox::class, ['book' => $multiCoverBook->fresh('covers')])
+        ->call('buyNow')
+        ->assertNoRedirect()
+        ->assertSet('noticeType', 'warning')
+        ->assertSet('notice', __('Please choose a cover type before adding to cart.'));
+
+    expect(app(CartService::class)->getCart()['items'])->toHaveCount(0);
+
+    $outOfStockBook = Book::factory()->withoutDefaultCover()->create([
+        'category_id' => $category->id,
+        'is_active' => true,
+    ]);
+    $emptyCover = BookCover::factory()->paperback()->create([
+        'book_id' => $outOfStockBook->id,
+        'price' => 85000,
+        'stock' => 2,
+    ]);
+
+    $component = Livewire::test(PurchaseBox::class, ['book' => $outOfStockBook->fresh('covers')]);
+    $emptyCover->update(['stock' => 0]);
+
+    $component
+        ->call('buyNow')
+        ->assertNoRedirect()
+        ->assertSet('noticeType', 'warning');
+
+    expect(app(CartService::class)->getCart()['items'])->toHaveCount(0);
+
+    $hiddenBook = Book::factory()->withoutDefaultCover()->create([
+        'category_id' => $category->id,
+        'is_active' => true,
+    ]);
+    BookCover::factory()->hardcover()->create([
+        'book_id' => $hiddenBook->id,
+        'price' => 110000,
+        'stock' => 3,
+    ]);
+
+    $hiddenComponent = Livewire::test(PurchaseBox::class, ['book' => $hiddenBook->fresh('covers')]);
+    $hiddenBook->update(['is_active' => false]);
+
+    $hiddenComponent
+        ->call('buyNow')
+        ->assertNoRedirect()
+        ->assertSet('noticeType', 'error')
+        ->assertSet('notice', __('This product is currently unavailable.'));
+
+    expect(app(CartService::class)->getCart()['items'])->toHaveCount(0);
 });
