@@ -2,7 +2,7 @@
 
 namespace App\Http\Requests;
 
-use App\Models\Order;
+use App\Services\PaymentService;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 
@@ -23,7 +23,7 @@ class PlaceOrderRequest extends FormRequest
     {
         return [
             'address_id' => ['required', 'integer'],
-            'payment_method' => ['required', Rule::in(Order::PAYMENT_METHODS)],
+            'payment_method' => ['required', Rule::in(app(PaymentService::class)->allowedMethodCodes())],
             'note' => ['nullable', 'string', 'max:500'],
             'checkout_token' => ['required', 'string', 'max:64'],
         ];
