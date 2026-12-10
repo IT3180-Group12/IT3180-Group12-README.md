@@ -26,7 +26,7 @@
         @if ($hasMultipleCovers)
             <p class="text-xs text-ink-muted">{{ $book->coverLabelsText() }}</p>
         @endif
-        <p class="mt-auto pt-2 font-semibold text-navy">
+        <p class="mt-auto pt-2 font-semibold text-brand">
             @if ($hasPriceRange)
                 {{ number_format($priceRange['min'], 0, ',', '.') }} đ - {{ number_format($priceRange['max'], 0, ',', '.') }} đ
             @else

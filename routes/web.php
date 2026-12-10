@@ -8,10 +8,20 @@ use App\Http\Controllers\CheckoutController;
 use App\Http\Controllers\LocaleController;
 use App\Http\Middleware\SetLocale;
 use App\Livewire\Admin\Categories\Index as CategoryIndex;
+use App\Models\Book;
 use Illuminate\Support\Facades\Route;
-use App\Http\Controllers\HomeController;
 
-Route::get('/', HomeController::class)->name('home');
+Route::get('/', function () {
+    return view('welcome', [
+        'title' => 'Trang chủ',
+        'books' => Book::query()
+            ->visibleToCustomers()
+            ->with(['category', 'covers'])
+            ->latest('id')
+            ->take(8)
+            ->get(),
+    ]);
+})->name('home');
 // Language switcher: /language/vi, /language/en (other values → 404)
 Route::get('language/{locale}', LocaleController::class)
     ->whereIn('locale', SetLocale::SUPPORTED)
