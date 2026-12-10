@@ -804,3 +804,23 @@ test('nút tăng giảm số lượng hoạt động đúng, dừng ở 1 và gi
         ->assertSet('noticeType', 'warning')
         ->assertSee('Loại bìa này chỉ còn 2 cuốn. Số lượng đã được điều chỉnh.');
 });
+
+test('cho phép xóa trống ô số lượng khi đang nhập và tự chuẩn hóa về 1 khi rời khỏi ô', function () {
+    $category = Category::factory()->create(['is_active' => true]);
+    $book = Book::factory()->withoutDefaultCover()->create([
+        'category_id' => $category->id,
+        'is_active' => true,
+    ]);
+    BookCover::factory()->paperback()->create([
+        'book_id' => $book->id,
+        'price' => 100000,
+        'stock' => 5,
+    ]);
+
+    Livewire::test(PurchaseBox::class, ['book' => $book->fresh('covers')])
+        ->assertSeeHtml('wire:blur="normalizeQuantityInput"')
+        ->set('quantity', '')
+        ->assertSet('quantity', '')
+        ->call('normalizeQuantityInput')
+        ->assertSet('quantity', 1);
+});

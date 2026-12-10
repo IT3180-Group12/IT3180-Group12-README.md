@@ -108,7 +108,22 @@ class PurchaseBox extends Component
 
     public function updatedQuantity(mixed $value, BookCoverService $bookCoverService): void
     {
+        if ($value === null || (is_string($value) && trim($value) === '')) {
+            $this->quantity = '';
+
+            return;
+        }
+
         $this->quantity = $this->normalizeQuantity($value);
+
+        if ($this->selectedCoverId !== null) {
+            $this->syncAvailability($bookCoverService, false);
+        }
+    }
+
+    public function normalizeQuantityInput(BookCoverService $bookCoverService): void
+    {
+        $this->quantity = $this->normalizeQuantity($this->quantity);
 
         if ($this->selectedCoverId !== null) {
             $this->syncAvailability($bookCoverService, false);
