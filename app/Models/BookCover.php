@@ -129,9 +129,9 @@ class BookCover extends Model
     public static function labelForType(?string $coverType): string
     {
         return match ($coverType) {
-            self::COVER_HARDCOVER => 'Bìa cứng',
-            self::COVER_PAPERBACK => 'Bìa mềm',
-            default => $coverType !== null && $coverType !== '' ? $coverType : 'Bìa mềm',
+            self::COVER_HARDCOVER => __('Hardcover'),
+            self::COVER_PAPERBACK => __('Paperback'),
+            default => $coverType !== null && $coverType !== '' ? $coverType : __('Paperback'),
         };
     }
 
@@ -169,9 +169,9 @@ class BookCover extends Model
     public function stockStatusLabel(): string
     {
         return match ($this->stockStatus()) {
-            'out_of_stock' => 'Hết hàng',
-            'low_stock' => "Chỉ còn {$this->stock} cuốn",
-            default => 'Còn hàng',
+            'out_of_stock' => __('Out of stock'),
+            'low_stock' => __('Only :count left', ['count' => $this->stock]),
+            default => __('In stock'),
         };
     }
 

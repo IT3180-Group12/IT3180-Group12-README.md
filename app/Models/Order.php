@@ -12,6 +12,8 @@ class Order extends Model
 
     public const STATUS_CANCELLED = 'cancelled';
 
+    public const STATUS_COMPLETED = 'completed';
+
     public const PAYMENT_COD = 'cod';
 
     public const PAYMENT_BANK_QR = 'bank_qr';

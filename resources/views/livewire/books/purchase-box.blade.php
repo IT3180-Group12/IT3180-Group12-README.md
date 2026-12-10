@@ -1,6 +1,6 @@
 <div wire:poll.visible.10s="refreshStock">
     {{-- Hiển thị đơn giá theo biến thể đang chọn hoặc khoảng giá của sách --}}
-    <p class="mt-4 text-3xl font-semibold text-navy">
+    <p class="mt-4 text-3xl font-semibold tabular-nums text-navy">
         @if ($availability !== null)
             {{ number_format($availability['price'], 0, ',', '.') }} đ
         @elseif ($minPrice === $maxPrice)
@@ -13,7 +13,7 @@
     {{-- Hiển thị trạng thái tồn kho thời gian thực theo quy tắc BR-17 --}}
     <p class="mt-2 text-sm">
         @if (! $isBookVisible)
-            <span class="font-medium text-danger">Sản phẩm hiện không khả dụng</span>
+            <span class="font-medium text-danger">{{ __('Product currently unavailable') }}</span>
         @elseif ($availability !== null)
             @php
                 $statusClass = match ($availability['status']) {
@@ -26,16 +26,16 @@
                 {{ $availability['label'] }}
             </span>
         @elseif ($totalStock === 0)
-            <span class="font-medium text-danger">Hết hàng</span>
+            <span class="font-medium text-danger">{{ __('Out of stock') }}</span>
         @else
-            <span class="text-ink-muted">Chọn loại bìa để xem giá và tồn kho</span>
+            <span class="text-ink-muted">{{ __('Choose a cover type to see price and stock') }}</span>
         @endif
     </p>
 
     {{-- Bộ chọn biến thể loại bìa của sách --}}
     @if ($covers->isNotEmpty())
         <div class="mt-5">
-            <p class="mb-2 text-sm font-medium text-ink-muted">Loại bìa</p>
+            <p class="mb-2 text-sm font-medium text-ink-muted">{{ __('Cover type') }}</p>
             <div class="flex flex-wrap gap-2">
                 @foreach ($covers as $cover)
                     @php
@@ -46,7 +46,7 @@
                         wire:key="cover-{{ $cover->id }}"
                         wire:click="selectCover({{ $cover->id }})"
                         aria-pressed="{{ $isSelected ? 'true' : 'false' }}"
-                        class="cursor-pointer rounded-md border px-3.5 py-2 text-sm font-medium transition
+                        class="cursor-pointer rounded-[10px] border px-3.5 py-2 text-sm font-medium transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-navy
                             {{ $isSelected
                                 ? 'border-brand bg-brand text-on-brand'
                                 : 'border-ink-muted bg-paper text-ink hover:border-navy' }}
@@ -54,7 +54,7 @@
                     >
                         <span>{{ $cover->coverLabel() }}</span>
                         @if ($cover->isOutOfStock())
-                            <span class="text-xs font-normal">(Hết hàng)</span>
+                            <span class="text-xs font-normal">({{ __('Out of stock') }})</span>
                         @endif
                     </button>
                 @endforeach
@@ -72,7 +72,8 @@
                 default => 'border-line bg-surface text-ink-muted',
             };
         @endphp
-        <div role="status" class="mt-4 rounded-md border px-3 py-2 text-sm {{ $noticeClass }}">
+        <div role="{{ $noticeType === 'error' ? 'alert' : 'status' }}"
+             class="mt-4 rounded-md border px-3 py-2 text-sm {{ $noticeClass }}">
             {{ $notice }}
         </div>
     @endif
@@ -83,8 +84,8 @@
         $maxQuantity = max(1, (int) ($availability['max_quantity'] ?? 1));
     @endphp
 
-    <div class="mt-6 flex items-center gap-3">
-        <label for="quantity" class="text-sm">Số lượng</label>
+    <div class="mt-6 flex flex-wrap items-center gap-3">
+        <label for="quantity" class="text-sm text-ink">{{ __('Quantity') }}</label>
         <input
             id="quantity"
             type="number"
@@ -92,19 +93,17 @@
             max="{{ $maxQuantity }}"
             wire:model.live.debounce.300ms="quantity"
             @disabled(! $canPurchase)
-            class="w-20 rounded-md border border-ink-muted bg-paper px-2 py-2 text-sm text-ink
-                   disabled:opacity-50"
+            class="w-20 rounded-md border border-ink-muted bg-paper px-2 py-2 text-sm tabular-nums text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-navy disabled:opacity-50"
         >
         <button
             type="button"
             wire:click="addToCart"
             wire:loading.attr="disabled"
             @disabled(! $canPurchase)
-            class="cursor-pointer rounded-md bg-brand px-5 py-2 text-sm font-medium text-on-brand
-                   hover:bg-brand-hover disabled:cursor-not-allowed disabled:opacity-50"
+            class="cursor-pointer rounded-[10px] bg-brand px-5 py-2.5 text-sm font-medium text-on-brand transition hover:bg-brand-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-navy disabled:cursor-not-allowed disabled:opacity-50"
         >
-            <span wire:loading.remove wire:target="addToCart">Thêm vào giỏ</span>
-            <span wire:loading wire:target="addToCart">Đang kiểm tra...</span>
+            <span wire:loading.remove wire:target="addToCart">{{ __('Add to cart') }}</span>
+            <span wire:loading wire:target="addToCart">{{ __('Checking...') }}</span>
         </button>
     </div>
 </div>

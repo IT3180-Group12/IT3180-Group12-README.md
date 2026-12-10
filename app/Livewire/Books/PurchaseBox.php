@@ -85,7 +85,7 @@ class PurchaseBox extends Component
             ->first();
 
         if (! $cover instanceof BookCover) {
-            $this->notice = 'Biến thể loại bìa không hợp lệ.';
+            $this->notice = __('Invalid cover variant.');
             $this->noticeType = 'error';
 
             return;
@@ -132,13 +132,13 @@ class PurchaseBox extends Component
                 ->exists();
 
             if (! $this->isBookVisible) {
-                $this->notice = 'Sản phẩm hiện không khả dụng.';
+                $this->notice = __('This product is currently unavailable.');
                 $this->noticeType = 'error';
 
                 return;
             }
 
-            $this->notice = 'Vui lòng chọn loại bìa trước khi thêm vào giỏ.';
+            $this->notice = __('Please choose a cover type before adding to cart.');
             $this->noticeType = 'warning';
 
             return;
@@ -195,7 +195,7 @@ class PurchaseBox extends Component
                 ->exists();
 
             if (! $this->isBookVisible) {
-                $this->notice = 'Sản phẩm hiện không khả dụng.';
+                $this->notice = __('This product is currently unavailable.');
                 $this->noticeType = 'error';
             } elseif ($isPolling && $this->noticeType === 'error') {
                 $this->notice = null;
@@ -213,7 +213,7 @@ class PurchaseBox extends Component
             $this->selectedCoverId = null;
             $this->availability = null;
             $this->quantity = 1;
-            $this->notice = 'Loại bìa đã chọn không còn tồn tại. Vui lòng chọn lại.';
+            $this->notice = __('The selected cover type no longer exists. Please choose another.');
             $this->noticeType = 'warning';
 
             $this->dispatch(
@@ -229,7 +229,7 @@ class PurchaseBox extends Component
         $this->isBookVisible = $result['is_visible'];
 
         if (! $result['is_visible']) {
-            $this->notice = 'Sản phẩm hiện không khả dụng.';
+            $this->notice = __('This product is currently unavailable.');
             $this->noticeType = 'error';
 
             return false;
@@ -239,7 +239,7 @@ class PurchaseBox extends Component
             $this->quantity = 1;
 
             if ($reportOutOfStockNotice) {
-                $this->notice = 'Loại bìa này hiện đã hết hàng.';
+                $this->notice = __('This cover type is currently out of stock.');
                 $this->noticeType = 'warning';
             }
 
@@ -250,7 +250,7 @@ class PurchaseBox extends Component
         if ($qty > $result['stock']) {
             $this->quantity = $result['stock'];
             $this->availability['available'] = true;
-            $this->notice = "Loại bìa này chỉ còn {$result['stock']} cuốn. Số lượng đã được điều chỉnh.";
+            $this->notice = __('Only :stock left for this cover type. Quantity has been adjusted.', ['stock' => $result['stock']]);
             $this->noticeType = 'warning';
 
             return false;
