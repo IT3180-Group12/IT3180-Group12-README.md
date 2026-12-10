@@ -13,7 +13,6 @@
     "Contact": "Liên hệ",
     "Group 12": "Nhóm 12",
     "Back to shop": "Quay lại cửa hàng",
-
     "Log in to keep shopping": "Đăng nhập để tiếp tục mua sắm",
     "Create your account": "Tạo tài khoản của bạn",
     "# Welcome back": "# Chào mừng trở lại",
@@ -28,7 +27,6 @@
     "- [ ] keep your cart on every device": "- [ ] giữ giỏ hàng trên mọi thiết bị",
     "- [ ] place orders in a few clicks": "- [ ] đặt hàng chỉ với vài cú nhấp",
     "- [ ] track every order": "- [ ] theo dõi mọi đơn hàng",
-
     "Log in to your account": "Đăng nhập vào tài khoản",
     "Enter your email and password below to log in": "Nhập email và mật khẩu để đăng nhập",
     "Email address": "Địa chỉ email",
@@ -47,7 +45,7 @@
     "Find your next book": "Tìm cuốn sách tiếp theo của bạn",
     "Browse books by genre, author and price that suit you.": "Khám phá sách theo thể loại, tác giả và mức giá phù hợp với bạn.",
     "Explore now": "Khám phá ngay",
-        "Cart": "Giỏ hàng",
+    "Cart": "Giỏ hàng",
     "Cart (:count items)": "Giỏ hàng (:count sản phẩm)",
     "Cart preview": "Giỏ hàng thu gọn",
     "Your cart": "Giỏ hàng của bạn",
@@ -61,5 +59,14 @@
     "Subtotal": "Tạm tính",
     "Some items need checking before checkout.": "Một số sản phẩm cần kiểm tra lại trước khi thanh toán.",
     "View cart": "Xem giỏ hàng",
-    "Checkout": "Thanh toán"
+    "Checkout": "Thanh toán",
+    "Cannot delete this category": "Không thể xóa danh mục này",
+    "This category still contains books.": "Danh mục này hiện vẫn còn sách liên kết.",
+    "Remove or move all books from this category before deleting it permanently.": "Hãy gỡ hoặc chuyển toàn bộ sách sang danh mục khác trước khi xóa vĩnh viễn.",
+    "Suggested action:": "Gợi ý:",
+    "Hide this category instead. Its books will no longer appear to customers while keeping all data intact.": "Bạn có thể ẩn danh mục này thay vì xóa. Sách thuộc danh mục sẽ tạm ẩn khỏi trang khách hàng nhưng dữ liệu vẫn được giữ an toàn.",
+    "Close": "Đóng",
+    "Hide category": "Chuyển sang Ẩn danh mục",
+    "Category hidden": "Đã chuyển sang Ẩn",
+    "Category \":name\" has been hidden. Its books will no longer appear to customers.": "Đã ẩn danh mục \":name\". Sách thuộc danh mục này sẽ tạm ẩn với khách hàng."
 }
