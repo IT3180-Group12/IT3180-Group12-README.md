@@ -766,3 +766,41 @@ test('chặn biến thể không tồn tại, bảo vệ thuộc tính khóa và
 
     assertPurchaseControlsState($unselectedComponent->html(true), true);
 });
+
+test('nút tăng giảm số lượng hoạt động đúng, dừng ở 1 và giới hạn theo tồn kho thực tế', function () {
+    $category = Category::factory()->create(['is_active' => true]);
+    $book = Book::factory()->withoutDefaultCover()->create([
+        'category_id' => $category->id,
+        'is_active' => true,
+    ]);
+    $cover = BookCover::factory()->paperback()->create([
+        'book_id' => $book->id,
+        'price' => 100000,
+        'stock' => 4,
+    ]);
+
+    $component = Livewire::test(PurchaseBox::class, ['book' => $book->fresh('covers')])
+        ->assertSeeHtml('wire:click="decrementQuantity"')
+        ->assertSeeHtml('wire:click="incrementQuantity"')
+        ->assertSet('quantity', 1);
+
+    // Giảm khi đang là 1 vẫn giữ nguyên 1
+    $component->call('decrementQuantity')
+        ->assertSet('quantity', 1);
+
+    // Tăng dần rồi giảm lại
+    $component->call('incrementQuantity')
+        ->assertSet('quantity', 2)
+        ->call('incrementQuantity')
+        ->assertSet('quantity', 3)
+        ->call('decrementQuantity')
+        ->assertSet('quantity', 2);
+
+    // Tồn kho thực tế giảm xuống 2 ngay trước khi bấm tăng
+    $cover->update(['stock' => 2]);
+
+    $component->call('incrementQuantity')
+        ->assertSet('quantity', 2)
+        ->assertSet('noticeType', 'warning')
+        ->assertSee('Loại bìa này chỉ còn 2 cuốn. Số lượng đã được điều chỉnh.');
+});

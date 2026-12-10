@@ -82,19 +82,45 @@
     @php
         $canPurchase = $isBookVisible && $availability !== null && $availability['stock'] > 0;
         $maxQuantity = max(1, (int) ($availability['max_quantity'] ?? 1));
+        $currentQuantity = is_numeric($quantity) ? max(1, (int) $quantity) : 1;
     @endphp
 
     <div class="mt-6 flex flex-wrap items-center gap-3">
         <label for="quantity" class="text-sm text-ink">{{ __('Quantity') }}</label>
-        <input
-            id="quantity"
-            type="number"
-            min="1"
-            max="{{ $maxQuantity }}"
-            wire:model.live.debounce.300ms="quantity"
-            @disabled(! $canPurchase)
-            class="w-20 rounded-md border border-ink-muted bg-paper px-2 py-2 text-sm tabular-nums text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-navy disabled:opacity-50"
-        >
+        <div class="inline-flex items-center overflow-hidden rounded-[10px] border border-ink-muted bg-paper">
+            <button
+                type="button"
+                wire:click="decrementQuantity"
+                wire:loading.attr="disabled"
+                wire:target="decrementQuantity, incrementQuantity, addToCart"
+                @disabled(! $canPurchase || $currentQuantity <= 1)
+                aria-label="{{ __('Decrease quantity') }}"
+                class="inline-flex size-10 cursor-pointer items-center justify-center text-base font-medium text-ink transition hover:bg-surface focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-navy disabled:cursor-not-allowed disabled:opacity-40"
+            >
+                −
+            </button>
+            <input
+                id="quantity"
+                type="number"
+                inputmode="numeric"
+                min="1"
+                max="{{ $maxQuantity }}"
+                wire:model.live.debounce.300ms="quantity"
+                @disabled(! $canPurchase)
+                class="h-10 w-14 border-x border-line bg-transparent px-1 text-center text-sm tabular-nums text-ink [appearance:textfield] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-navy disabled:cursor-not-allowed disabled:opacity-50 [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none"
+            >
+            <button
+                type="button"
+                wire:click="incrementQuantity"
+                wire:loading.attr="disabled"
+                wire:target="decrementQuantity, incrementQuantity, addToCart"
+                @disabled(! $canPurchase || $currentQuantity >= $maxQuantity)
+                aria-label="{{ __('Increase quantity') }}"
+                class="inline-flex size-10 cursor-pointer items-center justify-center text-base font-medium text-ink transition hover:bg-surface focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-navy disabled:cursor-not-allowed disabled:opacity-40"
+            >
+                +
+            </button>
+        </div>
         <button
             type="button"
             wire:click="addToCart"

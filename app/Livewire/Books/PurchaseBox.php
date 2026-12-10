@@ -115,6 +115,26 @@ class PurchaseBox extends Component
         }
     }
 
+    public function incrementQuantity(BookCoverService $bookCoverService): void
+    {
+        if ($this->selectedCoverId === null) {
+            return;
+        }
+
+        $this->quantity = $this->normalizeQuantity($this->quantity) + 1;
+        $this->syncAvailability($bookCoverService, false);
+    }
+
+    public function decrementQuantity(BookCoverService $bookCoverService): void
+    {
+        if ($this->selectedCoverId === null) {
+            return;
+        }
+
+        $this->quantity = max(1, $this->normalizeQuantity($this->quantity) - 1);
+        $this->syncAvailability($bookCoverService, false);
+    }
+
     public function refreshStock(BookCoverService $bookCoverService): void
     {
         $this->syncAvailability($bookCoverService, true);
