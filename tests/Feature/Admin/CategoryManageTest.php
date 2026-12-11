@@ -342,3 +342,37 @@ test('revoked admin cannot execute livewire actions and database is unchanged', 
 
     $this->assertDatabaseMissing('categories', ['name' => 'Sách Mới']);
 });
+
+test('delete-blocked modal displays clean user-friendly copy in Vietnamese and English without internal rule jargon', function () {
+    $this->actingAs($this->admin);
+
+    $category = Category::factory()->create(['name' => 'Kỹ năng sống', 'is_active' => true]);
+    Book::factory()->create(['category_id' => $category->id]);
+
+    app()->setLocale('vi');
+
+    Livewire::test(CategoryIndex::class)
+        ->call('confirmDelete', $category->id)
+        ->assertSet('showBlockedModal', true)
+        ->assertSee('Không thể xóa danh mục này')
+        ->assertSee('Kỹ năng sống')
+        ->assertSee('1 cuốn')
+        ->assertSee('Chuyển sang Ẩn danh mục')
+        ->assertDontSee('Ràng buộc nghiệp vụ BR-09')
+        ->assertDontSee('ràng buộc khóa ngoại (RESTRICT)')
+        ->assertDontSee('💡');
+
+    app()->setLocale('en');
+
+    Livewire::test(CategoryIndex::class)
+        ->call('confirmDelete', $category->id)
+        ->assertSet('showBlockedModal', true)
+        ->assertSee('Cannot delete this category')
+        ->assertSee('1 book')
+        ->assertSee('Hide category')
+        ->assertSee('Close')
+        ->call('hideBlockedCategory')
+        ->assertSet('showBlockedModal', false);
+
+    expect($category->fresh()->is_active)->toBeFalse();
+});

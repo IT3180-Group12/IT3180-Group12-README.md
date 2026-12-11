@@ -312,43 +312,61 @@
         </form>
     </flux:modal>
 
-    <!-- Modal 3: Cảnh báo BR-09 (Chặn xóa danh mục đang có sách) -->
+    <!-- Modal 3: Cảnh báo không thể xóa danh mục đang có sách -->
     <flux:modal wire:model="showBlockedModal" class="max-w-md">
         <div class="space-y-5">
             <div class="flex items-start gap-3">
-                <div class="flex size-10 shrink-0 items-center justify-center rounded-full bg-red-100 text-red-600 dark:bg-red-950/50 dark:text-red-400">
-                    <flux:icon icon="exclamation-triangle" class="size-6" />
+                <div class="flex size-10 shrink-0 items-center justify-center rounded-xl border border-danger/25 bg-brand-soft text-danger">
+                    <flux:icon icon="exclamation-triangle" class="size-5" aria-hidden="true" />
                 </div>
                 <div>
-                    <flux:heading size="lg" class="text-zinc-900 dark:text-white">
-                        Không thể xóa danh mục này!
+                    <flux:heading size="lg" class="text-ink">
+                        {{ __('Cannot delete this category') }}
                     </flux:heading>
-                    <flux:subheading class="mt-1">
-                        Ràng buộc nghiệp vụ BR-09 & Toàn vẹn dữ liệu
-                    </flux:subheading>
+                    <p class="mt-1 text-sm text-ink-muted">
+                        {{ __('This category still contains books.') }}
+                    </p>
                 </div>
             </div>
 
-            <div class="rounded-lg border border-red-200 bg-red-50/70 p-3.5 text-sm text-red-900 dark:border-red-900/40 dark:bg-red-950/30 dark:text-red-300">
-                Danh mục <strong>"{{ $blockedCategoryName }}"</strong> hiện đang liên kết với <strong>{{ $blockedCategoryBooksCount }} cuốn sách</strong> trong cơ sở dữ liệu.
+            <div class="rounded-xl border border-danger/25 bg-brand-soft/50 px-4 py-3 text-sm leading-relaxed text-ink">
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                    <span class="font-medium text-ink">"{{ $blockedCategoryName }}"</span>
+                    <span class="rounded-full border border-danger/30 bg-paper px-2.5 py-0.5 text-xs font-semibold text-danger">
+                        {{ trans_choice(':count book|:count books', $blockedCategoryBooksCount, ['count' => $blockedCategoryBooksCount]) }}
+                    </span>
+                </div>
+                <p class="mt-1.5 text-xs text-ink-muted">
+                    {{ __('Remove or move all books from this category before deleting it permanently.') }}
+                </p>
             </div>
 
-            <div class="text-sm text-zinc-600 dark:text-zinc-400 space-y-2 leading-relaxed">
+            <div class="flex items-start gap-3 rounded-xl border border-line bg-surface px-4 py-3 text-sm leading-relaxed text-ink-muted">
+                <flux:icon icon="eye-slash" class="mt-0.5 size-4 shrink-0 text-navy" aria-hidden="true" />
                 <p>
-                    Theo quy định <strong>BR-09</strong> và ràng buộc khóa ngoại (RESTRICT), hệ thống nghiêm cấm xóa danh mục đang chứa sách để tránh mất dữ liệu liên kết.
-                </p>
-                <p class="font-medium text-zinc-900 dark:text-zinc-200">
-                    💡 Giải pháp đề xuất: Bạn có thể chuyển danh mục này sang trạng thái <strong>Ẩn</strong>. Sách của danh mục sẽ tự động biến mất khỏi phía khách mua hàng mà vẫn an toàn dữ liệu.
+                    <span class="font-medium text-ink">{{ __('Suggested action:') }}</span>
+                    {{ __('Hide this category instead. Its books will no longer appear to customers while keeping all data intact.') }}
                 </p>
             </div>
 
-            <div class="flex flex-col-reverse sm:flex-row justify-end gap-2 pt-2">
-                <flux:button variant="filled" type="button" wire:click="$set('showBlockedModal', false)">
-                    Đóng
-                </flux:button>
-                <flux:button variant="primary" icon="eye-slash" type="button" wire:click="hideBlockedCategory" class="bg-amber-600 hover:bg-amber-700 text-white">
-                    Chuyển sang Ẩn danh mục
-                </flux:button>
+            <div class="flex flex-col-reverse justify-end gap-2.5 border-t border-line pt-4 sm:flex-row">
+                <button
+                    type="button"
+                    wire:click="$set('showBlockedModal', false)"
+                    class="cursor-pointer rounded-[10px] border border-line bg-surface px-4 py-2 text-sm font-medium text-ink transition hover:bg-paper focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-navy"
+                >
+                    {{ __('Close') }}
+                </button>
+                <button
+                    type="button"
+                    wire:click="hideBlockedCategory"
+                    wire:loading.attr="disabled"
+                    wire:target="hideBlockedCategory"
+                    class="inline-flex cursor-pointer items-center justify-center gap-2 rounded-[10px] bg-brand px-4 py-2 text-sm font-medium text-on-brand transition hover:bg-brand-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-navy disabled:cursor-not-allowed disabled:opacity-50"
+                >
+                    <flux:icon icon="eye-slash" class="size-4" aria-hidden="true" />
+                    <span>{{ __('Hide category') }}</span>
+                </button>
             </div>
         </div>
     </flux:modal>

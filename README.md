@@ -1,14 +1,14 @@
-# Book Store
+# README.md
 
-Website bán sách online của Nhóm 12, học phần IT3180. Khách hàng xem/tìm sách, quản lý giỏ và đặt hàng; quản trị viên quản lý sách, danh mục, đơn và tồn kho. Thanh toán trong phạm vi là COD và QR chuyển khoản tĩnh; QR không tự xác minh đã nhận tiền.
+Website bán sách online của Nhóm 12.
 
-Đây là README nền cho repository. Danh sách dưới đây là **phạm vi kế hoạch**, không phải tuyên bố tất cả chức năng đã hoàn thành. Theo dõi tiến độ thực tế bằng GitHub Issues/Projects và biên bản Sprint.
+Đây là README nền cho repository. Danh sách dưới đây là **phạm vi kế hoạch**, không phải tuyên bố tất cả chức năng đã hoàn thành.
 
 ## Công nghệ
 
 Laravel 13, PHP 8.3, MySQL 8, Nginx/PHP-FPM trên Ubuntu 24.04 hoặc WSL2; Blade, Livewire và Tailwind CSS. Composer 2 và npm quản lý dependencies. Nhóm chọn Node.js 24 LTS cho môi trường phát triển; lưu `.nvmrc` và ghi phiên bản npm thực tế khi bootstrap.
 
-Ứng dụng dùng Session cho giao diện cùng domain, `customer/admin` cho tài khoản. Khách vãng lai là người chưa đăng nhập. Chưa cần tách SPA/REST API hoặc thêm JWT vào luồng web này.
+Ứng dụng dùng Session cho giao diện cùng domain, `customer/admin` cho tài khoản. Khách vãng lai là người chưa đăng nhập.
 
 ## Cấu trúc
 
@@ -148,4 +148,3 @@ Sprint 1 tập trung môi trường, tài khoản và sách; Sprint 2 giỏ và 
 - [Nơi đặt tài liệu và bằng chứng](docs/README.md)
 - [Tài liệu kỹ thuật tham khảo](docs/sources.md)
 
-Repo private phục vụ học phần. Giữ giấy phép của Laravel/starter kit và tài nguyên bên thứ ba. Nhóm quyết định giấy phép cho phần code tự viết; không tự mặc định toàn bộ sản phẩm thuộc MIT.

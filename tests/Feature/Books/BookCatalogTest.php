@@ -1,8 +1,10 @@
 <?php
 
 use App\Livewire\Books\PurchaseBox;
+use App\Livewire\Books\RatingBox;
 use App\Models\Book;
 use App\Models\BookCover;
+use App\Models\BookRating;
 use App\Models\Category;
 use App\Models\Order;
 use App\Models\User;
@@ -475,4 +477,165 @@ test('bán chạy cộng dồn số lượng qua nhiều loại bìa của cùng
 
     expect($books->pluck('id')->all())->toBe([$bookA->id, $bookB->id])
         ->and($books->pluck('sold')->map(fn ($quantity) => (int) $quantity)->all())->toBe([6, 5]);
+});
+
+test('thẻ sách trên trang danh sách hiển thị điểm đánh giá trung bình và số lượt', function () {
+    $category = Category::factory()->create(['is_active' => true]);
+    $ratedBook = Book::factory()->create([
+        'category_id' => $category->id,
+        'title' => 'Sách Có Đánh Giá',
+        'is_active' => true,
+    ]);
+    $unratedBook = Book::factory()->create([
+        'category_id' => $category->id,
+        'title' => 'Sách Chưa Đánh Giá',
+        'is_active' => true,
+    ]);
+
+    BookRating::factory()->create(['book_id' => $ratedBook->id, 'rating' => 5]);
+    BookRating::factory()->create(['book_id' => $ratedBook->id, 'rating' => 4]);
+
+    $response = $this->get(route('books.index'));
+
+    $response->assertOk()
+        ->assertSee('4.5')
+        ->assertSee('(2)')
+        ->assertSee('Chưa có đánh giá');
+
+    $books = $response->viewData('books');
+    expect($books->firstWhere('id', $ratedBook->id)->averageRating())->toBe(4.5)
+        ->and($books->firstWhere('id', $unratedBook->id)->ratingsCount())->toBe(0);
+});
+
+test('sắp xếp theo đánh giá cao nhất ưu tiên điểm trung bình rồi tới số lượt đánh giá', function () {
+    $category = Category::factory()->create(['is_active' => true]);
+
+    $topSingle = Book::factory()->create(['category_id' => $category->id, 'title' => 'Sách 5 sao 1 lượt']);
+    $topPopular = Book::factory()->create(['category_id' => $category->id, 'title' => 'Sách 5 sao 2 lượt']);
+    $midRated = Book::factory()->create(['category_id' => $category->id, 'title' => 'Sách 3 sao']);
+    $unrated = Book::factory()->create(['category_id' => $category->id, 'title' => 'Sách chưa đánh giá']);
+
+    BookRating::factory()->create(['book_id' => $topSingle->id, 'rating' => 5]);
+    BookRating::factory()->count(2)->create(['book_id' => $topPopular->id, 'rating' => 5]);
+    BookRating::factory()->create(['book_id' => $midRated->id, 'rating' => 3]);
+
+    $books = $this->get(route('books.index', ['sort' => 'rating_desc']))->viewData('books');
+
+    expect($books->pluck('id')->all())->toBe([
+        $topPopular->id,
+        $topSingle->id,
+        $midRated->id,
+        $unrated->id,
+    ]);
+});
+
+test('lọc theo mức đánh giá tối thiểu kết hợp bộ lọc khác và hiển thị chip bộ lọc', function () {
+    $category = Category::factory()->create(['is_active' => true, 'slug' => 'ky-nang']);
+    $highRated = Book::factory()->create([
+        'category_id' => $category->id,
+        'title' => 'Sách 4.5 sao',
+        'is_active' => true,
+    ]);
+    $lowRated = Book::factory()->create([
+        'category_id' => $category->id,
+        'title' => 'Sách 2 sao',
+        'is_active' => true,
+    ]);
+    $unrated = Book::factory()->create([
+        'category_id' => $category->id,
+        'title' => 'Sách không sao',
+        'is_active' => true,
+    ]);
+
+    BookRating::factory()->create(['book_id' => $highRated->id, 'rating' => 5]);
+    BookRating::factory()->create(['book_id' => $highRated->id, 'rating' => 4]);
+    BookRating::factory()->create(['book_id' => $lowRated->id, 'rating' => 2]);
+
+    $response = $this->get(route('books.index', [
+        'category' => 'ky-nang',
+        'min_rating' => 4,
+    ]));
+
+    $response->assertOk()
+        ->assertSee('Đang lọc:')
+        ->assertSee('Từ 4 sao');
+
+    $books = $response->viewData('books');
+    expect($books->pluck('id')->all())->toBe([$highRated->id])
+        ->and($books->pluck('id')->all())->not->toContain($lowRated->id, $unrated->id);
+
+    $this->get(route('books.index', ['min_rating' => 6]))
+        ->assertRedirect(route('books.index'))
+        ->assertSessionHasErrors('min_rating');
+});
+
+test('trang chi tiết sách hiển thị RatingBox, thẻ canonical và sách cùng danh mục đang hoạt động', function () {
+    $category = Category::factory()->create(['is_active' => true]);
+    $otherCategory = Category::factory()->create(['is_active' => true]);
+
+    $book = Book::factory()->create([
+        'category_id' => $category->id,
+        'slug' => 'sach-chinh-chi-tiet',
+        'title' => 'Sách Chính Chi Tiết',
+        'is_active' => true,
+    ]);
+    $relatedVisible = Book::factory()->create([
+        'category_id' => $category->id,
+        'title' => 'Sách Liên Quan Hợp Lệ',
+        'is_active' => true,
+    ]);
+    $relatedHidden = Book::factory()->create([
+        'category_id' => $category->id,
+        'title' => 'Sách Liên Quan Bị Ẩn',
+        'is_active' => false,
+    ]);
+    $otherCategoryBook = Book::factory()->create([
+        'category_id' => $otherCategory->id,
+        'title' => 'Sách Danh Mục Khác',
+        'is_active' => true,
+    ]);
+
+    BookRating::factory()->create(['book_id' => $book->id, 'rating' => 5, 'comment' => 'Rất tốt']);
+
+    $response = $this->get(route('books.show', $book->slug));
+
+    $response->assertOk()
+        ->assertSeeLivewire(RatingBox::class)
+        ->assertSee('<link rel="canonical" href="'.route('books.show', $book->slug).'">', false)
+        ->assertSee('Xem đánh giá')
+        ->assertSee('Sách cùng danh mục')
+        ->assertSee($relatedVisible->title)
+        ->assertDontSee($relatedHidden->title)
+        ->assertDontSee($otherCategoryBook->title);
+
+    expect($response->viewData('relatedBooks')->pluck('id')->all())->toBe([$relatedVisible->id]);
+});
+
+test('chuyển sang tiếng Anh hiển thị đầy đủ bản dịch trên trang danh sách và chi tiết sách', function () {
+    $category = Category::factory()->create(['is_active' => true, 'name' => 'Software Engineering']);
+    $book = Book::factory()->create([
+        'category_id' => $category->id,
+        'slug' => 'english-locale-book',
+        'title' => 'Clean Architecture',
+        'is_active' => true,
+    ]);
+    Book::factory()->create([
+        'category_id' => $category->id,
+        'title' => 'Domain Driven Design',
+        'is_active' => true,
+    ]);
+
+    $this->get(route('locale.switch', 'en'));
+
+    $this->get(route('books.index'))
+        ->assertOk()
+        ->assertSee('All books')
+        ->assertSee('Highest rated')
+        ->assertSee('Clear filters');
+
+    $this->get(route('books.show', $book->slug))
+        ->assertOk()
+        ->assertSee('Customer ratings')
+        ->assertSee('Related books')
+        ->assertSee('Add to cart');
 });

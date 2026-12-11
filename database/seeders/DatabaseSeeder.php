@@ -17,6 +17,7 @@ class DatabaseSeeder extends Seeder
             BookSeeder::class,
             AddressSeeder::class,
             OrderSeeder::class,
+            BookRatingSeeder::class,
         ]);
     }
 }

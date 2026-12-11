@@ -23,8 +23,11 @@ class BookCatalogController extends Controller
         $filters = $request->validated();
 
         $query = Book::query()
+            ->select('books.*')
             ->visibleToCustomers()
-            ->with(['category', 'covers']);
+            ->with(['category', 'covers'])
+            ->withAvg('ratings', 'rating')
+            ->withCount('ratings');
 
         $keyword = trim((string) ($filters['q'] ?? ''));
 
@@ -68,11 +71,17 @@ class BookCatalogController extends Controller
             );
         }
 
+        if (isset($filters['min_rating'])) {
+            $query->whereRaw(
+                '(SELECT COALESCE(AVG(book_ratings.rating), 0) FROM book_ratings WHERE book_ratings.book_id = books.id) >= ?',
+                [(int) $filters['min_rating']]
+            );
+        }
+
         $query = match ($filters['sort'] ?? 'newest') {
             'price_asc' => $query->orderBy('price')->orderBy('id'),
             'price_desc' => $query->orderByDesc('price')->orderBy('id'),
             'bestseller' => $query
-                ->select('books.*')
                 ->selectSub(
                     OrderItem::query()
                         ->selectRaw('COALESCE(SUM(order_items.quantity), 0)')
@@ -83,11 +92,15 @@ class BookCatalogController extends Controller
                 )
                 ->orderByDesc('sold')
                 ->orderByDesc('books.id'),
+            'rating_desc' => $query
+                ->orderByRaw('COALESCE(ratings_avg_rating, 0) DESC')
+                ->orderByDesc('ratings_count')
+                ->orderByDesc('books.id'),
             default => $query->orderByDesc('id'),
         };
 
         return view('books.index', [
-            'title' => 'Tất cả sách',
+            'title' => __('All books'),
             'books' => $query->paginate(self::PER_PAGE)->withQueryString(),
             'categories' => Category::query()
                 ->where('is_active', true)
@@ -111,11 +124,25 @@ class BookCatalogController extends Controller
             ->visibleToCustomers()
             ->where('slug', $slug)
             ->with(['category', 'covers'])
+            ->withAvg('ratings', 'rating')
+            ->withCount('ratings')
             ->firstOrFail();
+
+        $relatedBooks = Book::query()
+            ->visibleToCustomers()
+            ->where('category_id', $book->category_id)
+            ->whereKeyNot($book->id)
+            ->with(['category', 'covers'])
+            ->withAvg('ratings', 'rating')
+            ->withCount('ratings')
+            ->orderByDesc('id')
+            ->limit(4)
+            ->get();
 
         return view('books.show', [
             'title' => $book->title,
             'book' => $book,
+            'relatedBooks' => $relatedBooks,
         ]);
     }
 }
