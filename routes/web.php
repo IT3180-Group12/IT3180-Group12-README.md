@@ -84,5 +84,3 @@ Route::middleware(['auth', 'can:admin'])
             Route::patch('{id}/status', [BookController::class, 'toggleStatus'])->name('toggle');
         });
     });
-
-require __DIR__.'/settings.php';
