@@ -8,6 +8,7 @@ use App\Http\Controllers\CartController;
 use App\Http\Controllers\CheckoutController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\LocaleController;
+use App\Http\Controllers\WishlistController;
 use App\Http\Middleware\SetLocale;
 use App\Livewire\Admin\Categories\Index as CategoryIndex;
 use App\Models\Book;
@@ -84,5 +85,17 @@ Route::middleware(['auth', 'can:admin'])
             Route::patch('{id}/status', [BookController::class, 'toggleStatus'])->name('toggle');
         });
     });
+
+Route::middleware('auth')->group(function () {
+    Route::get('thanh-toan', [CheckoutController::class, 'index'])->name('checkout.index');
+    Route::post('dat-hang', [CheckoutController::class, 'store'])->name('orders.store');
+    Route::get('don-hang/{order:code}', [DashboardController::class, 'showOrder'])->name('orders.show');
+    Route::get('don-hang/{order:code}/thanh-cong', [CheckoutController::class, 'success'])->name('orders.success');
+    Route::patch('don-hang/{order:code}/huy', CancelOrderController::class)->name('orders.cancel');
+
+    // Task 3.4.3 - Wishlist
+    Route::get('danh-sach-yeu-thich', [WishlistController::class, 'index'])->name('wishlist.index');
+    Route::post('danh-sach-yeu-thich/{book}', [WishlistController::class, 'toggle'])->name('wishlist.toggle');
+});
 
 require __DIR__.'/settings.php';

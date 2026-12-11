@@ -4,6 +4,7 @@ namespace App\Models;
 
 use Database\Factories\UserFactory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Foundation\Auth\User as Authenticatable;
@@ -98,5 +99,23 @@ class User extends Authenticatable
         }
 
         return null;
+    }
+
+    /**
+     * @return HasMany<WishlistItem, $this>
+     */
+    public function wishlistItems(): HasMany
+    {
+        return $this->hasMany(WishlistItem::class);
+    }
+
+    /**
+     * @return BelongsToMany<Book, $this>
+     */
+    public function wishlistBooks(): BelongsToMany
+    {
+        return $this->belongsToMany(Book::class, 'wishlist_items')
+            ->withTimestamps()
+            ->orderByPivot('created_at', 'desc');
     }
 }
