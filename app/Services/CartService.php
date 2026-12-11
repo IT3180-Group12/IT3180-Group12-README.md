@@ -58,6 +58,8 @@ class CartService
 {
     public const SESSION_KEY = 'bookstore.cart.items';
 
+    public const UNSELECTED_SESSION_KEY = 'bookstore.cart.unselected';
+
     public const STATUS_ADDED = 'added';
 
     public const STATUS_UPDATED = 'updated';
@@ -197,7 +199,7 @@ class CartService
         $resolvedUser = $this->resolveUser($user);
 
         if ($quantity < 1) {
-            return $this->rejectedResult(0, $resolvedUser, 'Số lượng thêm vào giỏ phải lớn hơn hoặc bằng 1.');
+            return $this->rejectedResult(0, $resolvedUser, __('Quantity to add must be at least 1.'));
         }
 
         if ($resolvedUser instanceof User) {
@@ -210,7 +212,7 @@ class CartService
                     ->first();
 
                 if (! $cover instanceof BookCover) {
-                    return $this->rejectedResult(0, $resolvedUser, 'Biến thể loại bìa không tồn tại.');
+                    return $this->rejectedResult(0, $resolvedUser, __('Cover type does not exist.'));
                 }
 
                 $availability = $this->checkCoverStockForCart($cover, false);
@@ -244,6 +246,8 @@ class CartService
                     }
                 }
 
+                $this->markCoverSelected($cover->id);
+
                 return [
                     'status' => $plan['status'],
                     'quantity' => $plan['next_quantity'],
@@ -259,7 +263,7 @@ class CartService
             ->find($bookCoverId);
 
         if (! $cover instanceof BookCover) {
-            return $this->rejectedResult(0, null, 'Biến thể loại bìa không tồn tại.');
+            return $this->rejectedResult(0, null, __('Cover type does not exist.'));
         }
 
         $availability = $this->checkCoverStockForCart($cover, false);
@@ -275,6 +279,8 @@ class CartService
             $rawItems[$bookCoverId] = $plan['next_quantity'];
             $this->writeRawSessionCart($rawItems);
         }
+
+        $this->markCoverSelected($bookCoverId);
 
         return [
             'status' => $plan['status'],
@@ -297,7 +303,7 @@ class CartService
             return $this->rejectedResult(
                 $this->resolveCurrentItemQuantity($bookCoverId, $resolvedUser),
                 $resolvedUser,
-                'Số lượng sản phẩm phải lớn hơn hoặc bằng 1.'
+                __('Item quantity must be at least 1.')
             );
         }
 
@@ -309,7 +315,7 @@ class CartService
                     ->first();
 
                 if (! $cart instanceof Cart) {
-                    return $this->rejectedResult(0, $resolvedUser, 'Sản phẩm không có trong giỏ hàng.');
+                    return $this->rejectedResult(0, $resolvedUser, __('Item is not in your cart.'));
                 }
 
                 // Khóa biến thể trước khi khóa dòng giỏ hàng để thống nhất thứ tự khóa
@@ -328,13 +334,13 @@ class CartService
                     ->first();
 
                 if (! $existingItem instanceof CartItem) {
-                    return $this->rejectedResult(0, $resolvedUser, 'Sản phẩm không có trong giỏ hàng.');
+                    return $this->rejectedResult(0, $resolvedUser, __('Item is not in your cart.'));
                 }
 
                 $currentQty = $existingItem->quantity;
 
                 if (! $cover instanceof BookCover) {
-                    return $this->rejectedResult($currentQty, $resolvedUser, 'Sản phẩm hiện không khả dụng. Vui lòng xóa khỏi giỏ hàng.');
+                    return $this->rejectedResult($currentQty, $resolvedUser, __('This product is currently unavailable. Please remove it from your cart.'));
                 }
 
                 $availability = $this->checkCoverStockForCart($cover, true);
@@ -358,7 +364,7 @@ class CartService
         $rawItems = $this->readRawSessionCart();
 
         if (! isset($rawItems[$bookCoverId])) {
-            return $this->rejectedResult(0, null, 'Sản phẩm không có trong giỏ hàng.');
+            return $this->rejectedResult(0, null, __('Item is not in your cart.'));
         }
 
         $currentQty = $rawItems[$bookCoverId];
@@ -372,7 +378,7 @@ class CartService
             unset($rawItems[$bookCoverId]);
             $this->writeRawSessionCart($rawItems);
 
-            return $this->rejectedResult(0, null, 'Biến thể loại bìa không còn tồn tại.');
+            return $this->rejectedResult(0, null, __('Cover type no longer exists.'));
         }
 
         $availability = $this->checkCoverStockForCart($cover, true);
@@ -415,6 +421,10 @@ class CartService
                     ->where('book_cover_id', $bookCoverId)
                     ->delete();
 
+                if ($deleted > 0) {
+                    $this->markCoverSelected($bookCoverId);
+                }
+
                 return $deleted > 0;
             });
         }
@@ -427,6 +437,7 @@ class CartService
 
         unset($rawItems[$bookCoverId]);
         $this->writeRawSessionCart($rawItems);
+        $this->markCoverSelected($bookCoverId);
 
         return true;
     }
@@ -450,10 +461,202 @@ class CartService
                 }
             });
 
+            Session::forget(self::UNSELECTED_SESSION_KEY);
+
             return;
         }
 
         Session::forget(self::SESSION_KEY);
+        Session::forget(self::UNSELECTED_SESSION_KEY);
+    }
+
+    /**
+     * Lấy danh sách book_cover_id đang bị bỏ chọn thanh toán trong phiên hiện tại.
+     *
+     * @return list<int>
+     */
+    public function getUnselectedCoverIds(): array
+    {
+        $raw = Session::get(self::UNSELECTED_SESSION_KEY, []);
+
+        if (! is_array($raw)) {
+            return [];
+        }
+
+        $ids = [];
+        foreach ($raw as $value) {
+            if (is_int($value) || (is_string($value) && ctype_digit($value))) {
+                $id = (int) $value;
+                if ($id > 0 && ! in_array($id, $ids, true)) {
+                    $ids[] = $id;
+                }
+            }
+        }
+
+        return $ids;
+    }
+
+    /**
+     * Kiểm tra một biến thể có đang được tick chọn để thanh toán hay không.
+     */
+    public function isCoverSelected(int $bookCoverId): bool
+    {
+        return ! in_array($bookCoverId, $this->getUnselectedCoverIds(), true);
+    }
+
+    /**
+     * Bật/tắt trạng thái chọn thanh toán cho một dòng trong giỏ hàng.
+     */
+    public function toggleItemSelection(int $bookCoverId, ?User $user = null): void
+    {
+        $cart = $this->getCart($user);
+        $cartCoverIds = array_map(fn (array $item): int => $item['book_cover_id'], $cart['items']);
+
+        if (! in_array($bookCoverId, $cartCoverIds, true)) {
+            $this->pruneUnselectedForCoverIds($cartCoverIds);
+
+            return;
+        }
+
+        $unselected = $this->pruneAndFilterIds($this->getUnselectedCoverIds(), $cartCoverIds);
+
+        if (in_array($bookCoverId, $unselected, true)) {
+            $unselected = array_values(array_filter(
+                $unselected,
+                fn (int $id): bool => $id !== $bookCoverId,
+            ));
+        } else {
+            $unselected[] = $bookCoverId;
+        }
+
+        $this->writeUnselectedCoverIds($unselected);
+    }
+
+    /**
+     * Chọn tất cả hoặc bỏ chọn tất cả các dòng hiện có trong giỏ hàng.
+     */
+    public function setAllSelected(bool $selected, ?User $user = null): void
+    {
+        if ($selected) {
+            Session::forget(self::UNSELECTED_SESSION_KEY);
+
+            return;
+        }
+
+        $cart = $this->getCart($user);
+        $cartCoverIds = array_map(
+            fn (array $item): int => $item['book_cover_id'],
+            $cart['items'],
+        );
+
+        $this->writeUnselectedCoverIds($cartCoverIds);
+    }
+
+    /**
+     * Lấy danh sách book_cover_id đang được chọn để thanh toán.
+     *
+     * @return list<int>
+     */
+    public function getSelectedCoverIds(?User $user = null): array
+    {
+        $cart = $this->getCart($user);
+        $unselected = $this->getUnselectedCoverIds();
+        $selected = [];
+
+        foreach ($cart['items'] as $item) {
+            if (! in_array($item['book_cover_id'], $unselected, true)) {
+                $selected[] = $item['book_cover_id'];
+            }
+        }
+
+        return $selected;
+    }
+
+    /**
+     * Tính tóm tắt giỏ hàng chỉ dựa trên các sản phẩm được tick chọn thanh toán.
+     *
+     * @return CartSummary
+     */
+    public function getSelectedCart(?User $user = null): array
+    {
+        $cart = $this->getCart($user);
+        $unselected = $this->getUnselectedCoverIds();
+        $selectedItems = [];
+
+        foreach ($cart['items'] as $item) {
+            if (! in_array($item['book_cover_id'], $unselected, true)) {
+                $selectedItems[] = $item;
+            }
+        }
+
+        return $this->buildSummary($selectedItems);
+    }
+
+    /**
+     * Dọn dẹp danh sách bỏ chọn chỉ giữ lại những biến thể còn nằm trong giỏ hiện tại.
+     */
+    public function pruneSelection(?User $user = null): void
+    {
+        $cart = $this->getCart($user);
+        $cartCoverIds = array_map(fn (array $item): int => $item['book_cover_id'], $cart['items']);
+        $this->pruneUnselectedForCoverIds($cartCoverIds);
+    }
+
+    /**
+     * @param  list<int>  $cartCoverIds
+     */
+    private function pruneUnselectedForCoverIds(array $cartCoverIds): void
+    {
+        $current = $this->getUnselectedCoverIds();
+
+        if ($current === []) {
+            return;
+        }
+
+        $this->writeUnselectedCoverIds($this->pruneAndFilterIds($current, $cartCoverIds));
+    }
+
+    /**
+     * @param  list<int>  $unselected
+     * @param  list<int>  $cartCoverIds
+     * @return list<int>
+     */
+    private function pruneAndFilterIds(array $unselected, array $cartCoverIds): array
+    {
+        return array_values(array_filter(
+            $unselected,
+            fn (int $id): bool => in_array($id, $cartCoverIds, true),
+        ));
+    }
+
+    private function markCoverSelected(int $bookCoverId): void
+    {
+        $unselected = $this->getUnselectedCoverIds();
+
+        if (! in_array($bookCoverId, $unselected, true)) {
+            return;
+        }
+
+        $next = array_values(array_filter(
+            $unselected,
+            fn (int $id): bool => $id !== $bookCoverId,
+        ));
+
+        $this->writeUnselectedCoverIds($next);
+    }
+
+    /**
+     * @param  list<int>  $ids
+     */
+    private function writeUnselectedCoverIds(array $ids): void
+    {
+        if ($ids === []) {
+            Session::forget(self::UNSELECTED_SESSION_KEY);
+
+            return;
+        }
+
+        Session::put(self::UNSELECTED_SESSION_KEY, $ids);
     }
 
     /**
@@ -655,19 +858,19 @@ class CartService
             $isAvailable = false;
             $canIncrease = false;
             $issueCode = self::ISSUE_BOOK_HIDDEN;
-            $issueMessage = 'Sản phẩm hiện không còn kinh doanh. Vui lòng xóa khỏi giỏ hàng.';
+            $issueMessage = $this->ensureString(__('This product is currently unavailable for sale. Please remove it from your cart.'));
         } elseif ($rawStock <= 0) {
             $exposedStock = 0;
             $isAvailable = false;
             $canIncrease = false;
             $issueCode = self::ISSUE_OUT_OF_STOCK;
-            $issueMessage = 'Loại bìa này hiện đã hết hàng. Vui lòng xóa khỏi giỏ hàng.';
+            $issueMessage = $this->ensureString(__('This cover type is currently out of stock. Please remove it from your cart.'));
         } elseif ($quantity > $rawStock) {
             $exposedStock = $rawStock;
             $isAvailable = false;
             $canIncrease = false;
             $issueCode = self::ISSUE_EXCEEDS_STOCK;
-            $issueMessage = "Loại bìa này chỉ còn {$rawStock} cuốn. Vui lòng giảm số lượng.";
+            $issueMessage = $this->ensureString(__('Only :stock left for this cover type. Please reduce the quantity.', ['stock' => $rawStock]));
         } else {
             $exposedStock = $rawStock;
             $isAvailable = true;
@@ -679,7 +882,7 @@ class CartService
         return [
             'book_cover_id' => (int) $cover->id,
             'book_id' => (int) $cover->book_id,
-            'title' => $book instanceof Book ? $book->title : 'Sách không còn tồn tại',
+            'title' => $book instanceof Book ? $book->title : $this->ensureString(__('Book no longer exists')),
             'slug' => $book instanceof Book ? $book->slug : '',
             'author' => $book instanceof Book ? $book->author : '',
             'cover_image' => $book instanceof Book ? $book->coverUrl() : asset('images/book-placeholder.svg'),
@@ -734,8 +937,8 @@ class CartService
             return [
                 'ok' => false,
                 'message' => $inCart
-                    ? 'Sản phẩm hiện không khả dụng. Vui lòng xóa khỏi giỏ hàng.'
-                    : 'Sản phẩm hiện không khả dụng.',
+                    ? __('This product is currently unavailable. Please remove it from your cart.')
+                    : __('This product is currently unavailable.'),
             ];
         }
 
@@ -745,8 +948,8 @@ class CartService
             return [
                 'ok' => false,
                 'message' => $inCart
-                    ? 'Loại bìa này hiện đã hết hàng. Vui lòng xóa khỏi giỏ hàng.'
-                    : 'Loại bìa này hiện đã hết hàng.',
+                    ? __('This cover type is currently out of stock. Please remove it from your cart.')
+                    : __('This cover type is currently out of stock.'),
             ];
         }
 
@@ -775,7 +978,7 @@ class CartService
                 'next_quantity' => $stock,
                 // Hạ số lượng nếu dữ liệu đang có trong giỏ vượt tồn kho mới theo BR-04
                 'should_persist' => $currentQty > $stock,
-                'message' => "Bạn đã có tối đa {$stock} cuốn loại bìa này trong giỏ hàng.",
+                'message' => __('You already have the maximum of :stock of this cover type in your cart.', ['stock' => $stock]),
             ];
         }
 
@@ -786,7 +989,7 @@ class CartService
                 'status' => self::STATUS_ADJUSTED,
                 'next_quantity' => $stock,
                 'should_persist' => true,
-                'message' => "Loại bìa này chỉ còn {$stock} cuốn. Giỏ hàng đã được cập nhật về mức tối đa.",
+                'message' => __('Only :stock left for this cover type. Your cart has been updated to the maximum available.', ['stock' => $stock]),
             ];
         }
 
@@ -794,7 +997,7 @@ class CartService
             'status' => self::STATUS_ADDED,
             'next_quantity' => $desiredQty,
             'should_persist' => true,
-            'message' => 'Đã thêm sách vào giỏ hàng.',
+            'message' => __('Book added to your cart.'),
         ];
     }
 
@@ -813,15 +1016,23 @@ class CartService
             return [
                 'status' => self::STATUS_ADJUSTED,
                 'next_quantity' => $stock,
-                'message' => "Loại bìa này chỉ còn {$stock} cuốn. Số lượng đã được điều chỉnh.",
+                'message' => __('Only :stock left for this cover type. Quantity has been adjusted.', ['stock' => $stock]),
             ];
         }
 
         return [
             'status' => self::STATUS_UPDATED,
             'next_quantity' => $requestedQty,
-            'message' => 'Đã cập nhật số lượng sản phẩm.',
+            'message' => __('Item quantity updated.'),
         ];
+    }
+
+    /**
+     * @param  array<mixed>|string|null  $value
+     */
+    private function ensureString(array|string|null $value): string
+    {
+        return is_string($value) ? $value : '';
     }
 
     /**

@@ -85,10 +85,10 @@ class PaymentService
         $methods = [
             [
                 'code' => Order::PAYMENT_COD,
-                'label' => 'Thanh toán khi nhận hàng (COD)',
+                'label' => __('Cash on delivery (COD)'),
                 'short_label' => 'COD',
-                'description' => 'Thanh toán trực tiếp bằng tiền mặt cho nhân viên giao hàng khi nhận sách.',
-                'badge' => 'Mặc định',
+                'description' => __('Pay in cash directly to the delivery staff when receiving your books.'),
+                'badge' => __('Default'),
                 'is_default' => true,
                 'note' => null,
             ],
@@ -97,12 +97,12 @@ class PaymentService
         if ($this->isBankQrAvailable()) {
             $methods[] = [
                 'code' => Order::PAYMENT_BANK_QR,
-                'label' => 'Chuyển khoản ngân hàng (Mã QR tĩnh)',
-                'short_label' => 'Chuyển khoản QR',
-                'description' => 'Quét mã QR ngân hàng của README.md sau khi đặt hàng và nhập nội dung chuyển khoản là mã đơn hàng.',
-                'badge' => 'Chuyển khoản',
+                'label' => __('Bank transfer (static QR code)'),
+                'short_label' => __('QR transfer'),
+                'description' => __('Scan the README.md bank QR code after placing your order and enter the order code as transfer content.'),
+                'badge' => __('Bank transfer'),
                 'is_default' => false,
-                'note' => 'Mã QR, số tiền cần chuyển và nội dung chuyển khoản (mã đơn hàng) sẽ hiển thị ngay sau khi bạn đặt hàng. Cửa hàng sẽ xác nhận đơn sau khi nhận được tiền.',
+                'note' => __('The QR code, transfer amount, and transfer content (order code) will appear right after you place your order. The shop will confirm your order once the transfer is received.'),
             ];
         }
 
@@ -112,7 +112,7 @@ class PaymentService
     public function initialPaymentStatus(string $paymentMethod): string
     {
         if (! in_array($paymentMethod, Order::PAYMENT_METHODS, true)) {
-            throw new InvalidArgumentException('Phương thức thanh toán không hợp lệ.');
+            throw new InvalidArgumentException(__('Invalid payment method.'));
         }
 
         return Order::PAYMENT_STATUS_UNPAID;
@@ -146,10 +146,13 @@ class PaymentService
             'amount_formatted' => $this->formatVnd($amount),
             'transfer_content' => $order->code,
             'steps' => [
-                'Mở ứng dụng ngân hàng trên điện thoại và chọn tính năng Quét mã QR.',
-                'Quét mã QR chuyển khoản tĩnh của README.md hiển thị bên cạnh.',
-                'Nhập chính xác số tiền '.$this->formatVnd($amount).' và nội dung chuyển khoản là mã đơn hàng '.$order->code.'.',
-                'Hoàn tất giao dịch và chờ cửa hàng đối soát để chuyển đơn sang trạng thái Đã xác nhận.',
+                __('Open your banking app on your phone and select Scan QR code.'),
+                __('Scan the README.md static bank transfer QR code displayed alongside.'),
+                __('Enter the exact amount :amount and transfer content as order code :code.', [
+                    'amount' => $this->formatVnd($amount),
+                    'code' => $order->code,
+                ]),
+                __('Complete the transaction and wait for the shop to verify and confirm your order.'),
             ],
         ];
     }

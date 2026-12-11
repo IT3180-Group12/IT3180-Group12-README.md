@@ -24,12 +24,20 @@ class CheckoutController extends Controller
         /** @var User $user */
         $user = $request->user();
 
-        $cart = $cartService->getCart($user);
+        $fullCart = $cartService->getCart($user);
+
+        if ($fullCart['items'] === []) {
+            return redirect()
+                ->route('cart.index')
+                ->with('checkout_notice', __('Your cart is empty. Please add books before checkout.'));
+        }
+
+        $cart = $cartService->getSelectedCart($user);
 
         if ($cart['items'] === []) {
             return redirect()
                 ->route('cart.index')
-                ->with('checkout_notice', 'Giỏ hàng của bạn đang trống. Vui lòng thêm sách trước khi thanh toán.');
+                ->with('checkout_notice', __('Please select at least one item to proceed to checkout.'));
         }
 
         if (! $cart['can_checkout']) {
@@ -42,7 +50,7 @@ class CheckoutController extends Controller
 
             $message = $issues !== []
                 ? implode(' ', array_unique($issues))
-                : 'Vui lòng xử lý các sản phẩm không khả dụng hoặc vượt tồn kho trước khi thanh toán.';
+                : __('Please resolve unavailable or out-of-stock items before checkout.');
 
             return redirect()
                 ->route('cart.index')
@@ -69,26 +77,38 @@ class CheckoutController extends Controller
             : (string) Str::uuid();
 
         return view('checkout.index', [
-            'title' => 'Thanh toán',
+            'title' => __('Checkout'),
             'cart' => $cart,
             'shippingFee' => $shippingFee,
             'total' => $total,
             'selectedAddressId' => $selectedAddressId,
             'hasAddresses' => $addresses->isNotEmpty(),
             'checkoutToken' => $checkoutToken,
+            'selectedCoverIds' => array_map(
+                fn (array $item): int => $item['book_cover_id'],
+                $cart['items'],
+            ),
         ]);
     }
 
     /**
      * Task 2.2.1 - DH-02: khách bấm "Đặt hàng".
      */
-    public function store(PlaceOrderRequest $request, OrderService $orderService): RedirectResponse
+    public function store(PlaceOrderRequest $request, OrderService $orderService, CartService $cartService): RedirectResponse
     {
         /** @var User $user */
         $user = $request->user();
 
-        /** @var array{address_id: int|string, payment_method: string, note?: string|null, checkout_token: string} $data */
+        /** @var array{address_id: int|string, payment_method: string, note?: string|null, checkout_token: string, selected_cover_ids?: list<int|string>} $data */
         $data = $request->validated();
+
+        $selectedCoverIds = null;
+
+        if (array_key_exists('selected_cover_ids', $data)) {
+            $selectedCoverIds = array_values(array_unique(array_map('intval', $data['selected_cover_ids'])));
+        } elseif ($cartService->getUnselectedCoverIds() !== []) {
+            $selectedCoverIds = $cartService->getSelectedCoverIds($user);
+        }
 
         try {
             $order = $orderService->placeOrder(
@@ -97,12 +117,15 @@ class CheckoutController extends Controller
                 $data['payment_method'],
                 $data['note'] ?? null,
                 $data['checkout_token'],
+                $selectedCoverIds,
             );
         } catch (OrderPlacementException $exception) {
             return back()
                 ->withInput()
                 ->withErrors(['order' => [$exception->getMessage(), ...$exception->problems]]);
         }
+
+        $cartService->pruneSelection($user);
 
         return redirect()->route('orders.success', $order);
     }
@@ -115,7 +138,7 @@ class CheckoutController extends Controller
         abort_unless((int) $order->user_id === (int) $request->user()?->id, 404);
 
         return view('orders.success', [
-            'title' => 'Đặt hàng thành công',
+            'title' => __('Order placed successfully'),
             'order' => $order->load('items'),
             'payment' => $paymentService->getOrderPaymentSummary($order),
         ]);

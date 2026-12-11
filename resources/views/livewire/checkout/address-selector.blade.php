@@ -14,7 +14,7 @@
     @endif
 
     @if ($addresses->isNotEmpty())
-        <div class="space-y-3" role="radiogroup" aria-label="Chọn địa chỉ nhận hàng">
+        <div class="space-y-3" role="radiogroup" aria-label="{{ __('Select shipping address') }}">
             @foreach ($visibleAddresses as $address)
                 @php
                     $isSelected = $selectedAddressId === $address->id;
@@ -47,7 +47,7 @@
                             <span class="font-mono text-xs text-ink-muted">{{ $address->phone }}</span>
                             @if ($address->is_default)
                                 <span class="inline-flex items-center rounded-md bg-brand-soft px-2 py-0.5 text-[0.6875rem] font-medium text-ink">
-                                    Mặc định
+                                    {{ __('Default') }}
                                 </span>
                             @endif
                         </span>
@@ -67,12 +67,12 @@
                 class="inline-flex cursor-pointer items-center gap-1.5 text-xs font-medium text-navy hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-navy"
             >
                 @if ($showCreateForm)
-                    <span>Đóng form thêm địa chỉ</span>
+                    <span>{{ __('Close new address form') }}</span>
                 @else
                     <svg class="size-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden="true">
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4.5v15m7.5-7.5h-15" />
                     </svg>
-                    <span>Thêm địa chỉ mới</span>
+                    <span>{{ __('Add new address') }}</span>
                 @endif
             </button>
 
@@ -83,35 +83,35 @@
                     class="cursor-pointer text-xs font-medium text-ink-muted hover:text-ink hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-navy"
                 >
                     @if ($hiddenCount > 0)
-                        Xem tất cả ({{ $addresses->count() }} địa chỉ)
+                        {{ trans_choice('View all (:count address)|View all (:count addresses)', $addresses->count(), ['count' => $addresses->count()]) }}
                     @else
-                        Thu gọn danh sách
+                        {{ __('Show fewer addresses') }}
                     @endif
                 </button>
             @endif
         </div>
     @else
         <p class="text-xs text-ink-muted">
-            Bạn chưa có địa chỉ nhận hàng. Thêm địa chỉ mới bên dưới để tiếp tục đặt hàng.
+            {{ __('You do not have a shipping address yet. Add one below to continue.') }}
         </p>
     @endif
 
     @if ($showCreateForm || $addresses->isEmpty())
         <div class="rounded-[0.625rem] border border-line bg-paper p-4 sm:p-5">
             <h3 class="mb-4 text-sm font-semibold text-ink">
-                Thêm địa chỉ nhận hàng mới
+                {{ __('Add new shipping address') }}
             </h3>
 
             <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
                 <div>
                     <label for="checkout-recipient-name" class="mb-1.5 block text-xs font-medium text-ink-muted">
-                        Họ và tên người nhận <span class="text-danger">*</span>
+                        {{ __('Recipient full name') }} <span class="text-danger">*</span>
                     </label>
                     <input
                         id="checkout-recipient-name"
                         type="text"
                         wire:model="recipientName"
-                        placeholder="Ví dụ: Nguyễn Văn An"
+                        placeholder="{{ __('e.g. Nguyen Van An') }}"
                         class="w-full rounded-md border border-ink-muted/60 bg-surface px-3 py-2 text-sm text-ink placeholder:text-ink-muted/70 focus:border-navy focus:outline-none"
                     >
                     @error('recipientName')
@@ -126,13 +126,13 @@
 
                 <div>
                     <label for="checkout-phone" class="mb-1.5 block text-xs font-medium text-ink-muted">
-                        Số điện thoại <span class="text-danger">*</span>
+                        {{ __('Phone number') }} <span class="text-danger">*</span>
                     </label>
                     <input
                         id="checkout-phone"
                         type="tel"
                         wire:model="phone"
-                        placeholder="Ví dụ: 0912345678"
+                        placeholder="{{ __('e.g. 0912345678') }}"
                         class="w-full rounded-md border border-ink-muted/60 bg-surface px-3 py-2 font-mono text-sm text-ink placeholder:font-sans placeholder:text-ink-muted/70 focus:border-navy focus:outline-none"
                     >
                     @error('phone')
@@ -147,13 +147,13 @@
 
                 <div>
                     <label for="checkout-province" class="mb-1.5 block text-xs font-medium text-ink-muted">
-                        Tỉnh / Thành phố <span class="text-danger">*</span>
+                        {{ __('Province / City') }} <span class="text-danger">*</span>
                     </label>
                     <input
                         id="checkout-province"
                         type="text"
                         wire:model="province"
-                        placeholder="Ví dụ: Hà Nội"
+                        placeholder="{{ __('e.g. Hanoi') }}"
                         class="w-full rounded-md border border-ink-muted/60 bg-surface px-3 py-2 text-sm text-ink placeholder:text-ink-muted/70 focus:border-navy focus:outline-none"
                     >
                     @error('province')
@@ -168,13 +168,13 @@
 
                 <div>
                     <label for="checkout-district" class="mb-1.5 block text-xs font-medium text-ink-muted">
-                        Quận / Huyện (không bắt buộc)
+                        {{ __('District (optional)') }}
                     </label>
                     <input
                         id="checkout-district"
                         type="text"
                         wire:model="district"
-                        placeholder="Ví dụ: Hai Bà Trưng"
+                        placeholder="{{ __('e.g. Hai Ba Trung') }}"
                         class="w-full rounded-md border border-ink-muted/60 bg-surface px-3 py-2 text-sm text-ink placeholder:text-ink-muted/70 focus:border-navy focus:outline-none"
                     >
                     @error('district')
@@ -189,13 +189,13 @@
 
                 <div class="sm:col-span-2">
                     <label for="checkout-ward" class="mb-1.5 block text-xs font-medium text-ink-muted">
-                        Phường / Xã <span class="text-danger">*</span>
+                        {{ __('Ward') }} <span class="text-danger">*</span>
                     </label>
                     <input
                         id="checkout-ward"
                         type="text"
                         wire:model="ward"
-                        placeholder="Ví dụ: Phường Bách Khoa"
+                        placeholder="{{ __('e.g. Bach Khoa Ward') }}"
                         class="w-full rounded-md border border-ink-muted/60 bg-surface px-3 py-2 text-sm text-ink placeholder:text-ink-muted/70 focus:border-navy focus:outline-none"
                     >
                     @error('ward')
@@ -210,13 +210,13 @@
 
                 <div class="sm:col-span-2">
                     <label for="checkout-street" class="mb-1.5 block text-xs font-medium text-ink-muted">
-                        Địa chỉ cụ thể <span class="text-danger">*</span>
+                        {{ __('Street address') }} <span class="text-danger">*</span>
                     </label>
                     <input
                         id="checkout-street"
                         type="text"
                         wire:model="street"
-                        placeholder="Ví dụ: Số 1 Đại Cồ Việt"
+                        placeholder="{{ __('e.g. 1 Dai Co Viet') }}"
                         class="w-full rounded-md border border-ink-muted/60 bg-surface px-3 py-2 text-sm text-ink placeholder:text-ink-muted/70 focus:border-navy focus:outline-none"
                     >
                     @error('street')
@@ -237,7 +237,7 @@
                         wire:click="toggleCreateForm"
                         class="cursor-pointer rounded-[0.625rem] border border-line bg-surface px-4 py-2 text-xs font-medium text-ink transition hover:border-navy focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-navy"
                     >
-                        Hủy
+                        {{ __('Cancel') }}
                     </button>
                 @endif
 
@@ -248,8 +248,8 @@
                     wire:target="saveNewAddress"
                     class="cursor-pointer rounded-[0.625rem] border border-navy bg-navy-soft px-4 py-2 text-xs font-semibold text-navy transition hover:bg-navy hover:text-paper disabled:cursor-not-allowed disabled:opacity-60 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-navy"
                 >
-                    <span wire:loading.remove wire:target="saveNewAddress">Lưu địa chỉ này</span>
-                    <span wire:loading wire:target="saveNewAddress">Đang lưu...</span>
+                    <span wire:loading.remove wire:target="saveNewAddress">{{ __('Save this address') }}</span>
+                    <span wire:loading wire:target="saveNewAddress">{{ __('Saving...') }}</span>
                 </button>
             </div>
         </div>
