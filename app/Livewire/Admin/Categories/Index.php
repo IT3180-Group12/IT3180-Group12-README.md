@@ -275,8 +275,8 @@ class Index extends Component
         $this->reset(['blockedCategoryId', 'blockedCategoryName', 'blockedCategoryBooksCount']);
 
         Flux::toast(
-            heading: 'Đã chuyển sang Ẩn',
-            text: "Đã ẩn danh mục '{$category->name}' theo quy tắc hệ thống (BR-09).",
+            heading: __('Category hidden'),
+            text: __('Category ":name" has been hidden. Its books will no longer appear to customers.', ['name' => $category->name]),
             variant: 'info'
         );
     }

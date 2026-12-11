@@ -85,7 +85,7 @@ class PurchaseBox extends Component
             ->first();
 
         if (! $cover instanceof BookCover) {
-            $this->notice = 'Biến thể loại bìa không hợp lệ.';
+            $this->notice = __('Invalid cover variant.');
             $this->noticeType = 'error';
 
             return;
@@ -108,11 +108,46 @@ class PurchaseBox extends Component
 
     public function updatedQuantity(mixed $value, BookCoverService $bookCoverService): void
     {
+        if ($value === null || (is_string($value) && trim($value) === '')) {
+            $this->quantity = '';
+
+            return;
+        }
+
         $this->quantity = $this->normalizeQuantity($value);
 
         if ($this->selectedCoverId !== null) {
             $this->syncAvailability($bookCoverService, false);
         }
+    }
+
+    public function normalizeQuantityInput(BookCoverService $bookCoverService): void
+    {
+        $this->quantity = $this->normalizeQuantity($this->quantity);
+
+        if ($this->selectedCoverId !== null) {
+            $this->syncAvailability($bookCoverService, false);
+        }
+    }
+
+    public function incrementQuantity(BookCoverService $bookCoverService): void
+    {
+        if ($this->selectedCoverId === null) {
+            return;
+        }
+
+        $this->quantity = $this->normalizeQuantity($this->quantity) + 1;
+        $this->syncAvailability($bookCoverService, false);
+    }
+
+    public function decrementQuantity(BookCoverService $bookCoverService): void
+    {
+        if ($this->selectedCoverId === null) {
+            return;
+        }
+
+        $this->quantity = max(1, $this->normalizeQuantity($this->quantity) - 1);
+        $this->syncAvailability($bookCoverService, false);
     }
 
     public function refreshStock(BookCoverService $bookCoverService): void
@@ -121,6 +156,18 @@ class PurchaseBox extends Component
     }
 
     public function addToCart(BookCoverService $bookCoverService, CartService $cartService): void
+    {
+        $this->performAddToCart($bookCoverService, $cartService);
+    }
+
+    public function buyNow(BookCoverService $bookCoverService, CartService $cartService): void
+    {
+        if ($this->performAddToCart($bookCoverService, $cartService)) {
+            $this->redirectRoute('cart.index');
+        }
+    }
+
+    private function performAddToCart(BookCoverService $bookCoverService, CartService $cartService): bool
     {
         $requestedQuantity = $this->normalizeQuantity($this->quantity);
         $this->quantity = $requestedQuantity;
@@ -132,23 +179,23 @@ class PurchaseBox extends Component
                 ->exists();
 
             if (! $this->isBookVisible) {
-                $this->notice = 'Sản phẩm hiện không khả dụng.';
+                $this->notice = __('This product is currently unavailable.');
                 $this->noticeType = 'error';
 
-                return;
+                return false;
             }
 
-            $this->notice = 'Vui lòng chọn loại bìa trước khi thêm vào giỏ.';
+            $this->notice = __('Please choose a cover type before adding to cart.');
             $this->noticeType = 'warning';
 
-            return;
+            return false;
         }
 
-        // Kiểm tra lại tồn kho trực tiếp từ DB ngay thời điểm bấm thêm vào giỏ
+        // Kiểm tra lại tồn kho trực tiếp từ DB ngay thời điểm bấm thêm vào giỏ hoặc mua ngay
         $isReady = $this->syncAvailability($bookCoverService, false, $requestedQuantity, true);
 
         if (! $isReady) {
-            return;
+            return false;
         }
 
         $result = $cartService->addItem($this->selectedCoverId, $requestedQuantity);
@@ -157,7 +204,7 @@ class PurchaseBox extends Component
             $this->notice = $result['message'];
             $this->noticeType = 'warning';
 
-            return;
+            return false;
         }
 
         // Giữ sự kiện biến thể cho module 2.1.1 và phát thêm cart-updated cho Mini-cart 2.1.3
@@ -175,6 +222,8 @@ class PurchaseBox extends Component
 
         $this->notice = $result['message'];
         $this->noticeType = $result['status'] === CartService::STATUS_ADJUSTED ? 'warning' : 'success';
+
+        return true;
     }
 
     private function normalizeQuantity(mixed $value): int
@@ -195,7 +244,7 @@ class PurchaseBox extends Component
                 ->exists();
 
             if (! $this->isBookVisible) {
-                $this->notice = 'Sản phẩm hiện không khả dụng.';
+                $this->notice = __('This product is currently unavailable.');
                 $this->noticeType = 'error';
             } elseif ($isPolling && $this->noticeType === 'error') {
                 $this->notice = null;
@@ -213,7 +262,7 @@ class PurchaseBox extends Component
             $this->selectedCoverId = null;
             $this->availability = null;
             $this->quantity = 1;
-            $this->notice = 'Loại bìa đã chọn không còn tồn tại. Vui lòng chọn lại.';
+            $this->notice = __('The selected cover type no longer exists. Please choose another.');
             $this->noticeType = 'warning';
 
             $this->dispatch(
@@ -229,7 +278,7 @@ class PurchaseBox extends Component
         $this->isBookVisible = $result['is_visible'];
 
         if (! $result['is_visible']) {
-            $this->notice = 'Sản phẩm hiện không khả dụng.';
+            $this->notice = __('This product is currently unavailable.');
             $this->noticeType = 'error';
 
             return false;
@@ -239,7 +288,7 @@ class PurchaseBox extends Component
             $this->quantity = 1;
 
             if ($reportOutOfStockNotice) {
-                $this->notice = 'Loại bìa này hiện đã hết hàng.';
+                $this->notice = __('This cover type is currently out of stock.');
                 $this->noticeType = 'warning';
             }
 
@@ -250,7 +299,7 @@ class PurchaseBox extends Component
         if ($qty > $result['stock']) {
             $this->quantity = $result['stock'];
             $this->availability['available'] = true;
-            $this->notice = "Loại bìa này chỉ còn {$result['stock']} cuốn. Số lượng đã được điều chỉnh.";
+            $this->notice = __('Only :stock left for this cover type. Quantity has been adjusted.', ['stock' => $result['stock']]);
             $this->noticeType = 'warning';
 
             return false;
