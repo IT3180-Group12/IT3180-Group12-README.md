@@ -43,7 +43,7 @@ class DashboardController extends Controller
                         'unpaid', 'pending' => 'Unpaid',
                         default => $order->paymentStatusLabel(),
                     }
-                    : null;
+                : null;
 
                 return [
                     'id' => $order->id,
