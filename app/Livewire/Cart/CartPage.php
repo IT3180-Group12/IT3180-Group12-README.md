@@ -168,6 +168,22 @@ class CartPage extends Component
         }
     }
 
+    public function toggleItemSelection(int $bookCoverId, CartService $cartService): void
+    {
+        $cartService->toggleItemSelection($bookCoverId);
+        $this->confirmingClear = false;
+    }
+
+    public function toggleSelectAll(CartService $cartService): void
+    {
+        $cart = $cartService->getCart();
+        $selectedCoverIds = $cartService->getSelectedCoverIds();
+
+        $allSelected = $cart['items'] !== [] && count($selectedCoverIds) === count($cart['items']);
+        $cartService->setAllSelected(! $allSelected);
+        $this->confirmingClear = false;
+    }
+
     public function proceedToCheckout(CartService $cartService): void
     {
         $cart = $cartService->getCart();
@@ -180,7 +196,16 @@ class CartPage extends Component
             return;
         }
 
-        if (! $cart['can_checkout']) {
+        $selectedCart = $cartService->getSelectedCart();
+
+        if ($selectedCart['items'] === []) {
+            $this->notice = __('Please select at least one item to proceed to checkout.');
+            $this->noticeType = 'warning';
+
+            return;
+        }
+
+        if (! $selectedCart['can_checkout']) {
             $this->notice = __('Please resolve unavailable or out-of-stock items before checkout.');
             $this->noticeType = 'error';
 
@@ -205,8 +230,17 @@ class CartPage extends Component
         $cart = $cartService->getCart();
         $this->syncQuantitiesFromCart($cart);
 
+        $selectedCoverIds = $cartService->getSelectedCoverIds();
+        $selectedCart = $cartService->getSelectedCart();
+        $totalItems = count($cart['items']);
+        $selectedCount = count($selectedCoverIds);
+
         return view('livewire.cart.cart-page', [
             'cart' => $cart,
+            'selectedCart' => $selectedCart,
+            'selectedCoverIds' => $selectedCoverIds,
+            'allSelected' => $totalItems > 0 && $selectedCount === $totalItems,
+            'someSelected' => $selectedCount > 0 && $selectedCount < $totalItems,
             'shippingFee' => (int) config('bookstore.shipping_fee', 30000),
         ]);
     }

@@ -51,7 +51,7 @@ test('cart page renders completely in English when English locale is active', fu
         ->assertSeeInOrder(['<title>', 'Cart -', '</title>'], false)
         ->assertSee('Your cart')
         ->assertSee('1 book (1 item)')
-        ->assertSee('Selected items (1)')
+        ->assertSee('Select all (1/1)')
         ->assertSee('Unit price: 88.000 đ')
         ->assertSee('Order summary')
         ->assertSee('Proceed to checkout')

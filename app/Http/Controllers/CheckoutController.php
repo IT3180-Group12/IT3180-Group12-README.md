@@ -24,12 +24,20 @@ class CheckoutController extends Controller
         /** @var User $user */
         $user = $request->user();
 
-        $cart = $cartService->getCart($user);
+        $fullCart = $cartService->getCart($user);
+
+        if ($fullCart['items'] === []) {
+            return redirect()
+                ->route('cart.index')
+                ->with('checkout_notice', __('Your cart is empty. Please add books before checkout.'));
+        }
+
+        $cart = $cartService->getSelectedCart($user);
 
         if ($cart['items'] === []) {
             return redirect()
                 ->route('cart.index')
-                ->with('checkout_notice', __('Your cart is empty. Please add books before checkout.'));
+                ->with('checkout_notice', __('Please select at least one item to proceed to checkout.'));
         }
 
         if (! $cart['can_checkout']) {
@@ -76,19 +84,31 @@ class CheckoutController extends Controller
             'selectedAddressId' => $selectedAddressId,
             'hasAddresses' => $addresses->isNotEmpty(),
             'checkoutToken' => $checkoutToken,
+            'selectedCoverIds' => array_map(
+                fn (array $item): int => $item['book_cover_id'],
+                $cart['items'],
+            ),
         ]);
     }
 
     /**
      * Task 2.2.1 - DH-02: khách bấm "Đặt hàng".
      */
-    public function store(PlaceOrderRequest $request, OrderService $orderService): RedirectResponse
+    public function store(PlaceOrderRequest $request, OrderService $orderService, CartService $cartService): RedirectResponse
     {
         /** @var User $user */
         $user = $request->user();
 
-        /** @var array{address_id: int|string, payment_method: string, note?: string|null, checkout_token: string} $data */
+        /** @var array{address_id: int|string, payment_method: string, note?: string|null, checkout_token: string, selected_cover_ids?: list<int|string>} $data */
         $data = $request->validated();
+
+        $selectedCoverIds = null;
+
+        if (array_key_exists('selected_cover_ids', $data)) {
+            $selectedCoverIds = array_values(array_unique(array_map('intval', $data['selected_cover_ids'])));
+        } elseif ($cartService->getUnselectedCoverIds() !== []) {
+            $selectedCoverIds = $cartService->getSelectedCoverIds($user);
+        }
 
         try {
             $order = $orderService->placeOrder(
@@ -97,12 +117,15 @@ class CheckoutController extends Controller
                 $data['payment_method'],
                 $data['note'] ?? null,
                 $data['checkout_token'],
+                $selectedCoverIds,
             );
         } catch (OrderPlacementException $exception) {
             return back()
                 ->withInput()
                 ->withErrors(['order' => [$exception->getMessage(), ...$exception->problems]]);
         }
+
+        $cartService->pruneSelection($user);
 
         return redirect()->route('orders.success', $order);
     }

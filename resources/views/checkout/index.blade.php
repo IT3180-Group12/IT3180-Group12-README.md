@@ -71,6 +71,9 @@
         >
             @csrf
             <input type="hidden" name="checkout_token" value="{{ $checkoutToken }}">
+            @foreach ($selectedCoverIds ?? [] as $selectedCoverId)
+                <input type="hidden" name="selected_cover_ids[]" value="{{ $selectedCoverId }}">
+            @endforeach
 
             <div class="grid grid-cols-1 items-start gap-6 lg:grid-cols-12 lg:gap-8">
                 {{-- Cột trái: Địa chỉ, Phương thức thanh toán, Ghi chú --}}

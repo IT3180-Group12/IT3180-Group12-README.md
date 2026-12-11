@@ -415,5 +415,10 @@
     "Scan the README.md static bank transfer QR code displayed alongside.": "Quét mã QR chuyển khoản tĩnh của README.md hiển thị bên cạnh.",
     "Enter the exact amount :amount and transfer content as order code :code.": "Nhập chính xác số tiền :amount và nội dung chuyển khoản là mã đơn hàng :code.",
     "Complete the transaction and wait for the shop to verify and confirm your order.": "Hoàn tất giao dịch và chờ cửa hàng đối soát để chuyển đơn sang trạng thái Đã xác nhận.",
-    "Bank transfer (QR code)": "Chuyển khoản ngân hàng (Mã QR)"
+    "Bank transfer (QR code)": "Chuyển khoản ngân hàng (Mã QR)",
+    "Select all (:selected/:total)": "Chọn tất cả (:selected/:total)",
+    "Select :title for checkout": "Chọn :title để thanh toán",
+    "Select at least one book to proceed to checkout.": "Hãy chọn ít nhất 1 cuốn sách để tiến hành thanh toán.",
+    "Please select at least one item to proceed to checkout.": "Vui lòng chọn ít nhất một sản phẩm để tiến hành thanh toán.",
+    "Proceed to checkout (:count)": "Tiến hành thanh toán (:count)"
 }

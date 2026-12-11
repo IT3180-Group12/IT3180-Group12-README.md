@@ -26,6 +26,8 @@ class PlaceOrderRequest extends FormRequest
             'payment_method' => ['required', Rule::in(app(PaymentService::class)->allowedMethodCodes())],
             'note' => ['nullable', 'string', 'max:500'],
             'checkout_token' => ['required', 'string', 'max:64'],
+            'selected_cover_ids' => ['sometimes', 'array'],
+            'selected_cover_ids.*' => ['integer', 'min:1'],
         ];
     }
 

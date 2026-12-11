@@ -26,6 +26,8 @@ class OrderService
      *
      * Gọi lại với cùng $checkoutToken sẽ trả về đúng đơn đã tạo, không tạo đơn thứ hai.
      *
+     * @param  list<int>|null  $selectedCoverIds
+     *
      * @throws OrderPlacementException
      */
     public function placeOrder(
@@ -34,6 +36,7 @@ class OrderService
         string $paymentMethod,
         ?string $note,
         string $checkoutToken,
+        ?array $selectedCoverIds = null,
     ): Order {
         // 1. Chống đặt trùng: token này đã tạo đơn rồi thì trả lại chính đơn đó
         $existingOrder = $this->findOrderByToken($user, $checkoutToken);
@@ -58,7 +61,7 @@ class OrderService
         try {
             // attempts = 3: MySQL hủy một bên khi 2 đơn chặn nhau (deadlock), Laravel tự chạy lại
             return DB::transaction(
-                fn (): Order => $this->createOrderInTransaction($user, $address, $paymentMethod, $note, $checkoutToken),
+                fn (): Order => $this->createOrderInTransaction($user, $address, $paymentMethod, $note, $checkoutToken, $selectedCoverIds),
                 3,
             );
         } catch (UniqueConstraintViolationException $exception) {
@@ -119,16 +122,37 @@ class OrderService
         }, 3);
     }
 
+    /**
+     * @param  list<int>|null  $selectedCoverIds
+     */
     private function createOrderInTransaction(
         User $user,
         Address $address,
         string $paymentMethod,
         ?string $note,
         string $checkoutToken,
+        ?array $selectedCoverIds = null,
     ): Order {
-        // 3. Đọc giỏ của khách
+        $normalizedCoverIds = null;
+
+        if ($selectedCoverIds !== null) {
+            $normalizedCoverIds = array_values(array_unique(array_filter(
+                array_map('intval', $selectedCoverIds),
+                fn (int $id): bool => $id > 0,
+            )));
+
+            if ($normalizedCoverIds === []) {
+                throw new OrderPlacementException(__('Please select at least one item to proceed to checkout.'));
+            }
+        }
+
+        // 3. Khóa các dòng giỏ hàng của khách để đọc tồn kho mới nhất
         $cartItems = CartItem::query()
             ->whereHas('cart', fn ($query) => $query->where('user_id', $user->id))
+            ->when(
+                $normalizedCoverIds !== null,
+                fn ($query) => $query->whereIn('book_cover_id', $normalizedCoverIds),
+            )
             ->orderBy('book_cover_id')
             ->get();
 

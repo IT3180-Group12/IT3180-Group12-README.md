@@ -61,9 +61,17 @@
         <div class="grid gap-8 lg:grid-cols-[1fr_340px]">
             <section aria-label="{{ __('Items in cart') }}">
                 <div class="mb-3 flex flex-wrap items-center justify-between gap-2">
-                    <span class="text-sm font-medium text-ink-muted">
-                        {{ __('Selected items (:count)', ['count' => $cart['item_count']]) }}
-                    </span>
+                    <label class="inline-flex cursor-pointer items-center gap-2.5 text-sm font-medium text-ink">
+                        <input
+                            type="checkbox"
+                            wire:click="toggleSelectAll"
+                            @checked($allSelected)
+                            x-effect="$el.indeterminate = @js($someSelected)"
+                            aria-checked="{{ $allSelected ? 'true' : ($someSelected ? 'mixed' : 'false') }}"
+                            class="size-4 cursor-pointer rounded border-line bg-paper accent-brand focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-navy"
+                        >
+                        <span>{{ __('Select all (:selected/:total)', ['selected' => $selectedCart['item_count'], 'total' => $cart['item_count']]) }}</span>
+                    </label>
 
                     @if ($confirmingClear)
                         <div class="flex flex-wrap items-center gap-2 text-xs">
@@ -105,7 +113,8 @@
                             $isOutOfStock = $issueCode === \App\Services\CartService::ISSUE_OUT_OF_STOCK;
                             $isExceedsStock = $issueCode === \App\Services\CartService::ISSUE_EXCEEDS_STOCK;
                             $isUnavailableItem = $isHidden || $isOutOfStock;
-                            $rowTarget = "increment({$coverId}), decrement({$coverId}), updateItemQuantity({$coverId}), quantities.{$coverId}, removeItem({$coverId}), adjustToAvailableStock({$coverId})";
+                            $isSelected = in_array($coverId, $selectedCoverIds, true);
+                            $rowTarget = "increment({$coverId}), decrement({$coverId}), updateItemQuantity({$coverId}), quantities.{$coverId}, removeItem({$coverId}), adjustToAvailableStock({$coverId}), toggleItemSelection({$coverId})";
                             $cardBorderClass = match ($issueCode) {
                                 \App\Services\CartService::ISSUE_BOOK_HIDDEN, \App\Services\CartService::ISSUE_OUT_OF_STOCK => 'border-danger/40 bg-brand-soft/30',
                                 \App\Services\CartService::ISSUE_EXCEEDS_STOCK => 'border-warning/40 bg-surface',
@@ -116,9 +125,21 @@
                             wire:key="cart-item-{{ $coverId }}"
                             wire:loading.class="opacity-60"
                             wire:target="{{ $rowTarget }}"
-                            class="flex flex-col gap-4 rounded-[10px] border p-4 transition-opacity sm:flex-row {{ $cardBorderClass }}"
+                            class="flex flex-col gap-4 rounded-[10px] border p-4 transition-opacity sm:flex-row {{ $cardBorderClass }} {{ $isSelected ? '' : 'opacity-75' }}"
                         >
-                            <div class="flex gap-4 sm:contents">
+                            <div class="flex gap-3 sm:contents">
+                                <div class="flex items-start pt-1 sm:items-center sm:pt-0">
+                                    <input
+                                        type="checkbox"
+                                        wire:click="toggleItemSelection({{ $coverId }})"
+                                        wire:loading.attr="disabled"
+                                        wire:target="{{ $rowTarget }}, toggleSelectAll"
+                                        @checked($isSelected)
+                                        aria-label="{{ __('Select :title for checkout', ['title' => $item['title']]) }}"
+                                        class="size-4 cursor-pointer rounded border-line bg-paper accent-brand focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-navy"
+                                    >
+                                </div>
+
                                 <img
                                     src="{{ $item['cover_image'] }}"
                                     alt="{{ __('Book cover: :title', ['title' => $item['title']]) }}"
@@ -282,31 +303,45 @@
                 </div>
             </section>
 
+            @php
+                $canProceedToCheckout = $selectedCart['items'] !== [] && $selectedCart['can_checkout'];
+            @endphp
+
             <aside aria-label="{{ __('Order summary') }}" class="h-fit rounded-[10px] border border-line bg-surface p-5 lg:sticky lg:top-6">
                 <h2 class="text-lg font-semibold text-ink">{{ __('Order summary') }}</h2>
 
                 <dl class="mt-4 space-y-2.5 border-b border-line pb-4 text-sm">
                     <div class="flex items-center justify-between">
                         <dt class="text-ink-muted">{{ __('Distinct items') }}</dt>
-                        <dd class="font-medium text-ink">{{ trans_choice(':count title|:count titles', $cart['item_count'], ['count' => $cart['item_count']]) }}</dd>
+                        <dd class="font-medium text-ink">{{ trans_choice(':count title|:count titles', $selectedCart['item_count'], ['count' => $selectedCart['item_count']]) }}</dd>
                     </div>
                     <div class="flex items-center justify-between">
                         <dt class="text-ink-muted">{{ __('Total quantity') }}</dt>
-                        <dd class="font-medium text-ink">{{ trans_choice(':count book|:count books', $cart['total_quantity'], ['count' => $cart['total_quantity']]) }}</dd>
+                        <dd class="font-medium text-ink">{{ trans_choice(':count book|:count books', $selectedCart['total_quantity'], ['count' => $selectedCart['total_quantity']]) }}</dd>
                     </div>
                     <div class="flex items-center justify-between">
                         <dt class="text-ink-muted">{{ __('Subtotal') }}</dt>
                         <dd class="text-base font-semibold text-ink tabular-nums">
-                            {{ number_format($cart['subtotal'], 0, ',', '.') }} đ
+                            {{ number_format($selectedCart['subtotal'], 0, ',', '.') }} đ
                         </dd>
                     </div>
                     <div class="flex items-start justify-between gap-2 text-xs text-ink-muted">
                         <dt>{{ __('Shipping fee') }}</dt>
-                        <dd class="text-right tabular-nums">{{ __(':fee (calculated at checkout)', ['fee' => number_format($shippingFee, 0, ',', '.').' đ']) }}</dd>
+                        <dd class="text-right tabular-nums">
+                            @if ($selectedCart['item_count'] > 0)
+                                {{ __(':fee (calculated at checkout)', ['fee' => number_format($shippingFee, 0, ',', '.').' đ']) }}
+                            @else
+                                0 đ
+                            @endif
+                        </dd>
                     </div>
                 </dl>
 
-                @if ($cart['has_issues'])
+                @if ($selectedCart['items'] === [])
+                    <p class="mt-4 rounded-md border border-line bg-paper px-3 py-2 text-xs text-ink-muted">
+                        {{ __('Select at least one book to proceed to checkout.') }}
+                    </p>
+                @elseif ($selectedCart['has_issues'])
                     <p class="mt-4 rounded-md border border-warning/35 bg-paper px-3 py-2 text-xs text-warning">
                         {{ __('Please resolve the flagged items before proceeding to checkout.') }}
                     </p>
@@ -318,15 +353,17 @@
                         wire:click="proceedToCheckout"
                         wire:loading.attr="disabled"
                         wire:target="proceedToCheckout"
-                        @disabled(! $cart['can_checkout'])
+                        @disabled(! $canProceedToCheckout)
                         class="w-full cursor-pointer rounded-[10px] bg-brand px-4 py-2.5 text-center text-sm font-medium text-on-brand transition hover:bg-brand-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-navy disabled:cursor-not-allowed disabled:opacity-50"
                     >
-                        <span wire:loading.remove wire:target="proceedToCheckout">{{ __('Proceed to checkout') }}</span>
+                        <span wire:loading.remove wire:target="proceedToCheckout">
+                            {{ $selectedCart['item_count'] > 0 ? __('Proceed to checkout (:count)', ['count' => $selectedCart['item_count']]) : __('Proceed to checkout') }}
+                        </span>
                         <span wire:loading wire:target="proceedToCheckout">{{ __('Checking cart...') }}</span>
                     </button>
 
                     @guest
-                        @if ($cart['can_checkout'] && Route::has('login'))
+                        @if ($canProceedToCheckout && Route::has('login'))
                             <p class="text-center text-xs text-ink-muted">
                                 <a href="{{ route('login') }}" class="font-medium text-navy underline hover:no-underline">
                                     {{ __('Log in') }}

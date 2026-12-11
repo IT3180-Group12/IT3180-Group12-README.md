@@ -58,6 +58,8 @@ class CartService
 {
     public const SESSION_KEY = 'bookstore.cart.items';
 
+    public const UNSELECTED_SESSION_KEY = 'bookstore.cart.unselected';
+
     public const STATUS_ADDED = 'added';
 
     public const STATUS_UPDATED = 'updated';
@@ -244,6 +246,8 @@ class CartService
                     }
                 }
 
+                $this->markCoverSelected($cover->id);
+
                 return [
                     'status' => $plan['status'],
                     'quantity' => $plan['next_quantity'],
@@ -275,6 +279,8 @@ class CartService
             $rawItems[$bookCoverId] = $plan['next_quantity'];
             $this->writeRawSessionCart($rawItems);
         }
+
+        $this->markCoverSelected($bookCoverId);
 
         return [
             'status' => $plan['status'],
@@ -415,6 +421,10 @@ class CartService
                     ->where('book_cover_id', $bookCoverId)
                     ->delete();
 
+                if ($deleted > 0) {
+                    $this->markCoverSelected($bookCoverId);
+                }
+
                 return $deleted > 0;
             });
         }
@@ -427,6 +437,7 @@ class CartService
 
         unset($rawItems[$bookCoverId]);
         $this->writeRawSessionCart($rawItems);
+        $this->markCoverSelected($bookCoverId);
 
         return true;
     }
@@ -450,10 +461,202 @@ class CartService
                 }
             });
 
+            Session::forget(self::UNSELECTED_SESSION_KEY);
+
             return;
         }
 
         Session::forget(self::SESSION_KEY);
+        Session::forget(self::UNSELECTED_SESSION_KEY);
+    }
+
+    /**
+     * Lấy danh sách book_cover_id đang bị bỏ chọn thanh toán trong phiên hiện tại.
+     *
+     * @return list<int>
+     */
+    public function getUnselectedCoverIds(): array
+    {
+        $raw = Session::get(self::UNSELECTED_SESSION_KEY, []);
+
+        if (! is_array($raw)) {
+            return [];
+        }
+
+        $ids = [];
+        foreach ($raw as $value) {
+            if (is_int($value) || (is_string($value) && ctype_digit($value))) {
+                $id = (int) $value;
+                if ($id > 0 && ! in_array($id, $ids, true)) {
+                    $ids[] = $id;
+                }
+            }
+        }
+
+        return $ids;
+    }
+
+    /**
+     * Kiểm tra một biến thể có đang được tick chọn để thanh toán hay không.
+     */
+    public function isCoverSelected(int $bookCoverId): bool
+    {
+        return ! in_array($bookCoverId, $this->getUnselectedCoverIds(), true);
+    }
+
+    /**
+     * Bật/tắt trạng thái chọn thanh toán cho một dòng trong giỏ hàng.
+     */
+    public function toggleItemSelection(int $bookCoverId, ?User $user = null): void
+    {
+        $cart = $this->getCart($user);
+        $cartCoverIds = array_map(fn (array $item): int => $item['book_cover_id'], $cart['items']);
+
+        if (! in_array($bookCoverId, $cartCoverIds, true)) {
+            $this->pruneUnselectedForCoverIds($cartCoverIds);
+
+            return;
+        }
+
+        $unselected = $this->pruneAndFilterIds($this->getUnselectedCoverIds(), $cartCoverIds);
+
+        if (in_array($bookCoverId, $unselected, true)) {
+            $unselected = array_values(array_filter(
+                $unselected,
+                fn (int $id): bool => $id !== $bookCoverId,
+            ));
+        } else {
+            $unselected[] = $bookCoverId;
+        }
+
+        $this->writeUnselectedCoverIds($unselected);
+    }
+
+    /**
+     * Chọn tất cả hoặc bỏ chọn tất cả các dòng hiện có trong giỏ hàng.
+     */
+    public function setAllSelected(bool $selected, ?User $user = null): void
+    {
+        if ($selected) {
+            Session::forget(self::UNSELECTED_SESSION_KEY);
+
+            return;
+        }
+
+        $cart = $this->getCart($user);
+        $cartCoverIds = array_map(
+            fn (array $item): int => $item['book_cover_id'],
+            $cart['items'],
+        );
+
+        $this->writeUnselectedCoverIds($cartCoverIds);
+    }
+
+    /**
+     * Lấy danh sách book_cover_id đang được chọn để thanh toán.
+     *
+     * @return list<int>
+     */
+    public function getSelectedCoverIds(?User $user = null): array
+    {
+        $cart = $this->getCart($user);
+        $unselected = $this->getUnselectedCoverIds();
+        $selected = [];
+
+        foreach ($cart['items'] as $item) {
+            if (! in_array($item['book_cover_id'], $unselected, true)) {
+                $selected[] = $item['book_cover_id'];
+            }
+        }
+
+        return $selected;
+    }
+
+    /**
+     * Tính tóm tắt giỏ hàng chỉ dựa trên các sản phẩm được tick chọn thanh toán.
+     *
+     * @return CartSummary
+     */
+    public function getSelectedCart(?User $user = null): array
+    {
+        $cart = $this->getCart($user);
+        $unselected = $this->getUnselectedCoverIds();
+        $selectedItems = [];
+
+        foreach ($cart['items'] as $item) {
+            if (! in_array($item['book_cover_id'], $unselected, true)) {
+                $selectedItems[] = $item;
+            }
+        }
+
+        return $this->buildSummary($selectedItems);
+    }
+
+    /**
+     * Dọn dẹp danh sách bỏ chọn chỉ giữ lại những biến thể còn nằm trong giỏ hiện tại.
+     */
+    public function pruneSelection(?User $user = null): void
+    {
+        $cart = $this->getCart($user);
+        $cartCoverIds = array_map(fn (array $item): int => $item['book_cover_id'], $cart['items']);
+        $this->pruneUnselectedForCoverIds($cartCoverIds);
+    }
+
+    /**
+     * @param  list<int>  $cartCoverIds
+     */
+    private function pruneUnselectedForCoverIds(array $cartCoverIds): void
+    {
+        $current = $this->getUnselectedCoverIds();
+
+        if ($current === []) {
+            return;
+        }
+
+        $this->writeUnselectedCoverIds($this->pruneAndFilterIds($current, $cartCoverIds));
+    }
+
+    /**
+     * @param  list<int>  $unselected
+     * @param  list<int>  $cartCoverIds
+     * @return list<int>
+     */
+    private function pruneAndFilterIds(array $unselected, array $cartCoverIds): array
+    {
+        return array_values(array_filter(
+            $unselected,
+            fn (int $id): bool => in_array($id, $cartCoverIds, true),
+        ));
+    }
+
+    private function markCoverSelected(int $bookCoverId): void
+    {
+        $unselected = $this->getUnselectedCoverIds();
+
+        if (! in_array($bookCoverId, $unselected, true)) {
+            return;
+        }
+
+        $next = array_values(array_filter(
+            $unselected,
+            fn (int $id): bool => $id !== $bookCoverId,
+        ));
+
+        $this->writeUnselectedCoverIds($next);
+    }
+
+    /**
+     * @param  list<int>  $ids
+     */
+    private function writeUnselectedCoverIds(array $ids): void
+    {
+        if ($ids === []) {
+            Session::forget(self::UNSELECTED_SESSION_KEY);
+
+            return;
+        }
+
+        Session::put(self::UNSELECTED_SESSION_KEY, $ids);
     }
 
     /**
