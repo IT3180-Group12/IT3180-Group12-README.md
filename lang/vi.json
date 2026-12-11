@@ -323,5 +323,16 @@
     "Close": "Đóng",
     "Hide category": "Chuyển sang Ẩn danh mục",
     "Category hidden": "Đã chuyển sang Ẩn",
-    "Category \":name\" has been hidden. Its books will no longer appear to customers.": "Đã ẩn danh mục \":name\". Sách thuộc danh mục này sẽ tạm ẩn với khách hàng."
+    "Category \":name\" has been hidden. Its books will no longer appear to customers.": "Đã ẩn danh mục \":name\". Sách thuộc danh mục này sẽ tạm ẩn với khách hàng.",
+    "Administration": "Quản trị",
+    "Dashboard": "Dashboard",
+    "Book catalog": "Danh mục sách",
+    "Orders": "Đơn hàng",
+    "Total orders": "Tổng số đơn",
+    "Revenue": "Doanh thu",
+    "Awaiting confirmation": "Chờ xác nhận",
+    "Awaiting shipment": "Chờ vận chuyển",
+    "Awaiting payment": "Chờ thanh toán",
+    "In transit": "Vận chuyển",
+    "Search by book title, publisher, order ID": "Bạn có thể tìm theo tên sách, tên NXB, ID đơn hàng"
 }
