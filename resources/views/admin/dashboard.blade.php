@@ -18,6 +18,9 @@
                     return matchStatus && matchQuery;
                 });
             },
+            isTerminalStatus(status) {
+                return status === 'completed' || status === 'cancelled';
+            },
             formatVnd(amount) {
                 return new Intl.NumberFormat('vi-VN').format(amount) + ' ₫';
             },
@@ -46,6 +49,12 @@
         @if (session('status'))
             <div class="mb-6 rounded-xl border border-line bg-surface px-4 py-3 text-sm font-medium text-success">
                 {{ session('status') }}
+            </div>
+        @endif
+
+        @if ($errors->any())
+            <div class="mb-6 rounded-xl border border-line bg-surface px-4 py-3 text-sm font-medium text-danger">
+                {{ $errors->first() }}
             </div>
         @endif
 
@@ -196,13 +205,19 @@
                                     ></span>
                                 </td>
                                 <td class="whitespace-nowrap px-4 py-3.5">
-                                    <form :action="order.update_url" method="POST" class="flex items-center gap-2">
+                                    <form
+                                        :action="order.update_url"
+                                        method="POST"
+                                        class="flex items-center gap-2"
+                                        x-data="{ nextStatus: order.status }"
+                                    >
                                         @csrf
                                         @method('PATCH')
                                         <select
                                             name="status"
-                                            x-model="order.status"
-                                            class="rounded-lg border border-line bg-paper px-2.5 py-1.5 text-xs text-ink focus:border-brand focus:outline-none"
+                                            x-model="nextStatus"
+                                            :disabled="isTerminalStatus(order.status)"
+                                            class="rounded-lg border border-line bg-paper px-2.5 py-1.5 text-xs text-ink focus:border-brand focus:outline-none disabled:cursor-not-allowed disabled:opacity-50"
                                         >
                                             <option value="pending">{{ __('Pending Confirmation') }}</option>
                                             <option value="confirmed">{{ __('Confirmed') }}</option>
@@ -212,7 +227,8 @@
                                         </select>
                                         <button
                                             type="submit"
-                                            class="cursor-pointer rounded-lg bg-brand px-3 py-1.5 text-xs font-medium text-on-brand hover:opacity-90"
+                                            :disabled="isTerminalStatus(order.status)"
+                                            class="cursor-pointer rounded-lg bg-brand px-3 py-1.5 text-xs font-medium text-on-brand hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-50"
                                         >
                                             {{ __('Save') }}
                                         </button>

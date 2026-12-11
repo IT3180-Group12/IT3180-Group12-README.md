@@ -4,6 +4,8 @@ namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
 use App\Models\Order;
+use App\Models\StockMovement;
+use App\Services\BookCoverService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -16,18 +18,14 @@ class DashboardController extends Controller
     private const ALLOWED_TRANSITIONS = [
         Order::STATUS_PENDING => [
             Order::STATUS_CONFIRMED,
-            Order::STATUS_SHIPPING,
-            Order::STATUS_COMPLETED,
             Order::STATUS_CANCELLED,
         ],
         Order::STATUS_CONFIRMED => [
             Order::STATUS_SHIPPING,
-            Order::STATUS_COMPLETED,
             Order::STATUS_CANCELLED,
         ],
         Order::STATUS_SHIPPING => [
             Order::STATUS_COMPLETED,
-            Order::STATUS_CANCELLED,
         ],
         Order::STATUS_COMPLETED => [],
         Order::STATUS_CANCELLED => [],
@@ -36,7 +34,7 @@ class DashboardController extends Controller
     public function index(): View
     {
         $orders = Order::query()
-            ->with(['items.book', 'user'])
+            ->with(['items.book', 'items.bookCover', 'user'])
             ->latest()
             ->get();
 
@@ -85,7 +83,7 @@ class DashboardController extends Controller
         ]);
     }
 
-    public function updateStatus(Request $request, Order $order): RedirectResponse
+    public function updateStatus(Request $request, Order $order, BookCoverService $bookCoverService): RedirectResponse
     {
         $validated = $request->validate([
             'status' => [
@@ -101,8 +99,10 @@ class DashboardController extends Controller
         ]);
 
         $targetStatus = $validated['status'];
+        $transitionError = null;
+        $actorId = $request->user()?->id;
 
-        DB::transaction(function () use ($order, $targetStatus): void {
+        DB::transaction(function () use ($order, $targetStatus, $bookCoverService, $actorId, &$transitionError): void {
             /** @var Order $lockedOrder */
             $lockedOrder = Order::query()
                 ->with('items')
@@ -117,15 +117,28 @@ class DashboardController extends Controller
 
             $allowedNext = self::ALLOWED_TRANSITIONS[$currentStatus];
             if (! in_array($targetStatus, $allowedNext, true)) {
-                abort(422, __('Invalid order status transition.'));
+                $transitionError = __('Invalid order status transition.');
+
+                return;
             }
 
             if ($targetStatus === Order::STATUS_CANCELLED) {
-                foreach ($lockedOrder->items as $item) {
-                    if ($item->book_id) {
-                        DB::table('books')
-                            ->where('id', $item->book_id)
-                            ->increment('stock', (int) $item->quantity);
+                $movementType = defined(StockMovement::class.'::TYPE_RETURN')
+                    ? StockMovement::TYPE_RETURN
+                    : (defined(StockMovement::class.'::TYPE_CANCEL')
+                        ? StockMovement::TYPE_CANCEL
+                        : StockMovement::ALLOWED_TYPES[0]);
+
+                foreach ($lockedOrder->items->sortBy('book_cover_id') as $item) {
+                    if ($item->book_cover_id) {
+                        $bookCoverService->adjustStock(
+                            (int) $item->book_cover_id,
+                            (int) $item->quantity,
+                            $movementType,
+                            (int) $lockedOrder->id,
+                            $actorId,
+                            "Hoàn kho do admin hủy đơn {$lockedOrder->code}",
+                        );
                     }
                 }
 
@@ -139,6 +152,10 @@ class DashboardController extends Controller
             $lockedOrder->status = $targetStatus;
             $lockedOrder->save();
         });
+
+        if ($transitionError !== null) {
+            return back()->withErrors(['status' => $transitionError]);
+        }
 
         return back()->with('status', __('Order status updated.'));
     }
