@@ -438,6 +438,9 @@
     "Select :title for checkout": "Chọn :title để thanh toán",
     "Select at least one book to proceed to checkout.": "Hãy chọn ít nhất 1 cuốn sách để tiến hành thanh toán.",
     "Please select at least one item to proceed to checkout.": "Vui lòng chọn ít nhất một sản phẩm để tiến hành thanh toán.",
-    "Proceed to checkout (:count)": "Tiến hành thanh toán (:count)"
+    "Proceed to checkout (:count)": "Tiến hành thanh toán (:count)",
+    "Update Status": "Cập nhật trạng thái",
+    "Save": "Lưu",
+    "Order status updated.": "Đã cập nhật trạng thái đơn hàng."
 }
 

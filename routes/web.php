@@ -11,6 +11,8 @@ use App\Http\Controllers\LocaleController;
 use App\Http\Middleware\SetLocale;
 use App\Livewire\Admin\Categories\Index as CategoryIndex;
 use App\Models\Book;
+use App\Models\Order;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/', function () {
@@ -66,6 +68,22 @@ Route::middleware(['auth', 'can:admin'])
     ->name('admin.')
     ->group(function () {
         Route::view('/', 'admin.dashboard')->name('dashboard');
+
+        Route::patch('orders/{order}/status', function (Request $request, Order $order) {
+            $validated = $request->validate([
+                'status' => ['required', 'in:pending,confirmed,shipping,completed,cancelled'],
+            ]);
+
+            $order->status = $validated['status'];
+
+            if ($validated['status'] === Order::STATUS_COMPLETED && ($order->payment_status ?? null) === 'unpaid') {
+                $order->payment_status = 'paid';
+            }
+
+            $order->save();
+
+            return back()->with('status', __('Order status updated.'));
+        })->name('orders.update-status');
 
         // Task 1.4.1 - SP-05 Category Management
         Route::livewire('categories', CategoryIndex::class)->name('categories.index');
