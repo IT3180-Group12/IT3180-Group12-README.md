@@ -42,7 +42,7 @@ class OrderService
         }
 
         if (! in_array($paymentMethod, $this->paymentService->allowedMethodCodes(), true)) {
-            throw new OrderPlacementException('Phương thức thanh toán không hợp lệ.');
+            throw new OrderPlacementException(__('Invalid payment method.'));
         }
 
         // 2. Địa chỉ phải thuộc về chính khách đang đặt
@@ -52,7 +52,7 @@ class OrderService
             ->first();
 
         if (! $address instanceof Address) {
-            throw new OrderPlacementException('Địa chỉ nhận hàng không hợp lệ.');
+            throw new OrderPlacementException(__('Invalid shipping address.'));
         }
 
         try {
@@ -133,7 +133,7 @@ class OrderService
             ->get();
 
         if ($cartItems->isEmpty()) {
-            throw new OrderPlacementException('Giỏ hàng đang trống.');
+            throw new OrderPlacementException(__('The cart is empty.'));
         }
 
         // 4. Khóa các loại bìa theo thứ tự id tăng dần, đọc tồn kho mới nhất
@@ -158,24 +158,23 @@ class OrderService
             $cover = $covers->get($item->book_cover_id);
 
             if (! $cover instanceof BookCover || ! in_array($cover->book_id, $visibleBookIds, true)) {
-                $problems[] = 'Một sách trong giỏ hiện không còn bán, vui lòng xóa khỏi giỏ.';
+                $problems[] = __('A book in your cart is no longer available. Please remove it from your cart.');
 
                 continue;
             }
 
             if ($cover->stock < $item->quantity) {
-                $problems[] = sprintf(
-                    '"%s" (%s) chỉ còn %d cuốn, giỏ đang có %d.',
-                    $cover->book->title,
-                    $cover->coverLabel(),
-                    $cover->stock,
-                    $item->quantity,
-                );
+                $problems[] = __('":title" (:cover) only has :stock left, while your cart has :quantity.', [
+                    'title' => $cover->book->title,
+                    'cover' => $cover->coverLabel(),
+                    'stock' => $cover->stock,
+                    'quantity' => $item->quantity,
+                ]);
             }
         }
 
         if ($problems !== []) {
-            throw new OrderPlacementException('Không thể đặt hàng, vui lòng chỉnh lại giỏ.', $problems);
+            throw new OrderPlacementException(__('Unable to place order. Please update your cart.'), $problems);
         }
 
         // 6. Tính tiền theo giá hiện tại trong DB (BR-07), không tin giá phía trình duyệt

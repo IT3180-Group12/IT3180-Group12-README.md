@@ -114,28 +114,28 @@ class Order extends Model
     public function paymentMethodLabel(): string
     {
         return match ($this->payment_method) {
-            self::PAYMENT_BANK_QR => 'Chuyển khoản ngân hàng (Mã QR)',
-            default => 'Thanh toán khi nhận hàng (COD)',
+            self::PAYMENT_BANK_QR => __('Bank transfer (QR code)'),
+            default => __('Cash on delivery (COD)'),
         };
     }
 
     public function paymentStatusLabel(): string
     {
         return match ($this->payment_status) {
-            self::PAYMENT_STATUS_PAID => 'Đã thanh toán',
-            self::PAYMENT_STATUS_REFUNDED => 'Đã hoàn tiền',
-            default => 'Chưa thanh toán',
+            self::PAYMENT_STATUS_PAID => __('Paid'),
+            self::PAYMENT_STATUS_REFUNDED => __('Refunded'),
+            default => __('Unpaid'),
         };
     }
 
     public function statusLabel(): string
     {
         return match ($this->status) {
-            self::STATUS_CONFIRMED => 'Đã xác nhận',
-            self::STATUS_SHIPPING => 'Đang giao',
-            self::STATUS_COMPLETED => 'Hoàn thành',
-            self::STATUS_CANCELLED => 'Đã hủy',
-            default => 'Chờ xác nhận',
+            self::STATUS_CONFIRMED => __('Confirmed'),
+            self::STATUS_SHIPPING => __('Shipping'),
+            self::STATUS_COMPLETED => __('Completed'),
+            self::STATUS_CANCELLED => __('Cancelled'),
+            default => __('Pending'),
         };
     }
 

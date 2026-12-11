@@ -29,7 +29,7 @@ class CheckoutController extends Controller
         if ($cart['items'] === []) {
             return redirect()
                 ->route('cart.index')
-                ->with('checkout_notice', 'Giỏ hàng của bạn đang trống. Vui lòng thêm sách trước khi thanh toán.');
+                ->with('checkout_notice', __('Your cart is empty. Please add books before checkout.'));
         }
 
         if (! $cart['can_checkout']) {
@@ -42,7 +42,7 @@ class CheckoutController extends Controller
 
             $message = $issues !== []
                 ? implode(' ', array_unique($issues))
-                : 'Vui lòng xử lý các sản phẩm không khả dụng hoặc vượt tồn kho trước khi thanh toán.';
+                : __('Please resolve unavailable or out-of-stock items before checkout.');
 
             return redirect()
                 ->route('cart.index')
@@ -69,7 +69,7 @@ class CheckoutController extends Controller
             : (string) Str::uuid();
 
         return view('checkout.index', [
-            'title' => 'Thanh toán',
+            'title' => __('Checkout'),
             'cart' => $cart,
             'shippingFee' => $shippingFee,
             'total' => $total,
@@ -115,7 +115,7 @@ class CheckoutController extends Controller
         abort_unless((int) $order->user_id === (int) $request->user()?->id, 404);
 
         return view('orders.success', [
-            'title' => 'Đặt hàng thành công',
+            'title' => __('Order placed successfully'),
             'order' => $order->load('items'),
             'payment' => $paymentService->getOrderPaymentSummary($order),
         ]);

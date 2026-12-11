@@ -55,7 +55,7 @@ class CartPage extends Component
 
         if ($item === null) {
             $this->syncQuantitiesFromCart($cart);
-            $this->notice = 'Sản phẩm không còn trong giỏ hàng.';
+            $this->notice = __('This item is no longer in your cart.');
             $this->noticeType = 'warning';
 
             return;
@@ -71,7 +71,7 @@ class CartPage extends Component
 
         if ($item === null) {
             $this->syncQuantitiesFromCart($cart);
-            $this->notice = 'Sản phẩm không còn trong giỏ hàng.';
+            $this->notice = __('This item is no longer in your cart.');
             $this->noticeType = 'warning';
 
             return;
@@ -79,7 +79,7 @@ class CartPage extends Component
 
         if ($item['quantity'] <= 1) {
             $this->syncQuantitiesFromCart($cart);
-            $this->notice = 'Số lượng sản phẩm tối thiểu là 1.';
+            $this->notice = __('Minimum quantity is 1.');
             $this->noticeType = 'warning';
 
             return;
@@ -123,7 +123,7 @@ class CartPage extends Component
         $this->confirmingClear = false;
 
         if ($removed) {
-            $this->notice = 'Đã xóa sản phẩm khỏi giỏ hàng.';
+            $this->notice = __('Item removed from your cart.');
             $this->noticeType = 'info';
             $this->dispatch('cart-updated', totalQuantity: $cart['total_quantity']);
         }
@@ -144,7 +144,7 @@ class CartPage extends Component
         $cartService->clear();
         $this->quantities = [];
         $this->confirmingClear = false;
-        $this->notice = 'Đã xóa toàn bộ sản phẩm trong giỏ hàng.';
+        $this->notice = __('All items have been removed from your cart.');
         $this->noticeType = 'info';
 
         $this->dispatch('cart-updated', totalQuantity: 0);
@@ -157,7 +157,7 @@ class CartPage extends Component
 
         if ($item === null) {
             $this->syncQuantitiesFromCart($cart);
-            $this->notice = 'Sản phẩm không còn trong giỏ hàng.';
+            $this->notice = __('This item is no longer in your cart.');
             $this->noticeType = 'warning';
 
             return;
@@ -174,14 +174,14 @@ class CartPage extends Component
         $this->syncQuantitiesFromCart($cart);
 
         if ($cart['items'] === []) {
-            $this->notice = 'Giỏ hàng của bạn đang trống.';
+            $this->notice = __('Your cart is empty.');
             $this->noticeType = 'warning';
 
             return;
         }
 
         if (! $cart['can_checkout']) {
-            $this->notice = 'Vui lòng xử lý các sản phẩm không khả dụng hoặc vượt tồn kho trước khi thanh toán.';
+            $this->notice = __('Please resolve unavailable or out-of-stock items before checkout.');
             $this->noticeType = 'error';
 
             return;
@@ -194,8 +194,8 @@ class CartPage extends Component
         }
 
         $this->notice = Auth::guest()
-            ? 'Vui lòng đăng nhập để chuẩn bị đặt hàng. Chức năng thanh toán sẽ được kích hoạt ở bước tiếp theo.'
-            : 'Giỏ hàng đã hợp lệ. Chức năng thanh toán đang được hoàn thiện ở mục 2.2.1/2.2.3.';
+            ? __('Please log in to prepare your order. Checkout will be enabled in the next step.')
+            : __('Your cart is valid. Checkout is being finalized in task 2.2.1/2.2.3.');
         $this->noticeType = 'info';
     }
 
