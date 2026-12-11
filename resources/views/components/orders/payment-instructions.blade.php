@@ -193,7 +193,7 @@
             <h3 class="text-sm font-semibold text-ink">{{ __('Steps to follow') }}</h3>
             <ol class="mt-2 list-decimal space-y-1.5 pl-5 text-sm text-ink-muted">
                 @foreach ($bankTransfer['steps'] as $step)
-                    <li>{{ __($step) }}</li>
+                    <li>{{ $step }}</li>
                 @endforeach
             </ol>
             <p class="mt-3 border-t border-line pt-3 text-xs text-ink-muted">

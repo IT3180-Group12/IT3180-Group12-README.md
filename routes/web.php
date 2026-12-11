@@ -4,6 +4,7 @@ use App\Http\Controllers\Admin\CategoryController;
 use App\Http\Controllers\BookCatalogController;
 use App\Http\Controllers\BookController;
 use App\Http\Controllers\CancelOrderController;
+use App\Http\Controllers\CartController;
 use App\Http\Controllers\CheckoutController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\LocaleController;
@@ -36,7 +37,7 @@ Route::get('sach/{slug}', [BookCatalogController::class, 'show'])
     ->name('books.show');
 
 // Task 2.1.3 - GH-01: trang giỏ hàng tương tác cho khách vãng lai và khách đăng nhập
-Route::view('gio-hang', 'cart.index', ['title' => 'Giỏ hàng'])
+Route::get('gio-hang', CartController::class)
     ->name('cart.index');
 
 Route::middleware(['auth', 'verified'])->group(function () {

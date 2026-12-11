@@ -13,7 +13,7 @@
 <div class="rounded-[10px] border border-line bg-surface p-5">
     <div class="flex items-center justify-between gap-3 border-b border-line pb-3.5">
         <h2 class="text-base font-semibold text-ink">
-            Tóm tắt đơn hàng ({{ $itemCollection->count() }})
+            {{ __('Order summary (:count)', ['count' => $itemCollection->count()]) }}
         </h2>
 
         @if (! $readonly)
@@ -21,7 +21,7 @@
                 href="{{ route('cart.index') }}"
                 class="text-xs font-medium text-navy hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-navy"
             >
-                Sửa giỏ hàng
+                {{ __('Edit cart') }}
             </a>
         @endif
     </div>
@@ -79,28 +79,28 @@
             </div>
         @empty
             <p class="py-6 text-center text-sm text-ink-muted">
-                Chưa có sách nào trong đơn hàng.
+                {{ __('No books in this order yet.') }}
             </p>
         @endforelse
     </div>
 
     <div class="space-y-2.5 border-t border-line pt-3.5 text-sm">
         <div class="flex items-center justify-between text-ink-muted">
-            <span>Tạm tính</span>
+            <span>{{ __('Subtotal') }}</span>
             <span class="font-medium tabular-nums text-navy">
                 {{ number_format((int) $subtotal, 0, ',', '.') }} đ
             </span>
         </div>
 
         <div class="flex items-center justify-between text-ink-muted">
-            <span>Phí vận chuyển</span>
+            <span>{{ __('Shipping fee') }}</span>
             <span class="font-medium tabular-nums text-navy">
                 {{ number_format((int) $shippingFee, 0, ',', '.') }} đ
             </span>
         </div>
 
         <div class="flex items-baseline justify-between border-t border-line pt-3">
-            <span class="text-base font-semibold text-ink">Tổng thanh toán</span>
+            <span class="text-base font-semibold text-ink">{{ __('Total payment') }}</span>
             <span class="text-xl font-bold tabular-nums text-navy">
                 {{ number_format((int) $total, 0, ',', '.') }} đ
             </span>

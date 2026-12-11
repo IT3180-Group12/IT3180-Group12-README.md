@@ -113,7 +113,7 @@ class AddressSelector extends Component
         $this->showCreateForm = false;
         $this->reset('recipientName', 'phone', 'province', 'district', 'ward', 'street');
         $this->resetValidation();
-        $this->statusMessage = 'Đã thêm và chọn địa chỉ nhận hàng mới.';
+        $this->statusMessage = __('New shipping address added and selected.');
 
         $this->dispatch('checkout-address-selected', addressId: $address->id);
     }
@@ -173,18 +173,18 @@ class AddressSelector extends Component
     protected function addressMessages(): array
     {
         return [
-            'recipientName.required' => 'Vui lòng nhập họ và tên người nhận.',
-            'recipientName.min' => 'Họ và tên người nhận phải có ít nhất 2 ký tự.',
-            'recipientName.max' => 'Họ và tên người nhận không được vượt quá 100 ký tự.',
-            'phone.required' => 'Vui lòng nhập số điện thoại nhận hàng.',
-            'phone.regex' => 'Số điện thoại phải gồm 10 chữ số và bắt đầu bằng 03, 05, 07, 08 hoặc 09.',
-            'province.required' => 'Vui lòng nhập Tỉnh / Thành phố.',
-            'province.max' => 'Tỉnh / Thành phố không được vượt quá 100 ký tự.',
-            'district.max' => 'Quận / Huyện không được vượt quá 100 ký tự.',
-            'ward.required' => 'Vui lòng nhập Phường / Xã.',
-            'ward.max' => 'Phường / Xã không được vượt quá 100 ký tự.',
-            'street.required' => 'Vui lòng nhập địa chỉ cụ thể (số nhà, tên đường).',
-            'street.max' => 'Địa chỉ cụ thể không được vượt quá 255 ký tự.',
+            'recipientName.required' => __('Please enter recipient full name.'),
+            'recipientName.min' => __('Recipient full name must be at least 2 characters.'),
+            'recipientName.max' => __('Recipient full name must not exceed 100 characters.'),
+            'phone.required' => __('Please enter shipping phone number.'),
+            'phone.regex' => __('The phone number must have 10 digits and start with 03, 05, 07, 08 or 09.'),
+            'province.required' => __('Please enter province or city.'),
+            'province.max' => __('Province or city must not exceed 100 characters.'),
+            'district.max' => __('District must not exceed 100 characters.'),
+            'ward.required' => __('Please enter ward.'),
+            'ward.max' => __('Ward must not exceed 100 characters.'),
+            'street.required' => __('Please enter street address.'),
+            'street.max' => __('Street address must not exceed 255 characters.'),
         ];
     }
 }
