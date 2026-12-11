@@ -33,14 +33,13 @@ class DashboardController extends Controller
                     Order::STATUS_CONFIRMED => 'Confirmed',
                     Order::STATUS_SHIPPING => 'Shipping',
                     Order::STATUS_COMPLETED => 'Completed',
-                    Order::STATUS_CANCELLED => 'Cancelled',
-                    default => $order->statusLabel(),
+                    default => 'Cancelled',
                 };
 
                 $paymentStatusLabel = $order->isBankQr()
                     ? match ($order->payment_status) {
                         'paid' => 'Paid',
-                        'unpaid', 'pending' => 'Unpaid',
+                        'unpaid' => 'Unpaid',
                         default => $order->paymentStatusLabel(),
                     }
                 : null;
@@ -63,7 +62,7 @@ class DashboardController extends Controller
 
                         return [
                             'title' => $item->book_title,
-                            'publisher' => $book?->publisher ?? '',
+                            'publisher' => $book->publisher ?? '',
                             'cover_type' => $coverType,
                             'price' => $item->unit_price,
                             'qty' => $item->quantity,
@@ -129,7 +128,8 @@ class DashboardController extends Controller
             if ($user->avatar) {
                 Storage::disk('public')->delete($user->avatar);
             }
-            $user->avatar = $request->file('avatar')->store('avatars', 'public');
+            $avatarPath = $request->file('avatar')->store('avatars', 'public');
+            $user->avatar = $avatarPath !== false ? $avatarPath : null;
         }
 
         if ($user->email !== $validated['email']) {
