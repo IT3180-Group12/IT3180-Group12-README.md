@@ -27,6 +27,8 @@ erDiagram
     book_covers ||--o{ stock_movements : "biến động tồn"
     orders ||--|{ order_items : "gồm"
     orders |o--o{ stock_movements : "sinh ra"
+    books ||--o{ book_ratings : "được đánh giá"
+    users ||--o{ book_ratings : "đánh giá"
 
     users {
         bigint id PK
@@ -136,6 +138,15 @@ erDiagram
         varchar note "nullable"
         timestamp created_at
     }
+    book_ratings {
+        bigint id PK
+        bigint book_id FK "UK(book_id, user_id)"
+        bigint user_id FK "UK(book_id, user_id)"
+        tinyint rating "1..5"
+        varchar comment "nullable, tối đa 500 ký tự"
+        timestamp created_at
+        timestamp updated_at
+    }
 ```
 
 ## Thống kê các quan hệ
@@ -157,6 +168,8 @@ erDiagram
 | books → stock_movements | 1 – n | Tham chiếu sách cha của biến thể. |
 | orders → stock_movements | 0..1 – n | Có khi xuất/hoàn kho do đơn hàng; trống khi nhập/điều chỉnh tay. |
 | users → stock_movements | 0..1 – n | Người thực hiện thay đổi kho. |
+| books → book_ratings | 1 – n | Các đánh giá 1–5 sao của khách hàng đã mua sách. |
+| users → book_ratings | 1 – n | Mỗi user tối đa 1 đánh giá cho mỗi cuốn sách (`UK(book_id, user_id)`). |
 
 ## Danh sách các bảng
 > Cột `id` ở các bảng tự tăng mỗi khi insert dòng mới (Laravel tạo bằng `$table->id()`), nên không cần insert giá trị cho cột `id`.
@@ -299,6 +312,18 @@ erDiagram
 - `note`: ghi chú, VD "Nhập lô tháng 11", "Sách rách" — `VARCHAR(255)`, NULL
 - `created_at`: thời điểm thay đổi — `TIMESTAMP`
 
+### book_ratings
+> book_ratings(id [PK], book_id [FK → books.id], user_id [FK → users.id], rating, comment, created_at, updated_at)
+>
+> UK(book_id, user_id)
+- Bảng lưu đánh giá sản phẩm (1–5 sao) và nhận xét ngắn tùy chọn của khách hàng đã hoàn thành đơn mua sách (`orders.status = 'completed'`)
+- `id`: mã đánh giá, khóa chính — `BIGINT UNSIGNED`
+- `book_id`: khóa ngoại tham chiếu tới `books.id` — `BIGINT UNSIGNED`
+- `user_id`: khóa ngoại tham chiếu tới `users.id` — `BIGINT UNSIGNED`
+- `rating`: số sao đánh giá từ `1` đến `5` — `TINYINT UNSIGNED`
+- `comment`: nhận xét ngắn tùy chọn (tối đa 500 ký tự) — `VARCHAR(500)`, NULL
+- `created_at`, `updated_at`: thời điểm tạo/cập nhật đánh giá — `TIMESTAMP`
+
 ## Giá trị các cột
 
 | Cột | Giá trị |
@@ -309,6 +334,7 @@ erDiagram
 | `orders.payment_method` | `cod`, `bank_qr` |
 | `orders.payment_status` | `unpaid`, `paid`, `refunded` |
 | `stock_movements.type` | `import` (nhập), `sale` (bán), `cancel_return` (hoàn do hủy), `adjust` (kiểm kho) |
+| `book_ratings.rating` | `1` đến `5` (sao); sách chưa có đánh giá hiển thị `0.0` |
 
 ## Ví dụ code khởi tạo bảng users:
 
