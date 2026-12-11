@@ -29,7 +29,8 @@ class BookIndexRequest extends FormRequest
             'publisher' => ['nullable', 'string', 'max:255'],
             'min_price' => ['nullable', 'integer', 'min:0'],
             'max_price' => ['nullable', 'integer', 'min:0'],
-            'sort' => ['nullable', Rule::in(['newest', 'price_asc', 'price_desc', 'bestseller'])],
+            'min_rating' => ['nullable', 'integer', 'min:1', 'max:5'],
+            'sort' => ['nullable', Rule::in(['newest', 'price_asc', 'price_desc', 'bestseller', 'rating_desc'])],
         ];
     }
 
@@ -39,11 +40,14 @@ class BookIndexRequest extends FormRequest
     public function messages(): array
     {
         return [
-            'q.max' => 'Từ khóa tìm kiếm quá dài.',
-            'min_price.integer' => 'Giá "từ" phải là số.',
-            'max_price.integer' => 'Giá "đến" phải là số.',
-            'min_price.min' => 'Giá "từ" không được âm.',
-            'max_price.min' => 'Giá "đến" không được âm.',
+            'q.max' => __('Search keyword is too long.'),
+            'min_price.integer' => __('Minimum price must be a number.'),
+            'max_price.integer' => __('Maximum price must be a number.'),
+            'min_price.min' => __('Minimum price cannot be negative.'),
+            'max_price.min' => __('Maximum price cannot be negative.'),
+            'min_rating.integer' => __('Minimum rating must be between 1 and 5 stars.'),
+            'min_rating.min' => __('Minimum rating must be between 1 and 5 stars.'),
+            'min_rating.max' => __('Minimum rating must be between 1 and 5 stars.'),
         ];
     }
 
@@ -58,7 +62,7 @@ class BookIndexRequest extends FormRequest
             }
 
             if ($this->integer('min_price') > $this->integer('max_price')) {
-                $validator->errors()->add('min_price', 'Giá "từ" phải nhỏ hơn hoặc bằng giá "đến".');
+                $validator->errors()->add('min_price', __('Minimum price must be less than or equal to maximum price.'));
             }
         });
     }

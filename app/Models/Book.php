@@ -176,6 +176,48 @@ class Book extends Model
     }
 
     /**
+     * @return HasMany<BookRating, $this>
+     */
+    public function ratings(): HasMany
+    {
+        return $this->hasMany(BookRating::class);
+    }
+
+    public function averageRating(): float
+    {
+        if (array_key_exists('ratings_avg_rating', $this->attributes)) {
+            $raw = $this->attributes['ratings_avg_rating'];
+
+            return is_numeric($raw) ? round((float) $raw, 1) : 0.0;
+        }
+
+        if ($this->relationLoaded('ratings')) {
+            $avg = $this->ratings->avg('rating');
+
+            return is_numeric($avg) ? round((float) $avg, 1) : 0.0;
+        }
+
+        $avg = $this->ratings()->avg('rating');
+
+        return is_numeric($avg) ? round((float) $avg, 1) : 0.0;
+    }
+
+    public function ratingsCount(): int
+    {
+        if (array_key_exists('ratings_count', $this->attributes)) {
+            $raw = $this->attributes['ratings_count'];
+
+            return is_numeric($raw) ? (int) $raw : 0;
+        }
+
+        if ($this->relationLoaded('ratings')) {
+            return $this->ratings->count();
+        }
+
+        return $this->ratings()->count();
+    }
+
+    /**
      * Lấy khoảng giá nhỏ nhất và lớn nhất từ các biến thể đã nạp sẵn.
      *
      * @return array{min: int, max: int}

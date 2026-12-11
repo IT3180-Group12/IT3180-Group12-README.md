@@ -67,6 +67,14 @@ class User extends Authenticatable
         return $this->hasMany(StockMovement::class);
     }
 
+    /**
+     * @return HasMany<BookRating, $this>
+     */
+    public function bookRatings(): HasMany
+    {
+        return $this->hasMany(BookRating::class);
+    }
+
     public function initials(): string
     {
         $initials = Str::initials($this->name, true);
