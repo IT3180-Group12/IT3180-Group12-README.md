@@ -152,5 +152,14 @@
     "Decrease quantity": "Giảm số lượng",
     "Increase quantity": "Tăng số lượng",
     "Buy now": "Mua ngay",
-    "Processing...": "Đang xử lý..."
+    "Processing...": "Đang xử lý...",
+    "Cannot delete this category": "Không thể xóa danh mục này",
+    "This category still contains books.": "Danh mục này hiện vẫn còn sách liên kết.",
+    "Remove or move all books from this category before deleting it permanently.": "Hãy gỡ hoặc chuyển toàn bộ sách sang danh mục khác trước khi xóa vĩnh viễn.",
+    "Suggested action:": "Gợi ý:",
+    "Hide this category instead. Its books will no longer appear to customers while keeping all data intact.": "Bạn có thể ẩn danh mục này thay vì xóa. Sách thuộc danh mục sẽ tạm ẩn khỏi trang khách hàng nhưng dữ liệu vẫn được giữ an toàn.",
+    "Close": "Đóng",
+    "Hide category": "Chuyển sang Ẩn danh mục",
+    "Category hidden": "Đã chuyển sang Ẩn",
+    "Category \":name\" has been hidden. Its books will no longer appear to customers.": "Đã ẩn danh mục \":name\". Sách thuộc danh mục này sẽ tạm ẩn với khách hàng."
 }
