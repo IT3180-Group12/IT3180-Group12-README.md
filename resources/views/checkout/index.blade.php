@@ -28,7 +28,7 @@
                 </ol>
             </nav>
 
-            <h1 class="text-2xl font-bold tracking-tight text-ink sm:text-[32px] sm:leading-tight">
+            <h1 class="text-2xl font-bold tracking-tight text-ink sm:text-[2rem] sm:leading-tight">
                 Thanh toán
             </h1>
             <p class="mt-1 text-sm text-ink-muted">
@@ -37,7 +37,7 @@
         </div>
 
         @if ($errors->any())
-            <div class="mb-6 rounded-[10px] border border-danger/40 bg-surface p-4" role="alert">
+            <div class="mb-6 rounded-[0.625rem] border border-danger/40 bg-surface p-4" role="alert">
                 <div class="flex items-start gap-3">
                     <svg class="mt-0.5 size-5 shrink-0 text-danger" fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden="true">
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M12 9v3.75m9-.75a9 9 0 1 1-18 0 9 9 0 0 1 18 0Zm-9 3.75h.008v.008H12v-.008Z" />
@@ -78,7 +78,7 @@
                     {{-- Khối 1: Địa chỉ nhận hàng --}}
                     <section
                         aria-labelledby="checkout-address-heading"
-                        class="rounded-[10px] border border-line bg-surface p-5 sm:p-6"
+                        class="rounded-[0.625rem] border border-line bg-surface p-5 sm:p-6"
                     >
                         <div class="mb-4 flex items-center gap-2.5 border-b border-line pb-3">
                             <span class="flex size-6 items-center justify-center rounded-full bg-navy-soft text-xs font-semibold text-navy">
@@ -104,7 +104,7 @@
                     {{-- Khối 2: Phương thức thanh toán --}}
                     <section
                         aria-labelledby="checkout-payment-heading"
-                        class="rounded-[10px] border border-line bg-surface p-5 sm:p-6"
+                        class="rounded-[0.625rem] border border-line bg-surface p-5 sm:p-6"
                     >
                         <div class="mb-4 flex items-center gap-2.5 border-b border-line pb-3">
                             <span class="flex size-6 items-center justify-center rounded-full bg-navy-soft text-xs font-semibold text-navy">
@@ -121,7 +121,7 @@
                     {{-- Khối 3: Ghi chú đơn hàng --}}
                     <section
                         aria-labelledby="checkout-note-heading"
-                        class="rounded-[10px] border border-line bg-surface p-5 sm:p-6"
+                        class="rounded-[0.625rem] border border-line bg-surface p-5 sm:p-6"
                     >
                         <div class="mb-4 flex items-center gap-2.5 border-b border-line pb-3">
                             <span class="flex size-6 items-center justify-center rounded-full bg-navy-soft text-xs font-semibold text-navy">
@@ -181,7 +181,7 @@
                         <button
                             type="submit"
                             :disabled="submitting || !hasAddress"
-                            class="flex w-full cursor-pointer items-center justify-center gap-2 rounded-[10px] bg-brand px-5 py-3 text-sm font-semibold text-on-brand transition hover:bg-brand-hover disabled:cursor-not-allowed disabled:opacity-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-navy"
+                            class="flex w-full cursor-pointer items-center justify-center gap-2 rounded-[0.625rem] bg-brand px-5 py-3 text-sm font-semibold text-on-brand transition hover:bg-brand-hover disabled:cursor-not-allowed disabled:opacity-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-navy"
                         >
                             <template x-if="!submitting">
                                 <span>Đặt hàng</span>
@@ -217,7 +217,7 @@
             <div class="fixed inset-x-0 bottom-0 z-30 border-t border-line bg-paper/95 px-4 py-3 backdrop-blur-md lg:hidden">
                 <div class="mx-auto flex max-w-xl items-center justify-between gap-4">
                     <div>
-                        <span class="block text-[11px] font-medium text-ink-muted">Tổng thanh toán</span>
+                        <span class="block text-[0.6875rem] font-medium text-ink-muted">Tổng thanh toán</span>
                         <span class="text-lg font-bold tabular-nums text-navy">
                             {{ number_format((int) $total, 0, ',', '.') }} đ
                         </span>
@@ -226,7 +226,7 @@
                     <button
                         type="submit"
                         :disabled="submitting || !hasAddress"
-                        class="cursor-pointer rounded-[10px] bg-brand px-6 py-2.5 text-sm font-semibold text-on-brand transition hover:bg-brand-hover disabled:cursor-not-allowed disabled:opacity-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-navy"
+                        class="cursor-pointer rounded-[0.625rem] bg-brand px-6 py-2.5 text-sm font-semibold text-on-brand transition hover:bg-brand-hover disabled:cursor-not-allowed disabled:opacity-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-navy"
                     >
                         <span x-show="!submitting">Đặt hàng</span>
                         <span x-cloak x-show="submitting">Đang xử lý...</span>

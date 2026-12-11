@@ -68,7 +68,7 @@
                 document.body.removeChild(el);
             }
         }"
-        {{ $attributes->class(['rounded-[10px] border border-line bg-surface p-5 sm:p-6']) }}
+        {{ $attributes->class(['rounded-[0.625rem] border border-line bg-surface p-5 sm:p-6']) }}
     >
         <div class="flex flex-wrap items-center justify-between gap-2 border-b border-line pb-4">
             <div>
@@ -84,8 +84,8 @@
             </span>
         </div>
 
-        <div class="mt-5 grid gap-6 md:grid-cols-[240px_1fr]">
-            <div class="flex flex-col items-center justify-center rounded-[10px] border border-line bg-paper p-4 text-center">
+        <div class="mt-5 grid gap-6 md:grid-cols-[15rem_1fr]">
+            <div class="flex flex-col items-center justify-center rounded-[0.625rem] border border-line bg-paper p-4 text-center">
                 <div class="rounded-md bg-white p-3">
                     <img
                         src="{{ $bankTransfer['qr_image_url'] }}"
@@ -204,7 +204,7 @@
 @elseif ($paymentSummary['is_cod'])
     <section
         aria-label="{{ __('Cash on delivery instructions') }}"
-        {{ $attributes->class(['rounded-[10px] border border-line bg-surface p-5 sm:p-6']) }}
+        {{ $attributes->class(['rounded-[0.625rem] border border-line bg-surface p-5 sm:p-6']) }}
     >
         <div class="flex flex-wrap items-center justify-between gap-2 border-b border-line pb-4">
             <h2 class="text-base font-semibold text-ink sm:text-lg">
@@ -247,7 +247,7 @@
 
     <section
         aria-label="{{ __('Order payment information') }}"
-        {{ $attributes->class(['rounded-[10px] border border-line bg-surface p-5 sm:p-6']) }}
+        {{ $attributes->class(['rounded-[0.625rem] border border-line bg-surface p-5 sm:p-6']) }}
     >
         <div class="flex flex-wrap items-center justify-between gap-2 border-b border-line pb-4">
             <h2 class="text-base font-semibold text-ink sm:text-lg">

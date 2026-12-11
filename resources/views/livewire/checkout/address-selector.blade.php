@@ -29,7 +29,7 @@
                 <label
                     wire:key="checkout-address-{{ $address->id }}"
                     wire:click="selectAddress({{ $address->id }})"
-                    class="flex cursor-pointer items-start gap-3.5 rounded-[10px] border p-4 transition focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-navy {{ $isSelected ? 'border-navy bg-navy-soft/40' : 'border-line bg-paper hover:border-navy/60' }}"
+                    class="flex cursor-pointer items-start gap-3.5 rounded-[0.625rem] border p-4 transition focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-navy {{ $isSelected ? 'border-navy bg-navy-soft/40' : 'border-line bg-paper hover:border-navy/60' }}"
                 >
                     <span class="mt-0.5 flex h-5 items-center">
                         <input
@@ -46,7 +46,7 @@
                             <span class="text-sm font-semibold text-ink">{{ $address->recipient_name }}</span>
                             <span class="font-mono text-xs text-ink-muted">{{ $address->phone }}</span>
                             @if ($address->is_default)
-                                <span class="inline-flex items-center rounded-md bg-brand-soft px-2 py-0.5 text-[11px] font-medium text-ink">
+                                <span class="inline-flex items-center rounded-md bg-brand-soft px-2 py-0.5 text-[0.6875rem] font-medium text-ink">
                                     Mặc định
                                 </span>
                             @endif
@@ -97,7 +97,7 @@
     @endif
 
     @if ($showCreateForm || $addresses->isEmpty())
-        <div class="rounded-[10px] border border-line bg-paper p-4 sm:p-5">
+        <div class="rounded-[0.625rem] border border-line bg-paper p-4 sm:p-5">
             <h3 class="mb-4 text-sm font-semibold text-ink">
                 Thêm địa chỉ nhận hàng mới
             </h3>
@@ -235,7 +235,7 @@
                     <button
                         type="button"
                         wire:click="toggleCreateForm"
-                        class="cursor-pointer rounded-[10px] border border-line bg-surface px-4 py-2 text-xs font-medium text-ink transition hover:border-navy focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-navy"
+                        class="cursor-pointer rounded-[0.625rem] border border-line bg-surface px-4 py-2 text-xs font-medium text-ink transition hover:border-navy focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-navy"
                     >
                         Hủy
                     </button>
@@ -246,7 +246,7 @@
                     wire:click="saveNewAddress"
                     wire:loading.attr="disabled"
                     wire:target="saveNewAddress"
-                    class="cursor-pointer rounded-[10px] border border-navy bg-navy-soft px-4 py-2 text-xs font-semibold text-navy transition hover:bg-navy hover:text-paper disabled:cursor-not-allowed disabled:opacity-60 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-navy"
+                    class="cursor-pointer rounded-[0.625rem] border border-navy bg-navy-soft px-4 py-2 text-xs font-semibold text-navy transition hover:bg-navy hover:text-paper disabled:cursor-not-allowed disabled:opacity-60 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-navy"
                 >
                     <span wire:loading.remove wire:target="saveNewAddress">Lưu địa chỉ này</span>
                     <span wire:loading wire:target="saveNewAddress">Đang lưu...</span>

@@ -10,7 +10,7 @@
     $itemCollection = collect($items);
 @endphp
 
-<div class="rounded-[10px] border border-line bg-surface p-5">
+<div class="rounded-[0.625rem] border border-line bg-surface p-5">
     <div class="flex items-center justify-between gap-3 border-b border-line pb-3.5">
         <h2 class="text-base font-semibold text-ink">
             Tóm tắt đơn hàng ({{ $itemCollection->count() }})
@@ -53,7 +53,7 @@
                             class="h-full w-full object-cover"
                             onerror="this.src='{{ asset('images/book-placeholder.svg') }}'"
                         >
-                        <span class="absolute right-0.5 bottom-0.5 rounded bg-night px-1 py-0.5 font-mono text-[10px] font-medium text-on-night">
+                        <span class="absolute right-0.5 bottom-0.5 rounded bg-night px-1 py-0.5 font-mono text-[0.625rem] font-medium text-on-night">
                             x{{ $quantity }}
                         </span>
                     </div>
@@ -64,7 +64,7 @@
                         {{ $title }}
                     </p>
                     <div class="mt-1 flex flex-wrap items-center gap-2 text-xs">
-                        <span class="inline-flex items-center rounded-md px-2 py-0.5 text-[11px] font-medium {{ $isHardcover ? 'bg-brand-soft text-ink' : 'bg-navy-soft text-navy' }}">
+                        <span class="inline-flex items-center rounded-md px-2 py-0.5 text-[0.6875rem] font-medium {{ $isHardcover ? 'bg-brand-soft text-ink' : 'bg-navy-soft text-navy' }}">
                             {{ $coverLabel }}
                         </span>
                         <span class="tabular-nums text-ink-muted">

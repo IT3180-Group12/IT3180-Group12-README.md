@@ -58,7 +58,7 @@
             </a>
         </div>
     @else
-        <div class="grid gap-8 lg:grid-cols-[1fr_340px]">
+        <div class="grid gap-8 lg:grid-cols-[1fr_21.25rem]">
             <section aria-label="Danh sách sản phẩm trong giỏ">
                 <div class="mb-3 flex flex-wrap items-center justify-between gap-2">
                     <span class="text-sm font-medium text-zinc-700 dark:text-zinc-300">
