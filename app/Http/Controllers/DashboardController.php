@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Concerns\ProfileValidationRules;
 use App\Models\Address;
 use App\Models\BookCover;
 use App\Models\Order;
@@ -12,12 +13,13 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
-use Illuminate\Validation\Rule;
 use Illuminate\Validation\Rules\Password;
 use Illuminate\View\View;
 
 class DashboardController extends Controller
 {
+    use ProfileValidationRules;
+
     public function index(Request $request): View|RedirectResponse
     {
         /** @var User $user */
@@ -101,7 +103,12 @@ class DashboardController extends Controller
                 return [
                     'id' => $address->id,
                     'name' => $address->recipient_name,
+                    'recipient_name' => $address->recipient_name,
                     'phone' => $address->phone,
+                    'province' => $address->province,
+                    'district' => $address->district,
+                    'ward' => $address->ward,
+                    'street' => $address->street,
                     'line' => implode(', ', $parts),
                     'default' => (bool) $address->is_default,
                 ];
@@ -118,31 +125,35 @@ class DashboardController extends Controller
 
     public function updateProfile(Request $request): RedirectResponse
     {
+        $request->session()->flash('dashboard_tab', 'ho-so');
+
         /** @var User $user */
         $user = $request->user();
 
+        $request->merge(['phone' => $this->normalizePhone($request->input('phone'))]);
+
         $validated = $request->validate([
-            'name' => ['required', 'string', 'max:255'],
-            'email' => ['required', 'string', 'email', 'max:255', Rule::unique('users', 'email')->ignore($user->id)],
-            'phone' => ['nullable', 'string', 'max:15'],
+            'name' => $this->nameRules(),
+            'phone' => $this->phoneRules(),
             'avatar' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:2048'],
+        ], [
+            'phone.regex' => __('The phone number must have 10 digits and start with 03, 05, 07, 08 or 09.'),
         ]);
 
         if ($request->hasFile('avatar')) {
-            if ($user->avatar) {
-                Storage::disk('public')->delete($user->avatar);
-            }
             $avatarPath = $request->file('avatar')->store('avatars', 'public');
-            $user->avatar = $avatarPath !== false ? $avatarPath : null;
-        }
 
-        if ($user->email !== $validated['email']) {
-            $user->email_verified_at = null;
+            if ($avatarPath !== false) {
+                if ($user->avatar) {
+                    Storage::disk('public')->delete($user->avatar);
+                }
+
+                $user->avatar = $avatarPath;
+            }
         }
 
         $user->name = $validated['name'];
-        $user->email = $validated['email'];
-        $user->phone = $validated['phone'] ?? null;
+        $user->phone = $validated['phone'];
         $user->save();
 
         return back()
@@ -150,19 +161,41 @@ class DashboardController extends Controller
             ->with('status', __('Profile information updated.'));
     }
 
-    public function storeAddress(Request $request): RedirectResponse
+    public function destroyAvatar(Request $request): RedirectResponse
     {
         /** @var User $user */
         $user = $request->user();
 
-        $validated = $request->validate([
+        if ($user->avatar) {
+            Storage::disk('public')->delete($user->avatar);
+            $user->avatar = null;
+            $user->save();
+        }
+
+        return back()
+            ->with('dashboard_tab', 'ho-so')
+            ->with('status', __('Profile photo removed.'));
+    }
+
+    public function storeAddress(Request $request): RedirectResponse
+    {
+        $request->session()->flash('dashboard_tab', 'so-dia-chi');
+
+        /** @var User $user */
+        $user = $request->user();
+
+        $request->merge(['phone' => $this->normalizePhone($request->input('phone'))]);
+
+        $validated = $request->validateWithBag('address', [
             'recipient_name' => ['required', 'string', 'max:255'],
-            'phone' => ['required', 'string', 'max:15'],
+            'phone' => ['required', ...$this->phoneRules()],
             'province' => ['required', 'string', 'max:100'],
             'district' => ['nullable', 'string', 'max:100'],
             'ward' => ['required', 'string', 'max:100'],
             'street' => ['required', 'string', 'max:255'],
             'is_default' => ['nullable', 'boolean'],
+        ], [
+            'phone.regex' => __('The phone number must have 10 digits and start with 03, 05, 07, 08 or 09.'),
         ]);
 
         DB::transaction(function () use ($user, $validated): void {
@@ -189,11 +222,45 @@ class DashboardController extends Controller
             ->with('status', __('New address added.'));
     }
 
+    public function updateAddress(Request $request, Address $address): RedirectResponse
+    {
+        abort_unless((int) $address->user_id === (int) $request->user()->id, 403);
+
+        $request->session()->flash('dashboard_tab', 'so-dia-chi');
+        $request->session()->flash('dashboard_editing_address', $address->id);
+
+        $request->merge(['phone' => $this->normalizePhone($request->input('phone'))]);
+
+        $validated = $request->validateWithBag('addressEdit', [
+            'recipient_name' => ['required', 'string', 'max:255'],
+            'phone' => ['required', ...$this->phoneRules()],
+            'province' => ['required', 'string', 'max:100'],
+            'district' => ['nullable', 'string', 'max:100'],
+            'ward' => ['required', 'string', 'max:100'],
+            'street' => ['required', 'string', 'max:255'],
+        ], [
+            'phone.regex' => __('The phone number must have 10 digits and start with 03, 05, 07, 08 or 09.'),
+        ]);
+
+        $address->update([
+            'recipient_name' => $validated['recipient_name'],
+            'phone' => $validated['phone'],
+            'province' => $validated['province'],
+            'district' => filled($validated['district'] ?? null) ? $validated['district'] : null,
+            'ward' => $validated['ward'],
+            'street' => $validated['street'],
+        ]);
+
+        return back()
+            ->with('dashboard_tab', 'so-dia-chi')
+            ->with('status', __('Address updated.'));
+    }
+
     public function setDefaultAddress(Request $request, Address $address): RedirectResponse
     {
         /** @var User $user */
         $user = $request->user();
-        abort_if($address->user_id !== $user->id, 403);
+        abort_unless((int) $address->user_id === (int) $user->id, 403);
 
         DB::transaction(function () use ($user, $address): void {
             $user->addresses()->update(['is_default' => false]);
@@ -209,7 +276,7 @@ class DashboardController extends Controller
     {
         /** @var User $user */
         $user = $request->user();
-        abort_if($address->user_id !== $user->id, 403);
+        abort_unless((int) $address->user_id === (int) $user->id, 403);
 
         DB::transaction(function () use ($user, $address): void {
             $wasDefault = (bool) $address->is_default;
@@ -230,6 +297,8 @@ class DashboardController extends Controller
 
     public function updatePassword(Request $request): RedirectResponse
     {
+        $request->session()->flash('dashboard_tab', 'bao-mat');
+
         $validated = $request->validate([
             'current_password' => ['required', 'current_password'],
             'password' => ['required', 'confirmed', Password::defaults()],
@@ -246,7 +315,7 @@ class DashboardController extends Controller
 
     public function showOrder(Request $request, Order $order): View
     {
-        abort_if($order->user_id !== $request->user()->id, 403);
+        abort_unless((int) $order->user_id === (int) $request->user()->id, 403);
 
         $order->load(['items.book']);
 
@@ -257,6 +326,8 @@ class DashboardController extends Controller
 
     public function destroyAccount(Request $request): RedirectResponse
     {
+        $request->session()->flash('dashboard_tab', 'bao-mat');
+
         /** @var User $user */
         $user = $request->user();
 
@@ -264,27 +335,30 @@ class DashboardController extends Controller
             'password' => ['required', 'current_password'],
         ]);
 
-        $hasActiveOrders = $user->orders()
-            ->whereIn('status', [
-                Order::STATUS_PENDING,
-                Order::STATUS_CONFIRMED,
-                Order::STATUS_SHIPPING,
-            ])
-            ->exists();
+        $avatar = $user->avatar;
 
-        if ($hasActiveOrders) {
-            return back()
-                ->with('dashboard_tab', 'bao-mat')
-                ->withErrors(['password' => __('Cannot delete your account while you still have active or shipping orders.')], 'accountDeletion');
+        $deleted = DB::transaction(function () use ($user): bool {
+            $locked = User::query()->lockForUpdate()->findOrFail($user->id);
+
+            if ($locked->orders()->exists()) {
+                return false;
+            }
+
+            return (bool) $locked->delete();
+        });
+
+        if (! $deleted) {
+            return back()->withErrors(
+                ['password' => __('This account could not be deleted. Accounts with existing orders must be retained.')],
+                'accountDeletion',
+            );
         }
 
-        if ($user->avatar) {
-            Storage::disk('public')->delete($user->avatar);
+        if ($avatar) {
+            Storage::disk('public')->delete($avatar);
         }
 
         Auth::logout();
-
-        $user->delete();
 
         $request->session()->invalidate();
         $request->session()->regenerateToken();

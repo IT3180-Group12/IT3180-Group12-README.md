@@ -26,6 +26,8 @@ class OrderService
      *
      * Gọi lại với cùng $checkoutToken sẽ trả về đúng đơn đã tạo, không tạo đơn thứ hai.
      *
+     * @param  list<int>|null  $selectedCoverIds
+     *
      * @throws OrderPlacementException
      */
     public function placeOrder(
@@ -34,6 +36,7 @@ class OrderService
         string $paymentMethod,
         ?string $note,
         string $checkoutToken,
+        ?array $selectedCoverIds = null,
     ): Order {
         // 1. Chống đặt trùng: token này đã tạo đơn rồi thì trả lại chính đơn đó
         $existingOrder = $this->findOrderByToken($user, $checkoutToken);
@@ -42,7 +45,7 @@ class OrderService
         }
 
         if (! in_array($paymentMethod, $this->paymentService->allowedMethodCodes(), true)) {
-            throw new OrderPlacementException('Phương thức thanh toán không hợp lệ.');
+            throw new OrderPlacementException(__('Invalid payment method.'));
         }
 
         // 2. Địa chỉ phải thuộc về chính khách đang đặt
@@ -52,13 +55,13 @@ class OrderService
             ->first();
 
         if (! $address instanceof Address) {
-            throw new OrderPlacementException('Địa chỉ nhận hàng không hợp lệ.');
+            throw new OrderPlacementException(__('Invalid shipping address.'));
         }
 
         try {
             // attempts = 3: MySQL hủy một bên khi 2 đơn chặn nhau (deadlock), Laravel tự chạy lại
             return DB::transaction(
-                fn (): Order => $this->createOrderInTransaction($user, $address, $paymentMethod, $note, $checkoutToken),
+                fn (): Order => $this->createOrderInTransaction($user, $address, $paymentMethod, $note, $checkoutToken, $selectedCoverIds),
                 3,
             );
         } catch (UniqueConstraintViolationException $exception) {
@@ -88,16 +91,16 @@ class OrderService
                 ->first();
 
             if (! $lockedOrder instanceof Order || (int) $lockedOrder->user_id !== (int) $user->id) {
-                throw new OrderCancellationException('Không tìm thấy đơn hàng.');
+                throw new OrderCancellationException(__('Order not found.'));
             }
 
             if ($lockedOrder->status === Order::STATUS_CANCELLED) {
-                throw new OrderCancellationException('Đơn hàng này đã được hủy trước đó.');
+                throw new OrderCancellationException(__('This order has already been cancelled.'));
             }
 
             if (! $lockedOrder->canBeCancelledByCustomer()) {
                 throw new OrderCancellationException(
-                    'Đơn hàng đã được shop xác nhận nên không thể tự hủy. Vui lòng liên hệ shop để được hỗ trợ.'
+                    __('This order has been confirmed by the shop and can no longer be cancelled. Please contact the shop for help.')
                 );
             }
 
@@ -119,21 +122,42 @@ class OrderService
         }, 3);
     }
 
+    /**
+     * @param  list<int>|null  $selectedCoverIds
+     */
     private function createOrderInTransaction(
         User $user,
         Address $address,
         string $paymentMethod,
         ?string $note,
         string $checkoutToken,
+        ?array $selectedCoverIds = null,
     ): Order {
-        // 3. Đọc giỏ của khách
+        $normalizedCoverIds = null;
+
+        if ($selectedCoverIds !== null) {
+            $normalizedCoverIds = array_values(array_unique(array_filter(
+                array_map('intval', $selectedCoverIds),
+                fn (int $id): bool => $id > 0,
+            )));
+
+            if ($normalizedCoverIds === []) {
+                throw new OrderPlacementException(__('Please select at least one item to proceed to checkout.'));
+            }
+        }
+
+        // 3. Khóa các dòng giỏ hàng của khách để đọc tồn kho mới nhất
         $cartItems = CartItem::query()
             ->whereHas('cart', fn ($query) => $query->where('user_id', $user->id))
+            ->when(
+                $normalizedCoverIds !== null,
+                fn ($query) => $query->whereIn('book_cover_id', $normalizedCoverIds),
+            )
             ->orderBy('book_cover_id')
             ->get();
 
         if ($cartItems->isEmpty()) {
-            throw new OrderPlacementException('Giỏ hàng đang trống.');
+            throw new OrderPlacementException(__('The cart is empty.'));
         }
 
         // 4. Khóa các loại bìa theo thứ tự id tăng dần, đọc tồn kho mới nhất
@@ -158,24 +182,23 @@ class OrderService
             $cover = $covers->get($item->book_cover_id);
 
             if (! $cover instanceof BookCover || ! in_array($cover->book_id, $visibleBookIds, true)) {
-                $problems[] = 'Một sách trong giỏ hiện không còn bán, vui lòng xóa khỏi giỏ.';
+                $problems[] = __('A book in your cart is no longer available. Please remove it from your cart.');
 
                 continue;
             }
 
             if ($cover->stock < $item->quantity) {
-                $problems[] = sprintf(
-                    '"%s" (%s) chỉ còn %d cuốn, giỏ đang có %d.',
-                    $cover->book->title,
-                    $cover->coverLabel(),
-                    $cover->stock,
-                    $item->quantity,
-                );
+                $problems[] = __('":title" (:cover) only has :stock left, while your cart has :quantity.', [
+                    'title' => $cover->book->title,
+                    'cover' => $cover->coverLabel(),
+                    'stock' => $cover->stock,
+                    'quantity' => $item->quantity,
+                ]);
             }
         }
 
         if ($problems !== []) {
-            throw new OrderPlacementException('Không thể đặt hàng, vui lòng chỉnh lại giỏ.', $problems);
+            throw new OrderPlacementException(__('Unable to place order. Please update your cart.'), $problems);
         }
 
         // 6. Tính tiền theo giá hiện tại trong DB (BR-07), không tin giá phía trình duyệt

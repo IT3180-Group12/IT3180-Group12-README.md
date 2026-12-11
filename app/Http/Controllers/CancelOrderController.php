@@ -28,6 +28,6 @@ class CancelOrderController extends Controller
             return back()->withErrors(['order' => $exception->getMessage()]);
         }
 
-        return back()->with('status', "Đã hủy đơn {$order->code}. Tồn kho đã được hoàn lại.");
+        return back()->with('status', __('Order :code has been cancelled. Stock has been restored.', ['code' => $order->code]));
     }
 }

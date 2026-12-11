@@ -28,7 +28,7 @@
     x-data="{ selected: @js($currentSelected) }"
 >
     <legend class="{{ $showLegend ? 'text-base font-semibold text-ink' : 'sr-only' }}">
-        Phương thức thanh toán
+        {{ __('Payment method') }}
     </legend>
 
     <div class="space-y-3">

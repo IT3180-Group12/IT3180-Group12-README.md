@@ -66,6 +66,12 @@
             </div>
         @endif
 
+        @error('order')
+            <div class="border border-danger/30 bg-white px-4 py-3 text-[13px] text-danger">
+                {{ $message }}
+            </div>
+        @enderror
+
         {{-- Thanh tiến trình trạng thái --}}
         @if ($isCancelled)
             <div class="border border-line bg-white px-6 py-5 text-sm text-ink">

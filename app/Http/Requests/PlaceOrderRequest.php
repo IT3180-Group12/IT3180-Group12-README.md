@@ -26,6 +26,8 @@ class PlaceOrderRequest extends FormRequest
             'payment_method' => ['required', Rule::in(app(PaymentService::class)->allowedMethodCodes())],
             'note' => ['nullable', 'string', 'max:500'],
             'checkout_token' => ['required', 'string', 'max:64'],
+            'selected_cover_ids' => ['sometimes', 'array'],
+            'selected_cover_ids.*' => ['integer', 'min:1'],
         ];
     }
 
@@ -35,10 +37,10 @@ class PlaceOrderRequest extends FormRequest
     public function attributes(): array
     {
         return [
-            'address_id' => 'địa chỉ nhận hàng',
-            'payment_method' => 'phương thức thanh toán',
-            'note' => 'ghi chú',
-            'checkout_token' => 'phiên thanh toán',
+            'address_id' => __('shipping address'),
+            'payment_method' => __('payment method'),
+            'note' => __('note'),
+            'checkout_token' => __('checkout session'),
         ];
     }
 }

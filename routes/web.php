@@ -4,6 +4,7 @@ use App\Http\Controllers\Admin\CategoryController;
 use App\Http\Controllers\BookCatalogController;
 use App\Http\Controllers\BookController;
 use App\Http\Controllers\CancelOrderController;
+use App\Http\Controllers\CartController;
 use App\Http\Controllers\CheckoutController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\LocaleController;
@@ -36,13 +37,15 @@ Route::get('sach/{slug}', [BookCatalogController::class, 'show'])
     ->name('books.show');
 
 // Task 2.1.3 - GH-01: trang giỏ hàng tương tác cho khách vãng lai và khách đăng nhập
-Route::view('gio-hang', 'cart.index', ['title' => 'Giỏ hàng'])
+Route::get('gio-hang', CartController::class)
     ->name('cart.index');
 
 Route::middleware(['auth', 'verified'])->group(function () {
     Route::get('dashboard', [DashboardController::class, 'index'])->name('dashboard');
     Route::patch('dashboard/profile', [DashboardController::class, 'updateProfile'])->name('dashboard.profile.update');
+    Route::delete('dashboard/avatar', [DashboardController::class, 'destroyAvatar'])->name('dashboard.avatar.destroy');
     Route::post('dashboard/addresses', [DashboardController::class, 'storeAddress'])->name('dashboard.addresses.store');
+    Route::patch('dashboard/addresses/{address}', [DashboardController::class, 'updateAddress'])->name('dashboard.addresses.update');
     Route::patch('dashboard/addresses/{address}/default', [DashboardController::class, 'setDefaultAddress'])->name('dashboard.addresses.default');
     Route::delete('dashboard/addresses/{address}', [DashboardController::class, 'destroyAddress'])->name('dashboard.addresses.destroy');
     Route::put('dashboard/password', [DashboardController::class, 'updatePassword'])->name('dashboard.password.update');
