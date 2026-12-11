@@ -2,7 +2,7 @@
     'activeStep' => 2,
 ])
 
-<nav aria-label="Tiến trình đặt hàng" class="mb-6">
+<nav aria-label="{{ __('Checkout progress') }}" class="mb-6">
     <ol class="flex items-center justify-center gap-2 text-xs font-medium sm:gap-4 sm:text-sm">
         {{-- Bước 1: Giỏ hàng --}}
         <li class="flex items-center gap-1.5 sm:gap-2 {{ $activeStep > 1 ? 'text-success' : ($activeStep === 1 ? 'font-semibold text-ink' : 'text-ink-muted') }}">
@@ -16,7 +16,7 @@
                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.2" d="m4.5 12.75 6 6 9-13.5" />
                         </svg>
                     </span>
-                    <span>Giỏ hàng</span>
+                    <span>{{ __('Cart') }}</span>
                 </a>
             @else
                 <span class="flex size-6 items-center justify-center rounded-full border text-xs sm:size-7 {{ $activeStep > 1 ? 'border-success/40 bg-surface text-success' : 'border-line bg-surface text-ink-muted' }}">
@@ -28,7 +28,7 @@
                         1
                     @endif
                 </span>
-                <span>Giỏ hàng</span>
+                <span>{{ __('Cart') }}</span>
             @endif
         </li>
 
@@ -45,7 +45,7 @@
                     2
                 @endif
             </span>
-            <span>Thanh toán</span>
+            <span>{{ __('Checkout') }}</span>
         </li>
 
         <li class="h-px w-5 bg-line sm:w-10" aria-hidden="true"></li>
@@ -61,7 +61,7 @@
                     3
                 @endif
             </span>
-            <span>Hoàn tất</span>
+            <span>{{ __('Complete') }}</span>
         </li>
     </ol>
 </nav>
