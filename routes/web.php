@@ -5,12 +5,24 @@ use App\Http\Controllers\BookCatalogController;
 use App\Http\Controllers\BookController;
 use App\Http\Controllers\CancelOrderController;
 use App\Http\Controllers\CheckoutController;
+use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\LocaleController;
 use App\Http\Middleware\SetLocale;
 use App\Livewire\Admin\Categories\Index as CategoryIndex;
+use App\Models\Book;
 use Illuminate\Support\Facades\Route;
 
-Route::view('/', 'welcome')->name('home');
+Route::get('/', function () {
+    return view('welcome', [
+        'title' => 'Trang chủ',
+        'books' => Book::query()
+            ->visibleToCustomers()
+            ->with(['category', 'covers'])
+            ->latest('id')
+            ->take(8)
+            ->get(),
+    ]);
+})->name('home');
 // Language switcher: /language/vi, /language/en (other values → 404)
 Route::get('language/{locale}', LocaleController::class)
     ->whereIn('locale', SetLocale::SUPPORTED)
@@ -28,13 +40,20 @@ Route::view('gio-hang', 'cart.index', ['title' => 'Giỏ hàng'])
     ->name('cart.index');
 
 Route::middleware(['auth', 'verified'])->group(function () {
-    Route::view('dashboard', 'dashboard')->name('dashboard');
+    Route::get('dashboard', [DashboardController::class, 'index'])->name('dashboard');
+    Route::patch('dashboard/profile', [DashboardController::class, 'updateProfile'])->name('dashboard.profile.update');
+    Route::post('dashboard/addresses', [DashboardController::class, 'storeAddress'])->name('dashboard.addresses.store');
+    Route::patch('dashboard/addresses/{address}/default', [DashboardController::class, 'setDefaultAddress'])->name('dashboard.addresses.default');
+    Route::delete('dashboard/addresses/{address}', [DashboardController::class, 'destroyAddress'])->name('dashboard.addresses.destroy');
+    Route::put('dashboard/password', [DashboardController::class, 'updatePassword'])->name('dashboard.password.update');
+    Route::delete('dashboard/account', [DashboardController::class, 'destroyAccount'])->name('dashboard.account.destroy');
 });
 
 // Task 2.2.1 & 2.2.3 - DH-01, DH-02: thanh toán và đặt hàng, yêu cầu đăng nhập
 Route::middleware('auth')->group(function () {
     Route::get('thanh-toan', [CheckoutController::class, 'index'])->name('checkout.index');
     Route::post('dat-hang', [CheckoutController::class, 'store'])->name('orders.store');
+    Route::get('don-hang/{order:code}', [DashboardController::class, 'showOrder'])->name('orders.show');
     Route::get('don-hang/{order:code}/thanh-cong', [CheckoutController::class, 'success'])->name('orders.success');
     Route::patch('don-hang/{order:code}/huy', CancelOrderController::class)->name('orders.cancel');
 });
