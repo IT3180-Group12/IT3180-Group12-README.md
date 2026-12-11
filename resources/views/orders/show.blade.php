@@ -55,7 +55,7 @@
         {{-- Tiêu đề + Badge trạng thái --}}
         <div class="flex flex-wrap items-center gap-3">
             <h1 class="text-2xl font-bold text-ink">{{ __('Order details #:code', ['code' => $order->code]) }}</h1>
-            <span class="rounded-full px-3 py-1 text-xs font-medium {{ $isCancelled ? 'bg-neutral-200 text-ink-muted' : 'bg-brand/10 text-brand' }}">
+            <span class="rounded-full px-3 py-1 text-xs font-medium {{ $isCancelled ? 'bg-surface text-ink-muted' : 'bg-brand/10 text-brand' }}">
                 {{ $statusLabel }}
             </span>
         </div>
@@ -85,12 +85,12 @@
                             @if ($index > 0)
                                 <span
                                     aria-hidden="true"
-                                    class="absolute right-1/2 top-4 hidden h-0.5 w-full sm:block {{ $index <= $currentStep ? 'bg-brand' : 'bg-[#d6cfc7]' }}"
+                                    class="absolute right-1/2 top-4 hidden h-0.5 w-full sm:block {{ $index <= $currentStep ? 'bg-brand' : 'bg-line' }}"
                                 ></span>
                             @endif
 
                             {{-- Nút tròn trạng thái --}}
-                            <span class="relative z-10 flex size-8 items-center justify-center rounded-full {{ $done ? 'bg-brand text-white' : ($active ? 'border-2 border-brand bg-white' : 'bg-[#d6cfc7]') }}">
+                            <span class="relative z-10 flex size-8 items-center justify-center rounded-full {{ $done ? 'bg-brand text-white' : ($active ? 'border-2 border-brand bg-white' : 'bg-line') }}">
                                 @if ($done)
                                     <svg class="size-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5" aria-hidden="true">
                                         <path stroke-linecap="round" stroke-linejoin="round" d="m4.5 12.75 6 6 9-13.5" />
@@ -115,7 +115,7 @@
             {{-- Cột trái: Địa chỉ + Sản phẩm đã đặt --}}
             <div class="space-y-6 lg:col-span-8">
                 {{-- Địa chỉ nhận hàng --}}
-                <section class="bg-[#ece8e1] p-6">
+                <section class="bg-surface p-6">
                     <h2 class="text-base font-bold text-ink">{{ __('Shipping address') }}</h2>
                     <div class="mt-3 space-y-1 text-[13px] text-ink">
                         <p class="font-medium">{{ $order->recipient_name }} · {{ $order->phone }}</p>
@@ -127,7 +127,7 @@
                 </section>
 
                 {{-- Sản phẩm đã đặt --}}
-                <section class="bg-[#ece8e1] p-6">
+                <section class="bg-surface p-6">
                     <h2 class="text-base font-bold text-ink">{{ __('Ordered items') }}</h2>
 
                     <div class="mt-4 hidden grid-cols-[minmax(0,1fr)_90px_120px] border-b border-line pb-2.5 text-xs text-ink-muted sm:grid">
@@ -175,7 +175,7 @@
 
             {{-- Cột phải: Tổng kết đơn hàng + Nút hủy --}}
             <div class="space-y-4 lg:col-span-4">
-                <section class="bg-[#ece8e1] p-6">
+                <section class="bg-surface p-6">
                     <h2 class="text-base font-bold text-ink">{{ __('Order summary') }}</h2>
 
                     <dl class="mt-4 space-y-2.5 text-[13px]">

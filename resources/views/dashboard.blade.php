@@ -48,7 +48,7 @@
                                 <a
                                     href="#{{ $key }}"
                                     class="block py-1.5"
-                                    :class="page === '{{ $key }}' ? 'font-bold text-[#9b1c31]' : 'text-ink-muted hover:text-ink'"
+                                    :class="page === '{{ $key }}' ? 'font-bold text-brand' : 'text-ink-muted hover:text-ink'"
                                 >{{ $label }}</a>
                             @endforeach
                         </nav>
@@ -58,7 +58,7 @@
                         <a
                             href="#don-mua"
                             class="block py-1.5 text-sm"
-                            :class="page === 'don-mua' ? 'font-bold text-[#9b1c31]' : 'text-ink-muted hover:text-ink'"
+                            :class="page === 'don-mua' ? 'font-bold text-brand' : 'text-ink-muted hover:text-ink'"
                         >{{ __('My orders') }}</a>
                     </div>
 
