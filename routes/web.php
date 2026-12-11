@@ -42,7 +42,9 @@ Route::view('gio-hang', 'cart.index', ['title' => 'Giỏ hàng'])
 Route::middleware(['auth', 'verified'])->group(function () {
     Route::get('dashboard', [DashboardController::class, 'index'])->name('dashboard');
     Route::patch('dashboard/profile', [DashboardController::class, 'updateProfile'])->name('dashboard.profile.update');
+    Route::delete('dashboard/avatar', [DashboardController::class, 'destroyAvatar'])->name('dashboard.avatar.destroy');
     Route::post('dashboard/addresses', [DashboardController::class, 'storeAddress'])->name('dashboard.addresses.store');
+    Route::patch('dashboard/addresses/{address}', [DashboardController::class, 'updateAddress'])->name('dashboard.addresses.update');
     Route::patch('dashboard/addresses/{address}/default', [DashboardController::class, 'setDefaultAddress'])->name('dashboard.addresses.default');
     Route::delete('dashboard/addresses/{address}', [DashboardController::class, 'destroyAddress'])->name('dashboard.addresses.destroy');
     Route::put('dashboard/password', [DashboardController::class, 'updatePassword'])->name('dashboard.password.update');

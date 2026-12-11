@@ -88,16 +88,16 @@ class OrderService
                 ->first();
 
             if (! $lockedOrder instanceof Order || (int) $lockedOrder->user_id !== (int) $user->id) {
-                throw new OrderCancellationException('Không tìm thấy đơn hàng.');
+                throw new OrderCancellationException(__('Order not found.'));
             }
 
             if ($lockedOrder->status === Order::STATUS_CANCELLED) {
-                throw new OrderCancellationException('Đơn hàng này đã được hủy trước đó.');
+                throw new OrderCancellationException(__('This order has already been cancelled.'));
             }
 
             if (! $lockedOrder->canBeCancelledByCustomer()) {
                 throw new OrderCancellationException(
-                    'Đơn hàng đã được shop xác nhận nên không thể tự hủy. Vui lòng liên hệ shop để được hỗ trợ.'
+                    __('This order has been confirmed by the shop and can no longer be cancelled. Please contact the shop for help.')
                 );
             }
 

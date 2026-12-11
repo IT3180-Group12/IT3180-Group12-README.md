@@ -13,10 +13,10 @@
             </div>
 
             <h1 class="text-2xl font-bold tracking-tight text-ink sm:text-[32px] sm:leading-tight">
-                Đặt hàng thành công
+                {{ __('Order placed successfully') }}
             </h1>
             <p class="mx-auto mt-2 max-w-lg text-sm text-ink-muted">
-                Cảm ơn bạn đã đặt sách tại README.md. Đơn hàng của bạn đã được ghi nhận và đang chờ xác nhận.
+                {{ __('Thank you for ordering at README.md. Your order has been recorded and is awaiting confirmation.') }}
             </p>
 
             <div
@@ -47,24 +47,31 @@
                     }
                 }"
             >
-                <span class="text-xs font-medium text-ink-muted">Mã đơn hàng:</span>
+                <span class="text-xs font-medium text-ink-muted">{{ __('Order code:') }}</span>
                 <span class="font-mono text-base font-semibold text-ink">{{ $order->code }}</span>
                 <button
                     type="button"
                     x-on:click="copyCode(@js($order->code))"
                     class="cursor-pointer rounded-md border border-line bg-surface px-2.5 py-1 text-xs font-medium text-ink transition hover:border-navy focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-navy"
                 >
-                    <span x-show="!copied">Sao chép</span>
-                    <span x-cloak x-show="copied" class="text-success">Đã chép</span>
+                    <span x-show="!copied">{{ __('Copy') }}</span>
+                    <span x-cloak x-show="copied" class="text-success">{{ __('Copied') }}</span>
                 </button>
                 <span class="inline-flex items-center rounded-md bg-navy-soft px-2 py-0.5 text-xs font-medium text-navy">
-                    {{ $order->statusLabel() }}
+                    {{ match ($order->status) {
+                        \App\Models\Order::STATUS_PENDING => __('Pending'),
+                        \App\Models\Order::STATUS_CONFIRMED => __('Confirmed'),
+                        \App\Models\Order::STATUS_SHIPPING => __('Shipping'),
+                        \App\Models\Order::STATUS_COMPLETED => __('Completed'),
+                        \App\Models\Order::STATUS_CANCELLED => __('Cancelled'),
+                        default => __($order->statusLabel()),
+                    } }}
                 </span>
             </div>
 
             @if ($order->created_at)
                 <p class="mt-3 text-xs text-ink-muted">
-                    Thời gian đặt: {{ $order->created_at->timezone('Asia/Ho_Chi_Minh')->format('H:i d/m/Y') }}
+                    {{ __('Ordered at: :time', ['time' => $order->created_at->timezone('Asia/Ho_Chi_Minh')->format('H:i d/m/Y')]) }}
                 </p>
             @endif
         </section>
@@ -81,28 +88,28 @@
                 class="rounded-[10px] border border-line bg-surface p-5"
             >
                 <h2 id="order-recipient-heading" class="border-b border-line pb-3.5 text-base font-semibold text-ink">
-                    Thông tin người nhận
+                    {{ __('Recipient information') }}
                 </h2>
 
                 <dl class="mt-3.5 space-y-3 text-sm">
                     <div>
-                        <dt class="text-xs text-ink-muted">Người nhận</dt>
+                        <dt class="text-xs text-ink-muted">{{ __('Recipient') }}</dt>
                         <dd class="mt-0.5 font-medium text-ink">{{ $order->recipient_name }}</dd>
                     </div>
 
                     <div>
-                        <dt class="text-xs text-ink-muted">Số điện thoại</dt>
+                        <dt class="text-xs text-ink-muted">{{ __('Phone number') }}</dt>
                         <dd class="mt-0.5 font-mono text-ink">{{ $order->phone }}</dd>
                     </div>
 
                     <div>
-                        <dt class="text-xs text-ink-muted">Địa chỉ giao hàng</dt>
+                        <dt class="text-xs text-ink-muted">{{ __('Shipping address') }}</dt>
                         <dd class="mt-0.5 leading-relaxed text-ink">{{ $order->shipping_address }}</dd>
                     </div>
 
                     @if (filled($order->note))
                         <div class="border-t border-line pt-3">
-                            <dt class="text-xs text-ink-muted">Ghi chú đơn hàng</dt>
+                            <dt class="text-xs text-ink-muted">{{ __('Order note') }}</dt>
                             <dd class="mt-0.5 text-ink-muted">{{ $order->note }}</dd>
                         </div>
                     @endif
@@ -126,14 +133,14 @@
                 href="{{ route('books.index') }}"
                 class="rounded-[10px] bg-brand px-6 py-2.5 text-sm font-semibold text-on-brand transition hover:bg-brand-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-navy"
             >
-                Tiếp tục mua sắm
+                {{ __('Continue shopping') }}
             </a>
 
             <a
                 href="{{ route('home') }}"
                 class="rounded-[10px] border border-line bg-surface px-5 py-2.5 text-sm font-medium text-ink transition hover:border-navy focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-navy"
             >
-                Về trang chủ
+                {{ __('Back to home') }}
             </a>
         </div>
     </div>
