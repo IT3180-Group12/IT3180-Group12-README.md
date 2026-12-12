@@ -10,7 +10,7 @@
 @endphp
 
 <a href="{{ route('books.show', $book->slug) }}"
-   class="group flex flex-col overflow-hidden rounded-[10px] border border-line bg-paper transition hover:shadow-md focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-navy">
+   class="group flex flex-col overflow-hidden rounded-[0.625rem] border border-line bg-paper transition hover:shadow-md focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-navy">
     <div class="relative aspect-[3/4] bg-surface">
         <img src="{{ $book->coverUrl() }}" alt="{{ __('Cover of :title', ['title' => $book->title]) }}" loading="lazy"
              class="h-full w-full object-cover">

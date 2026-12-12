@@ -20,8 +20,8 @@
         </a>
     </nav>
 
-    <div class="grid gap-8 md:grid-cols-[320px_1fr]">
-        <div class="overflow-hidden rounded-[10px] border border-line bg-surface">
+    <div class="grid gap-8 md:grid-cols-[20rem_1fr]">
+        <div class="overflow-hidden rounded-[0.625rem] border border-line bg-surface">
             <img src="{{ $book->coverUrl() }}"
                  alt="{{ __('Cover of :title', ['title' => $book->title]) }}"
                  class="w-full object-cover">
@@ -63,7 +63,7 @@
 
             <livewire:books.purchase-box :book="$book" />
 
-            <dl class="mt-8 grid grid-cols-[140px_1fr] gap-y-2 border-t border-line pt-6 text-sm">
+            <dl class="mt-8 grid grid-cols-[8.75rem_1fr] gap-y-2 border-t border-line pt-6 text-sm">
                 <dt class="text-ink-muted">{{ __('Publisher') }}</dt>
                 <dd class="text-ink">{{ $book->publisher }}</dd>
 

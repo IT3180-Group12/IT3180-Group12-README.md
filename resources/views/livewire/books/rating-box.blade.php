@@ -6,9 +6,9 @@
         </span>
     </div>
 
-    <div class="grid gap-6 lg:grid-cols-[280px_1fr]">
+    <div class="grid gap-6 lg:grid-cols-[17.5rem_1fr]">
         {{-- Tóm tắt điểm trung bình và phân bố 5 -> 1 sao --}}
-        <div class="rounded-[10px] border border-line bg-surface p-5">
+        <div class="rounded-[0.625rem] border border-line bg-surface p-5">
             <div class="flex items-baseline gap-2">
                 <span class="text-4xl font-bold tabular-nums text-ink">
                     {{ number_format($summary['average'], 1) }}
@@ -49,7 +49,7 @@
         </div>
 
         {{-- Khung gửi / sửa đánh giá --}}
-        <div class="rounded-[10px] border border-line bg-paper p-5">
+        <div class="rounded-[0.625rem] border border-line bg-paper p-5">
             @if (filled($notice))
                 @php
                     $noticeClass = match ($noticeType) {
@@ -72,7 +72,7 @@
                     </p>
                     @if (Route::has('login'))
                         <a href="{{ route('login') }}"
-                           class="inline-flex min-h-11 items-center rounded-[10px] border border-line bg-paper px-4 py-2 text-sm font-medium text-ink transition hover:bg-surface focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-navy">
+                           class="inline-flex min-h-11 items-center rounded-[0.625rem] border border-line bg-paper px-4 py-2 text-sm font-medium text-ink transition hover:bg-surface focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-navy">
                             {{ __('Log in to rate') }}
                         </a>
                     @endif
@@ -169,7 +169,7 @@
                             type="submit"
                             wire:loading.attr="disabled"
                             wire:target="submitRating, deleteRating"
-                            class="inline-flex min-h-11 cursor-pointer items-center justify-center rounded-[10px] border border-line bg-paper px-4 py-2 text-sm font-medium text-ink transition hover:bg-surface focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-navy disabled:cursor-not-allowed disabled:opacity-50"
+                            class="inline-flex min-h-11 cursor-pointer items-center justify-center rounded-[0.625rem] border border-line bg-paper px-4 py-2 text-sm font-medium text-ink transition hover:bg-surface focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-navy disabled:cursor-not-allowed disabled:opacity-50"
                         >
                             <span wire:loading.remove wire:target="submitRating">
                                 {{ $hasExistingRating ? __('Update rating') : __('Submit rating') }}
@@ -184,7 +184,7 @@
                                 wire:confirm="{{ __('Remove your rating for this book?') }}"
                                 wire:loading.attr="disabled"
                                 wire:target="submitRating, deleteRating"
-                                class="inline-flex min-h-11 cursor-pointer items-center justify-center rounded-[10px] border border-danger bg-paper px-4 py-2 text-sm font-medium text-danger transition hover:bg-surface focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-navy disabled:cursor-not-allowed disabled:opacity-50"
+                                class="inline-flex min-h-11 cursor-pointer items-center justify-center rounded-[0.625rem] border border-danger bg-paper px-4 py-2 text-sm font-medium text-danger transition hover:bg-surface focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-navy disabled:cursor-not-allowed disabled:opacity-50"
                             >
                                 {{ __('Remove rating') }}
                             </button>
@@ -197,14 +197,14 @@
 
     {{-- Danh sách đánh giá của khách hàng --}}
     @if ($ratings->isEmpty())
-        <p class="rounded-[10px] border border-dashed border-line bg-surface px-4 py-8 text-center text-sm text-ink-muted">
+        <p class="rounded-[0.625rem] border border-dashed border-line bg-surface px-4 py-8 text-center text-sm text-ink-muted">
             {{ __('This book has no ratings yet. Be the first buyer to share a review.') }}
         </p>
     @else
         <div class="space-y-4">
             @foreach ($ratings as $ratingItem)
                 <article wire:key="book-rating-{{ $ratingItem->id }}"
-                         class="rounded-[10px] border border-line bg-paper p-4">
+                         class="rounded-[0.625rem] border border-line bg-paper p-4">
                     <div class="flex flex-wrap items-center justify-between gap-2">
                         <div class="flex flex-wrap items-center gap-2">
                             <span class="text-sm font-semibold text-ink">{{ $ratingItem->user->name }}</span>

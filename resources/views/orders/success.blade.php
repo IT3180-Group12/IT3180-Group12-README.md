@@ -5,14 +5,14 @@
         <x-checkout.stepper :activeStep="3" />
 
         {{-- Khối xác nhận đặt hàng thành công --}}
-        <section class="mb-6 rounded-[10px] border border-line bg-surface p-6 text-center sm:p-8">
+        <section class="mb-6 rounded-[0.625rem] border border-line bg-surface p-6 text-center sm:p-8">
             <div class="mx-auto mb-4 flex size-14 items-center justify-center rounded-full border border-success/40 bg-paper text-success">
                 <svg class="size-7" fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden="true">
                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.2" d="m4.5 12.75 6 6 9-13.5" />
                 </svg>
             </div>
 
-            <h1 class="text-2xl font-bold tracking-tight text-ink sm:text-[32px] sm:leading-tight">
+            <h1 class="text-2xl font-bold tracking-tight text-ink sm:text-[2rem] sm:leading-tight">
                 {{ __('Order placed successfully') }}
             </h1>
             <p class="mx-auto mt-2 max-w-lg text-sm text-ink-muted">
@@ -20,7 +20,7 @@
             </p>
 
             <div
-                class="mt-5 inline-flex flex-wrap items-center justify-center gap-2.5 rounded-[10px] border border-line bg-paper px-4 py-2.5 text-sm"
+                class="mt-5 inline-flex flex-wrap items-center justify-center gap-2.5 rounded-[0.625rem] border border-line bg-paper px-4 py-2.5 text-sm"
                 x-data="{
                     copied: false,
                     copyCode(text) {
@@ -85,7 +85,7 @@
         <div class="grid grid-cols-1 items-start gap-6 md:grid-cols-2">
             <section
                 aria-labelledby="order-recipient-heading"
-                class="rounded-[10px] border border-line bg-surface p-5"
+                class="rounded-[0.625rem] border border-line bg-surface p-5"
             >
                 <h2 id="order-recipient-heading" class="border-b border-line pb-3.5 text-base font-semibold text-ink">
                     {{ __('Recipient information') }}
@@ -131,14 +131,14 @@
         <div class="mt-8 flex flex-wrap items-center justify-center gap-3">
             <a
                 href="{{ route('books.index') }}"
-                class="rounded-[10px] bg-brand px-6 py-2.5 text-sm font-semibold text-on-brand transition hover:bg-brand-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-navy"
+                class="rounded-[0.625rem] bg-brand px-6 py-2.5 text-sm font-semibold text-on-brand transition hover:bg-brand-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-navy"
             >
                 {{ __('Continue shopping') }}
             </a>
 
             <a
                 href="{{ route('home') }}"
-                class="rounded-[10px] border border-line bg-surface px-5 py-2.5 text-sm font-medium text-ink transition hover:border-navy focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-navy"
+                class="rounded-[0.625rem] border border-line bg-surface px-5 py-2.5 text-sm font-medium text-ink transition hover:border-navy focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-navy"
             >
                 {{ __('Back to home') }}
             </a>
