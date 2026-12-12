@@ -15,12 +15,14 @@ test('authenticated users can visit the dashboard', function () {
     $response->assertOk();
 });
 
-test('admin truy cập /dashboard được chuyển sang trang quản trị', function () {
+test('admin truy cập /dashboard được vào trang tài khoản, không bị chuyển hướng', function () {
     $admin = User::factory()->admin()->create();
     $this->actingAs($admin);
 
     $response = $this->get(route('dashboard'));
-    $response->assertRedirect(route('admin.dashboard'));
+
+    $response->assertOk();
+    $response->assertViewIs('dashboard');
 });
 
 test('khách hàng vẫn vào được dashboard, không bị chuyển hướng', function () {

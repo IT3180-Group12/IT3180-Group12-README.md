@@ -101,7 +101,7 @@
                                     <p class="mt-0.5 text-[0.6875rem] text-ink-muted">
                                         {{ $item['publisher'] ? $item['publisher'] . ' · ' : '' }}{{ __($item['cover_type']) }}
                                     </p>
-                                    <p class="mt-1 text-brand">{{ number_format($item['price'], 0, ',', '.') }} ₫</p>
+                                    <p class="mt-1 text-brand">{{ number_format($item['price'], 0, ',', '.') }} đ</p>
                                 </div>
                             </a>
                             <div class="text-right text-ink md:text-center">
@@ -115,7 +115,7 @@
                 <div class="flex items-center justify-between border-t border-line/60 pt-2.5 md:block md:border-t-0 md:pt-0 md:text-center">
                     <span class="text-ink-muted md:hidden">{{ __('Total') }}:</span>
                     <a href="{{ $order['detail_url'] }}" class="font-medium text-brand hover:underline">
-                        {{ number_format($order['total'], 0, ',', '.') }} ₫
+                        {{ number_format($order['total'], 0, ',', '.') }} đ
                     </a>
                 </div>
 
