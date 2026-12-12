@@ -452,5 +452,10 @@
     "Your wishlist is empty.": "Danh sách yêu thích của bạn đang trống.",
     "Click the heart icon on any book to save it for later.": "Nhấn biểu tượng trái tim trên cuốn sách bất kỳ để lưu lại xem sau.",
     "Explore books": "Khám phá sách",
-    "{0} No saved books yet.|{1} :count saved book.|[2,*] :count saved books.": "{0} Chưa có sách nào được lưu.|[1,*] :count sách đã lưu."
+    "{0} No saved books yet.|{1} :count saved book.|[2,*] :count saved books.": "{0} Chưa có sách nào được lưu.|[1,*] :count sách đã lưu.",
+    "View all": "Xem tất cả",
+    "Appearance": "Giao diện",
+    "Choose how the interface looks to you.": "Chọn chế độ hiển thị sáng hoặc tối phù hợp với bạn.",
+    "Light": "Sáng",
+    "Dark": "Tối"
 }
