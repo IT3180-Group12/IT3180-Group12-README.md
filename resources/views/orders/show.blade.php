@@ -55,19 +55,19 @@
         {{-- Tiêu đề + Badge trạng thái --}}
         <div class="flex flex-wrap items-center gap-3">
             <h1 class="text-2xl font-bold text-ink">{{ __('Order details #:code', ['code' => $order->code]) }}</h1>
-            <span class="rounded-full px-3 py-1 text-xs font-medium {{ $isCancelled ? 'bg-neutral-200 text-ink-muted' : 'bg-brand/10 text-brand' }}">
+            <span class="rounded-full px-3 py-1 text-xs font-medium {{ $isCancelled ? 'bg-surface text-ink-muted' : 'bg-brand/10 text-brand' }}">
                 {{ $statusLabel }}
             </span>
         </div>
 
         @if (session('status'))
-            <div class="border border-brand/30 bg-white px-4 py-3 text-[13px] text-brand">
+            <div class="border border-brand/30 bg-white px-4 py-3 text-[0.8125rem] text-brand">
                 {{ __(session('status')) }}
             </div>
         @endif
 
         @error('order')
-            <div class="border border-danger/30 bg-white px-4 py-3 text-[13px] text-danger">
+            <div class="border border-danger/30 bg-white px-4 py-3 text-[0.8125rem] text-danger">
                 {{ $message }}
             </div>
         @enderror
@@ -91,12 +91,12 @@
                             @if ($index > 0)
                                 <span
                                     aria-hidden="true"
-                                    class="absolute right-1/2 top-4 hidden h-0.5 w-full sm:block {{ $index <= $currentStep ? 'bg-brand' : 'bg-[#d6cfc7]' }}"
+                                    class="absolute right-1/2 top-4 hidden h-0.5 w-full sm:block {{ $index <= $currentStep ? 'bg-brand' : 'bg-line' }}"
                                 ></span>
                             @endif
 
                             {{-- Nút tròn trạng thái --}}
-                            <span class="relative z-10 flex size-8 items-center justify-center rounded-full {{ $done ? 'bg-brand text-white' : ($active ? 'border-2 border-brand bg-white' : 'bg-[#d6cfc7]') }}">
+                            <span class="relative z-10 flex size-8 items-center justify-center rounded-full {{ $done ? 'bg-brand text-white' : ($active ? 'border-2 border-brand bg-white' : 'bg-line') }}">
                                 @if ($done)
                                     <svg class="size-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5" aria-hidden="true">
                                         <path stroke-linecap="round" stroke-linejoin="round" d="m4.5 12.75 6 6 9-13.5" />
@@ -104,11 +104,11 @@
                                 @endif
                             </span>
 
-                            <p class="mt-3 text-[13px] font-semibold {{ ($done || $active) ? 'text-brand' : 'text-ink-muted' }}">
+                            <p class="mt-3 text-[0.8125rem] font-semibold {{ ($done || $active) ? 'text-brand' : 'text-ink-muted' }}">
                                 {{ $step['label'] }}
                             </p>
                             @if ($step['sub'])
-                                <p class="mt-0.5 text-[11px] text-ink-muted">{{ $step['sub'] }}</p>
+                                <p class="mt-0.5 text-[0.6875rem] text-ink-muted">{{ $step['sub'] }}</p>
                             @endif
                         </div>
                     @endforeach
@@ -121,9 +121,9 @@
             {{-- Cột trái: Địa chỉ + Sản phẩm đã đặt --}}
             <div class="space-y-6 lg:col-span-8">
                 {{-- Địa chỉ nhận hàng --}}
-                <section class="bg-[#ece8e1] p-6">
+                <section class="bg-surface p-6">
                     <h2 class="text-base font-bold text-ink">{{ __('Shipping address') }}</h2>
-                    <div class="mt-3 space-y-1 text-[13px] text-ink">
+                    <div class="mt-3 space-y-1 text-[0.8125rem] text-ink">
                         <p class="font-medium">{{ $order->recipient_name }} · {{ $order->phone }}</p>
                         <p class="text-ink-muted">{{ $order->shipping_address }}</p>
                         @if ($order->note)
@@ -133,10 +133,10 @@
                 </section>
 
                 {{-- Sản phẩm đã đặt --}}
-                <section class="bg-[#ece8e1] p-6">
+                <section class="bg-surface p-6">
                     <h2 class="text-base font-bold text-ink">{{ __('Ordered items') }}</h2>
 
-                    <div class="mt-4 hidden grid-cols-[minmax(0,1fr)_90px_120px] border-b border-line pb-2.5 text-xs text-ink-muted sm:grid">
+                    <div class="mt-4 hidden grid-cols-[minmax(0,1fr)_5.625rem_7.5rem] border-b border-line pb-2.5 text-xs text-ink-muted sm:grid">
                         <div>{{ __('Product') }}</div>
                         <div class="text-center">{{ __('Quantity') }}</div>
                         <div class="text-right">{{ __('Total') }}</div>
@@ -154,12 +154,12 @@
                                     default => __(BookCover::labelForType($item->cover_type)),
                                 };
                             @endphp
-                            <div class="grid grid-cols-1 items-center gap-3 py-4 text-[13px] sm:grid-cols-[minmax(0,1fr)_90px_120px]">
+                            <div class="grid grid-cols-1 items-center gap-3 py-4 text-[0.8125rem] sm:grid-cols-[minmax(0,1fr)_5.625rem_7.5rem]">
                                 <a href="{{ $bookUrl }}" class="flex min-w-0 items-center gap-4">
                                     <img src="{{ $coverUrl }}" alt="{{ $item->book_title }}" class="h-16 w-11 shrink-0 bg-white object-cover">
                                     <div class="min-w-0">
                                         <p class="truncate font-semibold text-ink hover:text-brand">{{ $item->book_title }}</p>
-                                        <p class="mt-0.5 text-[11px] text-ink-muted">
+                                        <p class="mt-0.5 text-[0.6875rem] text-ink-muted">
                                             {{ $book?->author ? $book->author . ' · ' : '' }}{{ $coverLabel }}
                                         </p>
                                         <p class="mt-1.5 text-brand">{{ number_format($item->unit_price, 0, ',', '.') }} ₫</p>
@@ -181,10 +181,10 @@
 
             {{-- Cột phải: Tổng kết đơn hàng + Nút hủy --}}
             <div class="space-y-4 lg:col-span-4">
-                <section class="bg-[#ece8e1] p-6">
+                <section class="bg-surface p-6">
                     <h2 class="text-base font-bold text-ink">{{ __('Order summary') }}</h2>
 
-                    <dl class="mt-4 space-y-2.5 text-[13px]">
+                    <dl class="mt-4 space-y-2.5 text-[0.8125rem]">
                         <div class="flex justify-between text-ink-muted">
                             <dt>{{ __('Subtotal') }}</dt>
                             <dd class="text-ink">{{ number_format($order->subtotal, 0, ',', '.') }} ₫</dd>
@@ -212,7 +212,7 @@
                         @method('PATCH')
                         <button
                             type="submit"
-                            class="w-full cursor-pointer border border-brand bg-white py-2.5 text-[13px] font-medium text-brand hover:bg-brand hover:text-white"
+                            class="w-full cursor-pointer border border-brand bg-white py-2.5 text-[0.8125rem] font-medium text-brand hover:bg-brand hover:text-white"
                         >
                             {{ __('Cancel order') }}
                         </button>

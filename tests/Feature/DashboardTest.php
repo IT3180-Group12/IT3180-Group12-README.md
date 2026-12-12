@@ -14,3 +14,21 @@ test('authenticated users can visit the dashboard', function () {
     $response = $this->get(route('dashboard'));
     $response->assertOk();
 });
+
+test('admin truy cập /dashboard được chuyển sang trang quản trị', function () {
+    $admin = User::factory()->admin()->create();
+    $this->actingAs($admin);
+
+    $response = $this->get(route('dashboard'));
+    $response->assertRedirect(route('admin.dashboard'));
+});
+
+test('khách hàng vẫn vào được dashboard, không bị chuyển hướng', function () {
+    $customer = User::factory()->create();
+    $this->actingAs($customer);
+
+    $response = $this->get(route('dashboard'));
+
+    $response->assertOk();
+    $response->assertViewIs('dashboard');
+});

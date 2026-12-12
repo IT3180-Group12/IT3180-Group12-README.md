@@ -10,7 +10,7 @@
 @endphp
 
 <div
-    class="w-full max-w-[896px] space-y-4"
+    class="w-full max-w-4xl space-y-4"
     x-data="{
         tab: 'all',
         q: '',
@@ -36,7 +36,7 @@
     }"
 >
     {{-- Thanh lọc trạng thái --}}
-    <div class="grid grid-cols-3 bg-white text-[13px] sm:grid-cols-6">
+    <div class="grid grid-cols-3 bg-white text-[0.8125rem] sm:grid-cols-6">
         @foreach ($tabs as $key => $label)
             <button
                 type="button"
@@ -58,12 +58,12 @@
             type="search"
             x-model="q"
             placeholder="{{ __('Search by book title, publisher, or order code') }}"
-            class="w-full bg-transparent py-2.5 pl-11 pr-4 text-[13px] text-ink placeholder:text-ink-muted focus:outline-none"
+            class="w-full bg-transparent py-2.5 pl-11 pr-4 text-[0.8125rem] text-ink placeholder:text-ink-muted focus:outline-none"
         >
     </div>
 
     {{-- Tiêu đề bảng --}}
-    <div class="hidden items-center bg-white px-5 py-3 text-[13px] font-medium text-ink md:grid md:grid-cols-[120px_minmax(0,1fr)_80px_115px_135px] md:gap-4">
+    <div class="hidden items-center bg-white px-5 py-3 text-[0.8125rem] font-medium text-ink md:grid md:grid-cols-[7.5rem_minmax(0,1fr)_5rem_7.1875rem_8.4375rem] md:gap-4">
         <div>{{ __('ID') }}</div>
         <div>{{ __('Product') }}</div>
         <div class="text-center">{{ __('Quantity') }}</div>
@@ -81,7 +81,7 @@
             @endphp
             <div
                 x-show="matches(@js($order['status_key']), @js($searchText))"
-                class="grid grid-cols-1 items-center gap-4 bg-[#ece8e1] px-5 py-4 text-[13px] md:grid-cols-[120px_minmax(0,1fr)_80px_115px_135px]"
+                class="grid grid-cols-1 items-center gap-4 bg-[#ece8e1] px-5 py-4 text-[0.8125rem] md:grid-cols-[7.5rem_minmax(0,1fr)_5rem_7.1875rem_8.4375rem]"
             >
                 {{-- Mã đơn hàng --}}
                 <div>
@@ -93,12 +93,12 @@
                 {{-- Danh sách sản phẩm + Số lượng từng cuốn --}}
                 <div class="space-y-3 md:col-span-2">
                     @foreach ($order['items'] as $item)
-                        <div class="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3 md:grid-cols-[minmax(0,1fr)_80px] md:gap-4">
+                        <div class="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3 md:grid-cols-[minmax(0,1fr)_5rem] md:gap-4">
                             <a href="{{ $item['url'] }}" class="flex min-w-0 items-center gap-3.5">
                                 <img src="{{ $item['cover_url'] }}" alt="{{ $item['title'] }}" class="h-16 w-11 shrink-0 bg-white object-cover">
                                 <div class="min-w-0">
                                     <p class="truncate font-medium text-ink hover:text-brand">{{ $item['title'] }}</p>
-                                    <p class="mt-0.5 text-[11px] text-ink-muted">
+                                    <p class="mt-0.5 text-[0.6875rem] text-ink-muted">
                                         {{ $item['publisher'] ? $item['publisher'] . ' · ' : '' }}{{ __($item['cover_type']) }}
                                     </p>
                                     <p class="mt-1 text-brand">{{ number_format($item['price'], 0, ',', '.') }} ₫</p>
@@ -125,7 +125,7 @@
                     <a href="{{ $order['detail_url'] }}" class="block hover:opacity-80">
                         <span class="block font-medium text-brand">{{ __($order['status_label']) }}</span>
                         @if ($order['payment_status_label'])
-                            <span class="mt-0.5 block text-[11px] text-ink-muted">{{ __($order['payment_status_label']) }}</span>
+                            <span class="mt-0.5 block text-[0.6875rem] text-ink-muted">{{ __($order['payment_status_label']) }}</span>
                         @endif
                     </a>
                 </div>
