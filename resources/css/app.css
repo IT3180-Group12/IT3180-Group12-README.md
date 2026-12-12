@@ -32,7 +32,7 @@
     --color-zinc-900: #0f1626;  /* = paper (tối) */
     --color-zinc-950: #0a0f1b;  /* = night (tối) */
 
-    /* Màu theme sáng (giá trị theme tối nằm trong .dark bên dưới) */
+    /* Màu theme sáng (dark mode đã bị bỏ — không còn theme tối) */
     --color-paper: #f8f6f1;
     --color-surface: #efece5;
     --color-line: #d6d0c4;
