@@ -8,6 +8,13 @@
 
 @custom-variant dark (&:where(.dark, .dark *));
 
+/* Bỏ dark mode: luôn dùng giao diện sáng, kể cả khi hệ điều hành đang ở chế độ tối.
+   `dark:` variant vẫn giữ kiểu class-based (chỉ kích hoạt khi có .dark), mà .dark
+   không còn được thêm vào nữa vì đã bỏ @fluxAppearance. */
+:root {
+    color-scheme: light;
+}
+
 @theme {
     /* Theme "Đêm thư viện" — xem docs/design/theme.md */
     --font-sans: 'Be Vietnam Pro', ui-sans-serif, system-ui, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji', 'Segoe UI Symbol', 'Noto Color Emoji';
@@ -55,29 +62,6 @@
         50% {
             opacity: 0;
         }
-    }
-}
-
-@layer theme {
-    .dark {
-        --color-paper: #0f1626;
-        --color-surface: #18213a;
-        --color-line: #2c3757;
-        --color-ink: #ece6dc;
-        --color-ink-muted: #a7adbd;
-        --color-brand: #d67786;
-        --color-brand-hover: #e08a97;
-        --color-brand-soft: #3a1a28;
-        --color-on-brand: #1a0f13;
-        --color-navy: #8fa6d6;
-        --color-navy-soft: #1c2a4a;
-        --color-night: #0a0f1b;
-        --color-on-night: #ece6dc;
-        --color-success: #6fcf9f;
-        --color-warning: #e2b04e;
-        --color-danger: #f4a06e;
-
-        /* accent tự đổi theo vì đang trỏ tới var(--color-brand) */
     }
 }
 
