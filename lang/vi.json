@@ -420,5 +420,16 @@
     "Select :title for checkout": "Chọn :title để thanh toán",
     "Select at least one book to proceed to checkout.": "Hãy chọn ít nhất 1 cuốn sách để tiến hành thanh toán.",
     "Please select at least one item to proceed to checkout.": "Vui lòng chọn ít nhất một sản phẩm để tiến hành thanh toán.",
-    "Proceed to checkout (:count)": "Tiến hành thanh toán (:count)"
+    "Proceed to checkout (:count)": "Tiến hành thanh toán (:count)",
+    "Wishlist": "Danh sách yêu thích",
+    "Add to wishlist": "Thêm vào danh sách yêu thích",
+    "In wishlist": "Đã lưu yêu thích",
+    "Remove from wishlist": "Xóa khỏi danh sách yêu thích",
+    "Added to wishlist.": "Đã thêm vào danh sách yêu thích.",
+    "Removed from wishlist.": "Đã xóa khỏi danh sách yêu thích.",
+    "Continue browsing": "Tiếp tục xem sách",
+    "Your wishlist is empty.": "Danh sách yêu thích của bạn đang trống.",
+    "Click the heart icon on any book to save it for later.": "Nhấn biểu tượng trái tim trên cuốn sách bất kỳ để lưu lại xem sau.",
+    "Explore books": "Khám phá sách",
+    "{0} No saved books yet.|{1} :count saved book.|[2,*] :count saved books.": "{0} Chưa có sách nào được lưu.|[1,*] :count sách đã lưu."
 }

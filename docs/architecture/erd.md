@@ -361,5 +361,14 @@ erDiagram
     {
         Schema::dropIfExists('users');
     }
+### `wishlist_items`
+Lưu danh sách sách yêu thích theo từng người dùng (BR-3.4.3).
+
+- `id` (`BIGINT`, PK, auto increment)
+- `user_id` (`BIGINT`, FK -> `users.id`, `ON DELETE CASCADE`)
+- `book_id` (`BIGINT`, FK -> `books.id`, `ON DELETE CASCADE`)
+- `created_at`, `updated_at` (`TIMESTAMP`)
+- Ràng buộc duy nhất: `UNIQUE (user_id, book_id)`
+- Quan hệ: `users (1) -- (N) wishlist_items (N) -- (1) books`
 
 ```

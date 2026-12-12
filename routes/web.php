@@ -15,16 +15,22 @@ use App\Models\Book;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/', function () {
+    $userId = auth()->id();
+
     return view('welcome', [
         'title' => 'Trang chủ',
         'books' => Book::query()
             ->visibleToCustomers()
             ->with(['category', 'covers'])
+            ->withExists([
+                'wishlistItems as is_wishlisted' => fn ($query) => $query->where('user_id', $userId ?? 0),
+            ])
             ->latest('id')
             ->take(8)
             ->get(),
     ]);
 })->name('home');
+
 // Language switcher: /language/vi, /language/en (other values → 404)
 Route::get('language/{locale}', LocaleController::class)
     ->whereIn('locale', SetLocale::SUPPORTED)
@@ -60,6 +66,10 @@ Route::middleware('auth')->group(function () {
     Route::get('don-hang/{order:code}', [DashboardController::class, 'showOrder'])->name('orders.show');
     Route::get('don-hang/{order:code}/thanh-cong', [CheckoutController::class, 'success'])->name('orders.success');
     Route::patch('don-hang/{order:code}/huy', CancelOrderController::class)->name('orders.cancel');
+
+    // Task 3.4.3 - Wishlist
+    Route::get('danh-sach-yeu-thich', [WishlistController::class, 'index'])->name('wishlist.index');
+    Route::post('danh-sach-yeu-thich/{book}', [WishlistController::class, 'toggle'])->name('wishlist.toggle');
 });
 
 Route::middleware(['auth', 'can:admin'])
@@ -85,17 +95,5 @@ Route::middleware(['auth', 'can:admin'])
             Route::patch('{id}/status', [BookController::class, 'toggleStatus'])->name('toggle');
         });
     });
-
-Route::middleware('auth')->group(function () {
-    Route::get('thanh-toan', [CheckoutController::class, 'index'])->name('checkout.index');
-    Route::post('dat-hang', [CheckoutController::class, 'store'])->name('orders.store');
-    Route::get('don-hang/{order:code}', [DashboardController::class, 'showOrder'])->name('orders.show');
-    Route::get('don-hang/{order:code}/thanh-cong', [CheckoutController::class, 'success'])->name('orders.success');
-    Route::patch('don-hang/{order:code}/huy', CancelOrderController::class)->name('orders.cancel');
-
-    // Task 3.4.3 - Wishlist
-    Route::get('danh-sach-yeu-thich', [WishlistController::class, 'index'])->name('wishlist.index');
-    Route::post('danh-sach-yeu-thich/{book}', [WishlistController::class, 'toggle'])->name('wishlist.toggle');
-});
 
 require __DIR__.'/settings.php';

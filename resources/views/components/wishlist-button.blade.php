@@ -1,21 +1,12 @@
 @props([
     'book',
     'variant' => 'icon',
-    'initialWishlisted' => null,
+    'initialWishlisted' => false,
 ])
 
 @php
     $isAuthenticated = auth()->check();
-    $resolvedWishlisted = $initialWishlisted;
-
-    if ($resolvedWishlisted === null && $isAuthenticated) {
-        $resolvedWishlisted = auth()->user()
-            ->wishlistItems()
-            ->where('book_id', $book->id)
-            ->exists();
-    }
-
-    $resolvedWishlisted = (bool) $resolvedWishlisted;
+    $resolvedWishlisted = $isAuthenticated ? (bool) $initialWishlisted : false;
 @endphp
 
 @if (! $isAuthenticated)
@@ -55,7 +46,10 @@
                 this.submitting = true;
 
                 try {
-                    const token = document.querySelector('meta[name=csrf-token]')?.getAttribute('content') ?? '';
+                    const metaToken = document.querySelector('meta[name=csrf-token]')?.getAttribute('content');
+                    const inputToken = this.$refs.form?.querySelector('input[name=_token]')?.value;
+                    const token = metaToken || inputToken || '';
+
                     const response = await fetch(this.$el.dataset.url, {
                         method: 'POST',
                         headers: {
@@ -72,6 +66,14 @@
 
                     const data = await response.json();
                     this.wishlisted = Boolean(data.wishlisted);
+                    window.dispatchEvent(new CustomEvent('wishlist-updated', {
+                        detail: {
+                            bookId: @js($book->id),
+                            wishlisted: this.wishlisted,
+                            count: data.wishlist_count ?? null,
+                            message: data.message ?? '',
+                        },
+                    }));
                 } catch (_) {
                     this.$refs.form.submit();
                 } finally {
@@ -96,7 +98,7 @@
                     <svg xmlns="http://www.w3.org/2000/svg"
                          class="size-4 shrink-0 transition"
                          :class="wishlisted ? 'text-brand' : 'text-ink-muted'"
-                         :attr:fill="wishlisted ? 'currentColor' : 'none'"
+                         :fill="wishlisted ? 'currentColor' : 'none'"
                          fill="{{ $resolvedWishlisted ? 'currentColor' : 'none' }}"
                          viewBox="0 0 24 24"
                          stroke="currentColor"
@@ -119,7 +121,7 @@
                     <svg xmlns="http://www.w3.org/2000/svg"
                          class="size-4 shrink-0 transition"
                          :class="wishlisted ? 'text-brand' : 'text-ink-muted'"
-                         :attr:fill="wishlisted ? 'currentColor' : 'none'"
+                         :fill="wishlisted ? 'currentColor' : 'none'"
                          fill="{{ $resolvedWishlisted ? 'currentColor' : 'none' }}"
                          viewBox="0 0 24 24"
                          stroke="currentColor"
