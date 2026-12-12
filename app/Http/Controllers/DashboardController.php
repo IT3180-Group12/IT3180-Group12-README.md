@@ -20,10 +20,14 @@ class DashboardController extends Controller
 {
     use ProfileValidationRules;
 
-    public function index(Request $request): View
+    public function index(Request $request): View|RedirectResponse
     {
         /** @var User $user */
         $user = $request->user();
+
+        if ($user->isAdmin()) {
+            return redirect()->route('admin.dashboard');
+        }
 
         $orders = $user->orders()
             ->with(['items.book'])
