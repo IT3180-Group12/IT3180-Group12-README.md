@@ -6,6 +6,7 @@ use App\Models\BookCover;
 use App\Models\Category;
 use App\Models\User;
 use App\Services\CartService;
+use Illuminate\Support\Facades\Session;
 use Livewire\Features\SupportLockedProperties\CannotUpdateLockedPropertyException;
 use Livewire\Livewire;
 
@@ -854,7 +855,7 @@ test('nút mua ngay thêm đúng số lượng bìa đã chọn vào giỏ và c
         ->call('buyNow')
         ->assertDispatched('book-variant-selected', bookId: $book->id, bookCoverId: $cover->id, quantity: 2)
         ->assertDispatched('cart-updated', totalQuantity: 2)
-        ->assertRedirect(route('cart.index'));
+        ->assertRedirect(route('checkout.index'));
 
     $guestCart = app(CartService::class)->getCart();
     expect($guestCart['items'])->toHaveCount(1)
@@ -870,7 +871,7 @@ test('nút mua ngay thêm đúng số lượng bìa đã chọn vào giỏ và c
         ->call('buyNow')
         ->assertDispatched('book-variant-selected', bookId: $book->id, bookCoverId: $cover->id, quantity: 3)
         ->assertDispatched('cart-updated', totalQuantity: 3)
-        ->assertRedirect(route('cart.index'));
+        ->assertRedirect(route('checkout.index'));
 
     $userCart = app(CartService::class)->getCart($user);
     expect($userCart['items'])->toHaveCount(1)
@@ -944,4 +945,164 @@ test('nút mua ngay chặn chuyển hướng và giữ nguyên giỏ khi chưa c
         ->assertSet('notice', __('This product is currently unavailable.'));
 
     expect(app(CartService::class)->getCart()['items'])->toHaveCount(0);
+});
+
+test('nút mua ngay khi đã đăng nhập chỉ chọn sách vừa bấm để thanh toán và giữ nguyên sách khác trong giỏ', function (): void {
+    $category = Category::factory()->create(['is_active' => true]);
+
+    $bookA = Book::factory()->withoutDefaultCover()->create([
+        'category_id' => $category->id,
+        'title' => 'Clean Code Old Cart',
+        'is_active' => true,
+    ]);
+    $coverA = BookCover::factory()->paperback()->create([
+        'book_id' => $bookA->id,
+        'price' => 110000,
+        'stock' => 5,
+    ]);
+
+    $bookB = Book::factory()->withoutDefaultCover()->create([
+        'category_id' => $category->id,
+        'title' => 'Domain Driven Design Buy Now',
+        'is_active' => true,
+    ]);
+    $coverB = BookCover::factory()->hardcover()->create([
+        'book_id' => $bookB->id,
+        'price' => 220000,
+        'stock' => 6,
+    ]);
+
+    $user = User::factory()->create();
+    $cartService = app(CartService::class);
+
+    $this->actingAs($user);
+    $cartService->addItem($coverA->id, 1, $user);
+
+    Livewire::actingAs($user)
+        ->test(PurchaseBox::class, ['book' => $bookB->fresh('covers')])
+        ->set('quantity', 2)
+        ->call('buyNow')
+        ->assertRedirect(route('checkout.index'));
+
+    expect($cartService->getSelectedCoverIds($user))->toBe([$coverB->id])
+        ->and($cartService->getUnselectedCoverIds())->toContain($coverA->id)
+        ->and($cartService->getCart($user)['items'])->toHaveCount(2);
+
+    $this->actingAs($user)
+        ->get(route('checkout.index'))
+        ->assertOk()
+        ->assertSee('Domain Driven Design Buy Now')
+        ->assertSee('name="selected_cover_ids[]" value="'.$coverB->id.'"', false)
+        ->assertDontSee('name="selected_cover_ids[]" value="'.$coverA->id.'"', false);
+});
+
+test('khách vãng lai bấm mua ngay sau khi đăng nhập chỉ thanh toán đúng sách vừa chọn dù tài khoản đã có sẵn sách khác', function (): void {
+    $category = Category::factory()->create(['is_active' => true]);
+
+    $bookA = Book::factory()->withoutDefaultCover()->create([
+        'category_id' => $category->id,
+        'title' => 'Existing DB Cart Book',
+        'is_active' => true,
+    ]);
+    $coverA = BookCover::factory()->paperback()->create([
+        'book_id' => $bookA->id,
+        'price' => 95000,
+        'stock' => 5,
+    ]);
+
+    $bookB = Book::factory()->withoutDefaultCover()->create([
+        'category_id' => $category->id,
+        'title' => 'Guest Instant Buy Book',
+        'is_active' => true,
+    ]);
+    $coverB = BookCover::factory()->hardcover()->create([
+        'book_id' => $bookB->id,
+        'price' => 180000,
+        'stock' => 5,
+    ]);
+
+    $user = User::factory()->create();
+    $cartService = app(CartService::class);
+    $cartService->addItem($coverA->id, 1, $user);
+
+    Livewire::test(PurchaseBox::class, ['book' => $bookB->fresh('covers')])
+        ->set('quantity', 1)
+        ->call('buyNow')
+        ->assertRedirect(route('checkout.index'));
+
+    expect(Session::get(CartService::BUY_NOW_COVER_SESSION_KEY))->toBe($coverB->id);
+
+    $this->get(route('checkout.index'))
+        ->assertRedirect(route('login'));
+
+    $this->post(route('login.store'), [
+        'email' => $user->email,
+        'password' => 'password',
+    ])->assertRedirect(route('checkout.index'));
+
+    expect(Session::has(CartService::BUY_NOW_COVER_SESSION_KEY))->toBeFalse()
+        ->and($cartService->getSelectedCoverIds($user))->toBe([$coverB->id])
+        ->and($cartService->getCart($user)['items'])->toHaveCount(2);
+
+    $this->get(route('checkout.index'))
+        ->assertOk()
+        ->assertSee('Guest Instant Buy Book')
+        ->assertSee('name="selected_cover_ids[]" value="'.$coverB->id.'"', false)
+        ->assertDontSee('name="selected_cover_ids[]" value="'.$coverA->id.'"', false);
+});
+
+test('thêm giỏ thường hoặc đổi lựa chọn giỏ hàng sẽ xóa cờ mua ngay tạm của khách vãng lai', function (): void {
+    $category = Category::factory()->create(['is_active' => true]);
+
+    $bookA = Book::factory()->withoutDefaultCover()->create([
+        'category_id' => $category->id,
+        'is_active' => true,
+    ]);
+    $coverA = BookCover::factory()->paperback()->create([
+        'book_id' => $bookA->id,
+        'price' => 100000,
+        'stock' => 5,
+    ]);
+
+    $bookB = Book::factory()->withoutDefaultCover()->create([
+        'category_id' => $category->id,
+        'is_active' => true,
+    ]);
+    $coverB = BookCover::factory()->paperback()->create([
+        'book_id' => $bookB->id,
+        'price' => 120000,
+        'stock' => 5,
+    ]);
+
+    $bookC = Book::factory()->withoutDefaultCover()->create([
+        'category_id' => $category->id,
+        'is_active' => true,
+    ]);
+    $coverC = BookCover::factory()->paperback()->create([
+        'book_id' => $bookC->id,
+        'price' => 140000,
+        'stock' => 5,
+    ]);
+
+    $user = User::factory()->create();
+    $cartService = app(CartService::class);
+    $cartService->addItem($coverA->id, 1, $user);
+
+    Livewire::test(PurchaseBox::class, ['book' => $bookB->fresh('covers')])
+        ->call('buyNow')
+        ->assertRedirect(route('checkout.index'));
+
+    expect(Session::get(CartService::BUY_NOW_COVER_SESSION_KEY))->toBe($coverB->id);
+
+    Livewire::test(PurchaseBox::class, ['book' => $bookC->fresh('covers')])
+        ->call('addToCart');
+
+    expect(Session::has(CartService::BUY_NOW_COVER_SESSION_KEY))->toBeFalse();
+
+    $this->post(route('login.store'), [
+        'email' => $user->email,
+        'password' => 'password',
+    ])->assertSessionHasNoErrors();
+
+    expect($cartService->getSelectedCoverIds($user))->toContain($coverA->id, $coverB->id, $coverC->id);
 });
