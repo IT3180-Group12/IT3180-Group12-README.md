@@ -42,7 +42,7 @@
             <label
                 for="{{ $inputId }}"
                 :class="selected === '{{ $code }}' ? 'border-navy bg-navy-soft/40' : 'border-line bg-paper hover:border-navy/60'"
-                class="flex cursor-pointer items-start gap-3.5 rounded-[10px] border p-4 transition focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-navy"
+                class="flex cursor-pointer items-start gap-3.5 rounded-[0.625rem] border p-4 transition focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-navy"
             >
                 <span class="mt-0.5 flex h-5 items-center">
                     <input
@@ -66,7 +66,7 @@
                         </span>
 
                         @if ($method['badge'] !== '')
-                            <span class="inline-flex items-center rounded-md px-2 py-0.5 text-[11px] font-medium {{ $method['is_default'] ? 'bg-navy-soft text-navy' : 'bg-brand-soft text-ink' }}">
+                            <span class="inline-flex items-center rounded-md px-2 py-0.5 text-[0.6875rem] font-medium {{ $method['is_default'] ? 'bg-navy-soft text-navy' : 'bg-brand-soft text-ink' }}">
                                 {{ $method['badge'] }}
                             </span>
                         @endif

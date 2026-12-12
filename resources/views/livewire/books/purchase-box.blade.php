@@ -46,7 +46,7 @@
                         wire:key="cover-{{ $cover->id }}"
                         wire:click="selectCover({{ $cover->id }})"
                         aria-pressed="{{ $isSelected ? 'true' : 'false' }}"
-                        class="cursor-pointer rounded-[10px] border px-3.5 py-2 text-sm font-medium transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-navy
+                        class="cursor-pointer rounded-[0.625rem] border px-3.5 py-2 text-sm font-medium transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-navy
                             {{ $isSelected
                                 ? 'border-brand bg-brand text-on-brand'
                                 : 'border-ink-muted bg-paper text-ink hover:border-navy' }}
@@ -87,7 +87,7 @@
 
     <div class="mt-6 flex flex-wrap items-center gap-3">
         <label for="quantity" class="text-sm text-ink">{{ __('Quantity') }}</label>
-        <div class="inline-flex items-center overflow-hidden rounded-[10px] border border-ink-muted bg-paper focus-within:border-navy focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-navy">
+        <div class="inline-flex items-center overflow-hidden rounded-[0.625rem] border border-ink-muted bg-paper focus-within:border-navy focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-navy">
             <button
                 type="button"
                 wire:click="decrementQuantity"
@@ -128,7 +128,7 @@
             wire:loading.attr="disabled"
             wire:target="addToCart, buyNow"
             @disabled(! $canPurchase)
-            class="cursor-pointer rounded-[10px] bg-brand px-5 py-2.5 text-sm font-medium text-on-brand transition hover:bg-brand-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-navy disabled:cursor-not-allowed disabled:opacity-50"
+            class="cursor-pointer rounded-[0.625rem] bg-brand px-5 py-2.5 text-sm font-medium text-on-brand transition hover:bg-brand-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-navy disabled:cursor-not-allowed disabled:opacity-50"
         >
             <span wire:loading.remove wire:target="addToCart, buyNow">{{ __('Add to cart') }}</span>
             <span wire:loading wire:target="addToCart, buyNow">{{ __('Checking...') }}</span>
@@ -140,7 +140,7 @@
             wire:loading.attr="disabled"
             wire:target="addToCart, buyNow"
             @disabled(! $canPurchase)
-            class="cursor-pointer rounded-[10px] border border-navy bg-navy-soft px-5 py-2.5 text-sm font-medium text-navy transition hover:bg-surface focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-navy disabled:cursor-not-allowed disabled:opacity-50"
+            class="cursor-pointer rounded-[0.625rem] border border-navy bg-navy-soft px-5 py-2.5 text-sm font-medium text-navy transition hover:bg-surface focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-navy disabled:cursor-not-allowed disabled:opacity-50"
         >
             <span wire:loading.remove wire:target="buyNow">{{ __('Buy now') }}</span>
             <span wire:loading wire:target="buyNow">{{ __('Processing...') }}</span>

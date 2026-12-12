@@ -1,6 +1,6 @@
 @php
     $input = 'w-full border border-line bg-white px-3 py-2.5 text-sm text-ink focus:outline-none focus:ring-1 focus:ring-brand';
-    $button = 'cursor-pointer bg-brand px-6 py-2 text-[13px] text-white hover:opacity-90';
+    $button = 'cursor-pointer bg-brand px-6 py-2 text-[0.8125rem] text-white hover:opacity-90';
     $head = 'border-b border-line bg-white px-6 py-4 text-base font-bold text-ink';
     $body = 'bg-white p-6';
 
@@ -8,7 +8,7 @@
 @endphp
 
 <div
-    class="w-full max-w-[896px]"
+    class="w-full max-w-4xl"
     x-data="{
         section: @js(session('dashboard_tab')) || location.hash.slice(1) || 'ho-so',
         adding: @js($hasAddressErrors),
@@ -25,24 +25,24 @@
             @csrf
             @method('PATCH')
 
-            <div class="grid gap-8 md:grid-cols-[minmax(0,1fr)_240px]">
+            <div class="grid gap-8 md:grid-cols-[minmax(0,1fr)_15rem]">
                 {{-- Cột trái: Thông tin cơ bản --}}
                 <div class="space-y-4">
-                    <label class="block space-y-1.5 text-[13px] text-ink-muted">
+                    <label class="block space-y-1.5 text-[0.8125rem] text-ink-muted">
                         {{ __('Full name') }}
                         <input type="text" name="name" value="{{ old('name', $profile['name']) }}" class="{{ $input }}">
                         @error('name')
-                            <span class="block text-[11px] text-brand">{{ $message }}</span>
+                            <span class="block text-[0.6875rem] text-brand">{{ $message }}</span>
                         @enderror
                     </label>
 
-                    <label class="block space-y-1.5 text-[13px] text-ink-muted">
+                    <label class="block space-y-1.5 text-[0.8125rem] text-ink-muted">
                         {{ __('Email') }}
                         <input type="email" value="{{ $profile['email'] }}" readonly disabled class="{{ $input }} text-ink-muted">
-                        <span class="block text-[11px] text-ink-muted">{{ __('Your email address cannot be changed.') }}</span>
+                        <span class="block text-[0.6875rem] text-ink-muted">{{ __('Your email address cannot be changed.') }}</span>
                     </label>
 
-                    <label class="block space-y-1.5 text-[13px] text-ink-muted">
+                    <label class="block space-y-1.5 text-[0.8125rem] text-ink-muted">
                         {{ __('Phone number') }}
                         <input
                             type="tel"
@@ -51,7 +51,7 @@
                             class="{{ $input }}"
                         >
                         @error('phone')
-                            <span class="block text-[11px] text-brand">{{ $message }}</span>
+                            <span class="block text-[0.6875rem] text-brand">{{ $message }}</span>
                         @enderror
                     </label>
 
@@ -98,17 +98,17 @@
                     <input x-ref="file" @change="pick($event)" type="file" name="avatar" accept="image/jpeg,image/png,image/webp" class="hidden">
 
                     <div class="mt-4 flex items-center gap-3">
-                        <button type="button" @click="$refs.file.click()" class="cursor-pointer border border-line bg-white px-4 py-1.5 text-[13px] hover:text-brand">{{ __('Choose image') }}</button>
-                        <button type="button" x-cloak x-show="preview" @click="clear()" class="cursor-pointer text-[13px] text-brand">{{ __('Deselect') }}</button>
+                        <button type="button" @click="$refs.file.click()" class="cursor-pointer border border-line bg-white px-4 py-1.5 text-[0.8125rem] hover:text-brand">{{ __('Choose image') }}</button>
+                        <button type="button" x-cloak x-show="preview" @click="clear()" class="cursor-pointer text-[0.8125rem] text-brand">{{ __('Deselect') }}</button>
                         @if ($profile['avatar_url'])
-                            <button type="submit" form="dashboard-avatar-remove" class="cursor-pointer border border-line bg-white px-4 py-1.5 text-[13px] hover:text-brand">{{ __('Remove photo') }}</button>
+                            <button type="submit" form="dashboard-avatar-remove" class="cursor-pointer border border-line bg-white px-4 py-1.5 text-[0.8125rem] hover:text-brand">{{ __('Remove photo') }}</button>
                         @endif
                     </div>
 
-                    <p class="mt-2 text-[11px] text-ink-muted">{{ __('JPG, PNG, WEBP · Max 2 MB') }}</p>
-                    <p x-show="error" x-text="error" class="mt-1 text-[11px] text-brand"></p>
+                    <p class="mt-2 text-[0.6875rem] text-ink-muted">{{ __('JPG, PNG, WEBP · Max 2 MB') }}</p>
+                    <p x-show="error" x-text="error" class="mt-1 text-[0.6875rem] text-brand"></p>
                     @error('avatar')
-                        <p class="mt-1 text-[11px] text-brand">{{ $message }}</p>
+                        <p class="mt-1 text-[0.6875rem] text-brand">{{ $message }}</p>
                     @enderror
                 </div>
             </div>
@@ -127,7 +127,7 @@
             <button
                 type="button"
                 @click="adding = !adding"
-                class="cursor-pointer text-[13px] font-medium text-brand hover:underline"
+                class="cursor-pointer text-[0.8125rem] font-medium text-brand hover:underline"
                 x-text="adding ? @js(__('Close')) : @js(__('+ Add address'))"
             ></button>
         </div>
@@ -136,30 +136,30 @@
             @csrf
             <div>
                 <input name="recipient_name" value="{{ old('recipient_name') }}" required placeholder="{{ __('Recipient full name') }}" class="{{ $input }}">
-                @error('recipient_name', 'address') <p class="mt-1 text-[11px] text-brand">{{ $message }}</p> @enderror
+                @error('recipient_name', 'address') <p class="mt-1 text-[0.6875rem] text-brand">{{ $message }}</p> @enderror
             </div>
             <div>
                 <input name="phone" value="{{ old('phone') }}" required type="tel" placeholder="{{ __('Phone number') }}" class="{{ $input }}">
-                @error('phone', 'address') <p class="mt-1 text-[11px] text-brand">{{ $message }}</p> @enderror
+                @error('phone', 'address') <p class="mt-1 text-[0.6875rem] text-brand">{{ $message }}</p> @enderror
             </div>
             <div>
                 <input name="province" value="{{ old('province') }}" required placeholder="{{ __('Province / City') }}" class="{{ $input }}">
-                @error('province', 'address') <p class="mt-1 text-[11px] text-brand">{{ $message }}</p> @enderror
+                @error('province', 'address') <p class="mt-1 text-[0.6875rem] text-brand">{{ $message }}</p> @enderror
             </div>
             <div>
                 <input name="district" value="{{ old('district') }}" placeholder="{{ __('District (optional)') }}" class="{{ $input }}">
-                @error('district', 'address') <p class="mt-1 text-[11px] text-brand">{{ $message }}</p> @enderror
+                @error('district', 'address') <p class="mt-1 text-[0.6875rem] text-brand">{{ $message }}</p> @enderror
             </div>
             <div>
                 <input name="ward" value="{{ old('ward') }}" required placeholder="{{ __('Ward / Commune') }}" class="{{ $input }}">
-                @error('ward', 'address') <p class="mt-1 text-[11px] text-brand">{{ $message }}</p> @enderror
+                @error('ward', 'address') <p class="mt-1 text-[0.6875rem] text-brand">{{ $message }}</p> @enderror
             </div>
             <div>
                 <input name="street" value="{{ old('street') }}" required placeholder="{{ __('House number, street name') }}" class="{{ $input }}">
-                @error('street', 'address') <p class="mt-1 text-[11px] text-brand">{{ $message }}</p> @enderror
+                @error('street', 'address') <p class="mt-1 text-[0.6875rem] text-brand">{{ $message }}</p> @enderror
             </div>
 
-            <label class="flex items-center gap-2 text-[13px] text-ink sm:col-span-2">
+            <label class="flex items-center gap-2 text-[0.8125rem] text-ink sm:col-span-2">
                 <input type="checkbox" name="is_default" value="1" @checked(old('is_default'))>
                 {{ __('Set as default address') }}
             </label>
@@ -171,12 +171,12 @@
 
         @forelse ($addresses as $address)
             <div class="border-b border-line last:border-b-0">
-                <div class="{{ $body }} flex flex-wrap items-center justify-between gap-3 text-[13px] text-ink">
+                <div class="{{ $body }} flex flex-wrap items-center justify-between gap-3 text-[0.8125rem] text-ink">
                     <div>
                         <p>{{ $address['name'] }} · {{ $address['phone'] }}</p>
                         <p class="text-ink-muted">{{ $address['line'] }}</p>
                         @if ($address['default'])
-                            <span class="mt-1 inline-block border border-brand px-1.5 text-[11px] text-brand">{{ __('Default') }}</span>
+                            <span class="mt-1 inline-block border border-brand px-1.5 text-[0.6875rem] text-brand">{{ __('Default') }}</span>
                         @endif
                     </div>
                     <div class="flex gap-4">
@@ -212,31 +212,31 @@
 
                     <div>
                         <input name="recipient_name" value="{{ $isEditingAddress ? old('recipient_name', $address['recipient_name']) : $address['recipient_name'] }}" required placeholder="{{ __('Recipient full name') }}" class="{{ $input }}">
-                        @error('recipient_name', 'addressEdit') <p class="mt-1 text-[11px] text-brand">{{ $message }}</p> @enderror
+                        @error('recipient_name', 'addressEdit') <p class="mt-1 text-[0.6875rem] text-brand">{{ $message }}</p> @enderror
                     </div>
                     <div>
                         <input name="phone" value="{{ $isEditingAddress ? old('phone', $address['phone']) : $address['phone'] }}" required type="tel" placeholder="{{ __('Phone number') }}" class="{{ $input }}">
-                        @error('phone', 'addressEdit') <p class="mt-1 text-[11px] text-brand">{{ $message }}</p> @enderror
+                        @error('phone', 'addressEdit') <p class="mt-1 text-[0.6875rem] text-brand">{{ $message }}</p> @enderror
                     </div>
                     <div>
                         <input name="province" value="{{ $isEditingAddress ? old('province', $address['province']) : $address['province'] }}" required placeholder="{{ __('Province / City') }}" class="{{ $input }}">
-                        @error('province', 'addressEdit') <p class="mt-1 text-[11px] text-brand">{{ $message }}</p> @enderror
+                        @error('province', 'addressEdit') <p class="mt-1 text-[0.6875rem] text-brand">{{ $message }}</p> @enderror
                     </div>
                     <div>
                         <input name="district" value="{{ $isEditingAddress ? old('district', $address['district']) : $address['district'] }}" placeholder="{{ __('District (optional)') }}" class="{{ $input }}">
-                        @error('district', 'addressEdit') <p class="mt-1 text-[11px] text-brand">{{ $message }}</p> @enderror
+                        @error('district', 'addressEdit') <p class="mt-1 text-[0.6875rem] text-brand">{{ $message }}</p> @enderror
                     </div>
                     <div>
                         <input name="ward" value="{{ $isEditingAddress ? old('ward', $address['ward']) : $address['ward'] }}" required placeholder="{{ __('Ward / Commune') }}" class="{{ $input }}">
-                        @error('ward', 'addressEdit') <p class="mt-1 text-[11px] text-brand">{{ $message }}</p> @enderror
+                        @error('ward', 'addressEdit') <p class="mt-1 text-[0.6875rem] text-brand">{{ $message }}</p> @enderror
                     </div>
                     <div>
                         <input name="street" value="{{ $isEditingAddress ? old('street', $address['street']) : $address['street'] }}" required placeholder="{{ __('House number, street name') }}" class="{{ $input }}">
-                        @error('street', 'addressEdit') <p class="mt-1 text-[11px] text-brand">{{ $message }}</p> @enderror
+                        @error('street', 'addressEdit') <p class="mt-1 text-[0.6875rem] text-brand">{{ $message }}</p> @enderror
                     </div>
 
                     <div class="flex justify-end gap-3 sm:col-span-2">
-                        <button type="button" @click="editing = null" class="cursor-pointer border border-line bg-white px-5 py-2 text-[13px]">{{ __('Cancel') }}</button>
+                        <button type="button" @click="editing = null" class="cursor-pointer border border-line bg-white px-5 py-2 text-[0.8125rem]">{{ __('Cancel') }}</button>
                         <button type="submit" class="{{ $button }}">{{ __('Save address') }}</button>
                     </div>
                 </form>
@@ -257,7 +257,7 @@
 
             <div class="max-w-md space-y-5">
                 @foreach (['current_password' => __('Current password'), 'password' => __('New password'), 'password_confirmation' => __('Confirm new password')] as $name => $label)
-                    <label class="block space-y-1.5 text-[13px] text-ink-muted" x-data="{ show: false }">
+                    <label class="block space-y-1.5 text-[0.8125rem] text-ink-muted" x-data="{ show: false }">
                         {{ $label }}
                         <span class="relative block">
                             <input :type="show ? 'text' : 'password'" name="{{ $name }}" required class="{{ $input }} pr-10">
@@ -277,7 +277,7 @@
                             </button>
                         </span>
                         @error($name)
-                            <span class="block text-[11px] text-brand">{{ $message }}</span>
+                            <span class="block text-[0.6875rem] text-brand">{{ $message }}</span>
                         @enderror
                     </label>
                 @endforeach
@@ -289,13 +289,13 @@
         <div class="mt-6 border border-brand/30 bg-white">
             <h2 class="{{ $head }} text-brand">{{ __('Delete account') }}</h2>
             <div class="{{ $body }} flex flex-wrap items-center justify-between gap-4">
-                <p class="max-w-lg text-[13px] text-ink-muted">
+                <p class="max-w-lg text-[0.8125rem] text-ink-muted">
                     {{ __('Once your account is deleted, all of your profile information and saved addresses will be permanently deleted and cannot be recovered.') }}
                 </p>
                 <button
                     type="button"
                     @click="deletingAccount = true"
-                    class="cursor-pointer border border-brand bg-white px-5 py-2 text-[13px] font-medium text-brand hover:bg-brand hover:text-white"
+                    class="cursor-pointer border border-brand bg-white px-5 py-2 text-[0.8125rem] font-medium text-brand hover:bg-brand hover:text-white"
                 >
                     {{ __('Delete account') }}
                 </button>
@@ -322,7 +322,7 @@
     <div x-cloak x-show="deletingAccount" @keydown.escape.window="deletingAccount = false" class="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
         <div role="dialog" aria-modal="true" aria-label="{{ __('Confirm account deletion') }}" class="w-full max-w-md bg-white p-6 text-sm text-ink">
             <h3 class="text-base font-bold text-ink">{{ __('Confirm account deletion') }}</h3>
-            <p class="mt-2 text-[13px] text-ink-muted">
+            <p class="mt-2 text-[0.8125rem] text-ink-muted">
                 {{ __('Please enter your current password to confirm you would like to permanently delete your account.') }}
             </p>
 
@@ -330,7 +330,7 @@
                 @csrf
                 @method('DELETE')
 
-                <label class="block space-y-1.5 text-[13px] text-ink-muted" x-data="{ show: false }">
+                <label class="block space-y-1.5 text-[0.8125rem] text-ink-muted" x-data="{ show: false }">
                     {{ __('Current password') }}
                     <span class="relative block">
                         <input :type="show ? 'text' : 'password'" name="password" required class="{{ $input }} pr-10">
@@ -350,7 +350,7 @@
                         </button>
                     </span>
                     @error('password', 'accountDeletion')
-                        <span class="block text-[11px] text-brand">{{ $message }}</span>
+                        <span class="block text-[0.6875rem] text-brand">{{ $message }}</span>
                     @enderror
                 </label>
 

@@ -26,7 +26,7 @@
     @if (filled($notice))
         <div
             role="{{ $noticeType === 'error' ? 'alert' : 'status' }}"
-            class="mb-6 rounded-[10px] border px-4 py-3 text-sm {{ $noticeClass }}"
+            class="mb-6 rounded-[0.625rem] border px-4 py-3 text-sm {{ $noticeClass }}"
         >
             {{ $notice }}
         </div>
@@ -35,14 +35,14 @@
     @if ($cart['items'] !== [] && $cart['has_issues'])
         <div
             role="alert"
-            class="mb-6 rounded-[10px] border border-danger/35 bg-brand-soft/60 px-4 py-3 text-sm text-danger"
+            class="mb-6 rounded-[0.625rem] border border-danger/35 bg-brand-soft/60 px-4 py-3 text-sm text-danger"
         >
             {{ __('Your cart contains items that are no longer available, out of stock, or exceed available stock. Please remove or adjust them before checkout.') }}
         </div>
     @endif
 
     @if ($cart['items'] === [])
-        <div class="rounded-[10px] border border-dashed border-line bg-surface/50 px-6 py-14 text-center">
+        <div class="rounded-[0.625rem] border border-dashed border-line bg-surface/50 px-6 py-14 text-center">
             <svg xmlns="http://www.w3.org/2000/svg" class="mx-auto size-12 text-ink-muted" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.5" aria-hidden="true">
                 <path stroke-linecap="round" stroke-linejoin="round" d="M2.25 3h1.386c.51 0 .955.343 1.087.835l.383 1.437M7.5 14.25a3 3 0 0 0-3 3h15.75m-12.75-3h11.218c1.121-2.3 2.1-4.684 2.924-7.138a60.114 60.114 0 0 0-16.536-1.84M7.5 14.25 5.106 5.272M6 20.25a.75.75 0 1 1-1.5 0 .75.75 0 0 1 1.5 0Zm12.75 0a.75.75 0 1 1-1.5 0 .75.75 0 0 1 1.5 0Z" />
             </svg>
@@ -52,13 +52,13 @@
             </p>
             <a
                 href="{{ route('books.index') }}"
-                class="mt-6 inline-flex items-center rounded-[10px] bg-brand px-5 py-2.5 text-sm font-medium text-on-brand transition hover:bg-brand-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-navy"
+                class="mt-6 inline-flex items-center rounded-[0.625rem] bg-brand px-5 py-2.5 text-sm font-medium text-on-brand transition hover:bg-brand-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-navy"
             >
                 {{ __('Continue shopping') }}
             </a>
         </div>
     @else
-        <div class="grid gap-8 lg:grid-cols-[1fr_340px]">
+        <div class="grid gap-8 lg:grid-cols-[1fr_21.25rem]">
             <section aria-label="{{ __('Items in cart') }}">
                 <div class="mb-3 flex flex-wrap items-center justify-between gap-2">
                     <label class="inline-flex cursor-pointer items-center gap-2.5 text-sm font-medium text-ink">
@@ -125,7 +125,7 @@
                             wire:key="cart-item-{{ $coverId }}"
                             wire:loading.class="opacity-60"
                             wire:target="{{ $rowTarget }}"
-                            class="flex flex-col gap-4 rounded-[10px] border p-4 transition-opacity sm:flex-row {{ $cardBorderClass }} {{ $isSelected ? '' : 'opacity-75' }}"
+                            class="flex flex-col gap-4 rounded-[0.625rem] border p-4 transition-opacity sm:flex-row {{ $cardBorderClass }} {{ $isSelected ? '' : 'opacity-75' }}"
                         >
                             <div class="flex gap-3 sm:contents">
                                 <div class="flex items-start pt-1 sm:items-center sm:pt-0">
@@ -247,7 +247,7 @@
                                 </div>
 
                                 <div class="flex flex-wrap items-center justify-between gap-3 border-t border-line pt-3">
-                                    <div class="inline-flex items-center rounded-[10px] border border-line bg-paper focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-navy">
+                                    <div class="inline-flex items-center rounded-[0.625rem] border border-line bg-paper focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-navy">
                                         <button
                                             type="button"
                                             wire:click="decrement({{ $coverId }})"
@@ -255,7 +255,7 @@
                                             wire:target="{{ $rowTarget }}"
                                             @disabled($isUnavailableItem || $item['quantity'] <= 1)
                                             aria-label="{{ __('Decrease quantity of :title', ['title' => $item['title']]) }}"
-                                            class="cursor-pointer rounded-l-[10px] px-3 py-1.5 text-sm font-medium text-ink transition hover:bg-surface disabled:cursor-not-allowed disabled:opacity-40"
+                                            class="cursor-pointer rounded-l-[0.625rem] px-3 py-1.5 text-sm font-medium text-ink transition hover:bg-surface disabled:cursor-not-allowed disabled:opacity-40"
                                         >
                                             −
                                         </button>
@@ -277,7 +277,7 @@
                                             wire:target="{{ $rowTarget }}"
                                             @disabled($isUnavailableItem || ! $item['can_increase'])
                                             aria-label="{{ __('Increase quantity of :title', ['title' => $item['title']]) }}"
-                                            class="cursor-pointer rounded-r-[10px] px-3 py-1.5 text-sm font-medium text-ink transition hover:bg-surface disabled:cursor-not-allowed disabled:opacity-40"
+                                            class="cursor-pointer rounded-r-[0.625rem] px-3 py-1.5 text-sm font-medium text-ink transition hover:bg-surface disabled:cursor-not-allowed disabled:opacity-40"
                                         >
                                             +
                                         </button>
@@ -307,7 +307,7 @@
                 $canProceedToCheckout = $selectedCart['items'] !== [] && $selectedCart['can_checkout'];
             @endphp
 
-            <aside aria-label="{{ __('Order summary') }}" class="h-fit rounded-[10px] border border-line bg-surface p-5 lg:sticky lg:top-6">
+            <aside aria-label="{{ __('Order summary') }}" class="h-fit rounded-[0.625rem] border border-line bg-surface p-5 lg:sticky lg:top-6">
                 <h2 class="text-lg font-semibold text-ink">{{ __('Order summary') }}</h2>
 
                 <dl class="mt-4 space-y-2.5 border-b border-line pb-4 text-sm">
@@ -354,7 +354,7 @@
                         wire:loading.attr="disabled"
                         wire:target="proceedToCheckout"
                         @disabled(! $canProceedToCheckout)
-                        class="w-full cursor-pointer rounded-[10px] bg-brand px-4 py-2.5 text-center text-sm font-medium text-on-brand transition hover:bg-brand-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-navy disabled:cursor-not-allowed disabled:opacity-50"
+                        class="w-full cursor-pointer rounded-[0.625rem] bg-brand px-4 py-2.5 text-center text-sm font-medium text-on-brand transition hover:bg-brand-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-navy disabled:cursor-not-allowed disabled:opacity-50"
                     >
                         <span wire:loading.remove wire:target="proceedToCheckout">
                             {{ $selectedCart['item_count'] > 0 ? __('Proceed to checkout (:count)', ['count' => $selectedCart['item_count']]) : __('Proceed to checkout') }}
@@ -375,7 +375,7 @@
 
                     <a
                         href="{{ route('books.index') }}"
-                        class="block w-full rounded-[10px] border border-line bg-paper px-4 py-2.5 text-center text-sm font-medium text-ink transition hover:bg-surface focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-navy"
+                        class="block w-full rounded-[0.625rem] border border-line bg-paper px-4 py-2.5 text-center text-sm font-medium text-ink transition hover:bg-surface focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-navy"
                     >
                         {{ __('Continue shopping') }}
                     </a>

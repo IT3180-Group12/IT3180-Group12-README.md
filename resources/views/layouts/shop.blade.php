@@ -4,7 +4,7 @@
     @include('partials.head')
     @stack('head')
 </head>
-<body class="min-h-screen flex-col overflow-x-clip bg-paper text-ink antialiased">
+<body class="flex min-h-screen flex-col overflow-x-clip bg-paper text-ink antialiased">
     <header class="border-b border-line">
         <div class="mx-auto flex max-w-6xl flex-wrap items-center gap-x-5 gap-y-3 px-4 py-4">
             {{-- Logo: mark + "README" + ".md" (mono, brand color) --}}
