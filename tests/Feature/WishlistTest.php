@@ -55,9 +55,15 @@ test('authenticated user can add book to wishlist, view it, and toggle it off', 
     ]);
 
     $this->actingAs($user)
+        ->get(route('home'))
+        ->assertOk()
+        ->assertSee('data-wishlisted="1"', false);
+
+    $this->actingAs($user)
         ->get(route('wishlist.index'))
         ->assertOk()
-        ->assertSee($book->title);
+        ->assertSee($book->title)
+        ->assertSee('data-wishlisted="1"', false);
 
     $this->actingAs($user)
         ->postJson(route('wishlist.toggle', $book))

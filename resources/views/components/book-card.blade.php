@@ -23,7 +23,11 @@
         @endif
 
         <div class="absolute right-2 top-2 z-10">
-            <x-wishlist-button :book="$book" variant="icon" />
+            <x-wishlist-button
+                :book="$book"
+                variant="icon"
+                :initial-wishlisted="(bool) ($book->is_wishlisted ?? false)"
+            />
         </div>
     </div>
 

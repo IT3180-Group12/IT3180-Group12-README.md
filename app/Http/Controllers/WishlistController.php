@@ -25,6 +25,9 @@ class WishlistController extends Controller
                 $query->where('user_id', $user->id);
             })
             ->with(['category', 'covers'])
+            ->withExists([
+                'wishlistItems as is_wishlisted' => fn ($query) => $query->where('user_id', $user->id),
+            ])
             ->withAvg('ratings', 'rating')
             ->withCount('ratings')
             ->orderByDesc(
@@ -73,6 +76,7 @@ class WishlistController extends Controller
 
         $wishlistCount = WishlistItem::query()
             ->where('user_id', $user->id)
+            ->whereHas('book', fn ($query) => $query->visibleToCustomers())
             ->count();
 
         if ($request->expectsJson()) {

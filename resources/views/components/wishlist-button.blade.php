@@ -1,12 +1,14 @@
 @props([
     'book',
     'variant' => 'icon',
-    'initialWishlisted' => false,
+    'initialWishlisted' => null,
 ])
 
 @php
     $isAuthenticated = auth()->check();
-    $resolvedWishlisted = $isAuthenticated ? (bool) $initialWishlisted : false;
+    $resolvedWishlisted = $isAuthenticated
+        ? (bool) ($initialWishlisted ?? ($book->is_wishlisted ?? false))
+        : false;
 @endphp
 
 @if (! $isAuthenticated)
@@ -66,6 +68,7 @@
 
                     const data = await response.json();
                     this.wishlisted = Boolean(data.wishlisted);
+                    this.$el.dataset.wishlisted = this.wishlisted ? '1' : '0';
                     window.dispatchEvent(new CustomEvent('wishlist-updated', {
                         detail: {
                             bookId: @js($book->id),
