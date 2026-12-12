@@ -4,15 +4,25 @@
 
 @section('content')
     {{-- HERO --}}
-    <section class="flex min-h-[calc(100dvh-4.5rem)] w-full items-center border-b border-line bg-surface py-8 lg:py-10">
-        <div class="mx-auto grid w-full max-w-6xl items-center gap-8 px-6 sm:px-8 lg:grid-cols-12 lg:gap-10 lg:px-8">
-            <div class="space-y-5 lg:col-span-5">
+    <section class="relative flex min-h-[calc(100dvh-4.5rem)] w-full items-center overflow-hidden border-b border-line bg-surface py-8 lg:py-10">
+        {{-- 1. Ảnh nền chìm --}}
+        <img src="{{ asset('images/4271.jpg') }}"
+             alt=""
+             aria-hidden="true"
+             class="pointer-events-none absolute inset-0 h-full w-full object-cover object-[center_55%]">
+
+        {{-- 2. Lớp phủ token bg-surface để làm ảnh chìm vào tông màu trang (giảm số /75 xuống /65 nếu muốn ảnh đậm hơn) --}}
+        <div aria-hidden="true" class="pointer-events-none absolute inset-0 bg-surface/35"></div>
+
+        {{-- 3. Nội dung chính --}}
+        <div class="relative z-10 mx-auto grid w-full max-w-6xl items-center gap-8 px-6 sm:px-8 lg:grid-cols-12 lg:gap-10 lg:px-8">
+            <div class="space-y-5 lg:col-span-5 lg:-translate-y-30">
                 <h1 class="max-w-md text-3xl font-black leading-[1.08] tracking-tight text-ink sm:text-4xl lg:text-5xl">
-                    {{ __('Find your next book') }}
+                    {{ __('Your library') }}
                 </h1>
 
-                <p class="max-w-sm text-sm leading-relaxed text-ink-muted sm:text-base">
-                    {{ __('Browse books by genre, author and price that suit you.') }}
+                <p class="max-w-sm text-sm leading-relaxed text-ink sm:text-base">
+                    {{ __('Browse by genre, author and price that suit you.') }}
                 </p>
 
                 <div class="pt-1">
@@ -79,6 +89,14 @@
                     @foreach ($books as $book)
                         <x-book-card :book="$book" />
                     @endforeach
+                </div>
+
+                <div class="pt-2 text-center">
+                    <a href="{{ route('books.index') }}"
+                       class="inline-flex items-center justify-center gap-2 rounded-full border border-line bg-paper px-6 py-2.5 text-sm font-semibold text-ink transition hover:bg-surface">
+                        <span>{{ __('View all') }}</span>
+                        <span aria-hidden="true">&rarr;</span>
+                    </a>
                 </div>
             @endif
         </div>
