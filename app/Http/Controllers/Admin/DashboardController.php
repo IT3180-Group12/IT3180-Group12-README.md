@@ -4,7 +4,6 @@ namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
 use App\Models\Order;
-use App\Models\StockMovement;
 use App\Services\BookCoverService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -123,18 +122,12 @@ class DashboardController extends Controller
             }
 
             if ($targetStatus === Order::STATUS_CANCELLED) {
-                $movementType = defined(StockMovement::class.'::TYPE_RETURN')
-                    ? StockMovement::TYPE_RETURN
-                    : (defined(StockMovement::class.'::TYPE_CANCEL')
-                        ? StockMovement::TYPE_CANCEL
-                        : StockMovement::ALLOWED_TYPES[0]);
-
                 foreach ($lockedOrder->items->sortBy('book_cover_id') as $item) {
                     if ($item->book_cover_id) {
                         $bookCoverService->adjustStock(
                             (int) $item->book_cover_id,
                             (int) $item->quantity,
-                            $movementType,
+                            'cancel_return',
                             (int) $lockedOrder->id,
                             $actorId,
                             "Hoàn kho do admin hủy đơn {$lockedOrder->code}",

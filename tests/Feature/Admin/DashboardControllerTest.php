@@ -8,17 +8,12 @@ use App\Models\OrderItem;
 use App\Models\StockMovement;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
-use Illuminate\Support\Facades\Gate;
 
 uses(RefreshDatabase::class);
 
 function makeAdminUser(): User
 {
-    $user = User::factory()->create();
-
-    Gate::define('admin', fn (User $authUser): bool => $authUser->id === $user->id);
-
-    return $user;
+    return User::factory()->admin()->create();
 }
 
 function makeBookWithCover(int $stock = 10, int $price = 100000): BookCover
@@ -122,6 +117,7 @@ test('admin cancelling pending order restores book_covers stock and records stoc
     $this->assertDatabaseHas(StockMovement::class, [
         'book_cover_id' => $cover->id,
         'order_id' => $order->id,
+        'type' => 'cancel_return',
         'quantity_change' => 3,
     ]);
 });
