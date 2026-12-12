@@ -82,7 +82,7 @@
                 <div
                     x-cloak
                     x-show="status"
-                    class="mb-4 flex items-center justify-between border border-brand/30 bg-white px-4 py-3 text-[13px] text-brand"
+                    class="mb-4 flex items-center justify-between border border-brand/30 bg-white px-4 py-3 text-[0.8125rem] text-brand"
                 >
                     <span x-text="status"></span>
                     <button type="button" @click="status = null" aria-label="{{ __('Close notification') }}" class="cursor-pointer pl-4 text-base leading-none hover:opacity-75">&times;</button>

@@ -61,13 +61,13 @@
         </div>
 
         @if (session('status'))
-            <div class="border border-brand/30 bg-white px-4 py-3 text-[13px] text-brand">
+            <div class="border border-brand/30 bg-white px-4 py-3 text-[0.8125rem] text-brand">
                 {{ __(session('status')) }}
             </div>
         @endif
 
         @error('order')
-            <div class="border border-danger/30 bg-white px-4 py-3 text-[13px] text-danger">
+            <div class="border border-danger/30 bg-white px-4 py-3 text-[0.8125rem] text-danger">
                 {{ $message }}
             </div>
         @enderror
@@ -104,11 +104,11 @@
                                 @endif
                             </span>
 
-                            <p class="mt-3 text-[13px] font-semibold {{ ($done || $active) ? 'text-brand' : 'text-ink-muted' }}">
+                            <p class="mt-3 text-[0.8125rem] font-semibold {{ ($done || $active) ? 'text-brand' : 'text-ink-muted' }}">
                                 {{ $step['label'] }}
                             </p>
                             @if ($step['sub'])
-                                <p class="mt-0.5 text-[11px] text-ink-muted">{{ $step['sub'] }}</p>
+                                <p class="mt-0.5 text-[0.6875rem] text-ink-muted">{{ $step['sub'] }}</p>
                             @endif
                         </div>
                     @endforeach
@@ -123,7 +123,7 @@
                 {{-- Địa chỉ nhận hàng --}}
                 <section class="bg-[#ece8e1] p-6">
                     <h2 class="text-base font-bold text-ink">{{ __('Shipping address') }}</h2>
-                    <div class="mt-3 space-y-1 text-[13px] text-ink">
+                    <div class="mt-3 space-y-1 text-[0.8125rem] text-ink">
                         <p class="font-medium">{{ $order->recipient_name }} · {{ $order->phone }}</p>
                         <p class="text-ink-muted">{{ $order->shipping_address }}</p>
                         @if ($order->note)
@@ -136,7 +136,7 @@
                 <section class="bg-[#ece8e1] p-6">
                     <h2 class="text-base font-bold text-ink">{{ __('Ordered items') }}</h2>
 
-                    <div class="mt-4 hidden grid-cols-[minmax(0,1fr)_90px_120px] border-b border-line pb-2.5 text-xs text-ink-muted sm:grid">
+                    <div class="mt-4 hidden grid-cols-[minmax(0,1fr)_5.625rem_7.5rem] border-b border-line pb-2.5 text-xs text-ink-muted sm:grid">
                         <div>{{ __('Product') }}</div>
                         <div class="text-center">{{ __('Quantity') }}</div>
                         <div class="text-right">{{ __('Total') }}</div>
@@ -154,12 +154,12 @@
                                     default => __(BookCover::labelForType($item->cover_type)),
                                 };
                             @endphp
-                            <div class="grid grid-cols-1 items-center gap-3 py-4 text-[13px] sm:grid-cols-[minmax(0,1fr)_90px_120px]">
+                            <div class="grid grid-cols-1 items-center gap-3 py-4 text-[0.8125rem] sm:grid-cols-[minmax(0,1fr)_5.625rem_7.5rem]">
                                 <a href="{{ $bookUrl }}" class="flex min-w-0 items-center gap-4">
                                     <img src="{{ $coverUrl }}" alt="{{ $item->book_title }}" class="h-16 w-11 shrink-0 bg-white object-cover">
                                     <div class="min-w-0">
                                         <p class="truncate font-semibold text-ink hover:text-brand">{{ $item->book_title }}</p>
-                                        <p class="mt-0.5 text-[11px] text-ink-muted">
+                                        <p class="mt-0.5 text-[0.6875rem] text-ink-muted">
                                             {{ $book?->author ? $book->author . ' · ' : '' }}{{ $coverLabel }}
                                         </p>
                                         <p class="mt-1.5 text-brand">{{ number_format($item->unit_price, 0, ',', '.') }} ₫</p>
@@ -184,7 +184,7 @@
                 <section class="bg-[#ece8e1] p-6">
                     <h2 class="text-base font-bold text-ink">{{ __('Order summary') }}</h2>
 
-                    <dl class="mt-4 space-y-2.5 text-[13px]">
+                    <dl class="mt-4 space-y-2.5 text-[0.8125rem]">
                         <div class="flex justify-between text-ink-muted">
                             <dt>{{ __('Subtotal') }}</dt>
                             <dd class="text-ink">{{ number_format($order->subtotal, 0, ',', '.') }} ₫</dd>
@@ -212,7 +212,7 @@
                         @method('PATCH')
                         <button
                             type="submit"
-                            class="w-full cursor-pointer border border-brand bg-white py-2.5 text-[13px] font-medium text-brand hover:bg-brand hover:text-white"
+                            class="w-full cursor-pointer border border-brand bg-white py-2.5 text-[0.8125rem] font-medium text-brand hover:bg-brand hover:text-white"
                         >
                             {{ __('Cancel order') }}
                         </button>
