@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\Admin\CategoryController;
+use App\Http\Controllers\Admin\DashboardController as AdminDashboardController;
 use App\Http\Controllers\BookCatalogController;
 use App\Http\Controllers\BookController;
 use App\Http\Controllers\CancelOrderController;
@@ -65,7 +66,9 @@ Route::middleware(['auth', 'can:admin'])
     ->prefix('admin')
     ->name('admin.')
     ->group(function () {
-        Route::view('/', 'admin.dashboard')->name('dashboard');
+        Route::get('/', [AdminDashboardController::class, 'index'])->name('dashboard');
+        Route::patch('orders/{order}/status', [AdminDashboardController::class, 'updateStatus'])
+            ->name('orders.update-status');
 
         // Task 1.4.1 - SP-05 Category Management
         Route::livewire('categories', CategoryIndex::class)->name('categories.index');
