@@ -83,9 +83,11 @@
 
 @layer base {
 
-    *, html {
-        /* 16px tới ~1707px viewport, tăng dần, tối đa 24px ở 2560px (task 3.4 UI scale) */
-        font-size: clamp(1rem, 0.9375vw, 1.5rem);
+    html {
+        /*
+         * 16px tới ~1707px viewport, tăng dần, tối đa 24px ở 2560px (task 3.4 UI scale).
+         */
+        font-size: clamp(100%, 0.9375vw, 150%);
     }
 
     *,
