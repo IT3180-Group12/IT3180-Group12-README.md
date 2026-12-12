@@ -48,7 +48,7 @@ class FortifyServiceProvider extends ServiceProvider
         Event::listen(Login::class, function (Login $event): void {
             $pendingBookId = session()->pull('wishlist.pending_book_id');
 
-            if (! $pendingBookId || ! $event->user) {
+            if (! $pendingBookId) {
                 return;
             }
 
@@ -113,6 +113,6 @@ class FortifyServiceProvider extends ServiceProvider
 
             return Limit::perMinute(5)->by($throttleKey);
         });
-        
+
     }
 }
