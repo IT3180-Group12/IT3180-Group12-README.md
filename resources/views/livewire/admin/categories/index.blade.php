@@ -138,8 +138,7 @@
                     <tr>
                         <th class="w-16 px-4 py-3.5 whitespace-nowrap">ID</th>
                         <th class="min-w-[14rem] px-4 py-3.5">{{ __('Category name & Slug') }}</th>
-                        <th class="px-4 py-3.5 text-center whitespace-nowrap">{{ __('Books') }}</th>
-                        <th class="px-4 py-3.5 text-center whitespace-nowrap">{{ __('Status') }}</th>
+                        <th class="px-4 py-3.5 text-center whitespace-nowrap">{{ __('Book count') }}</th>                        <th class="px-4 py-3.5 text-center whitespace-nowrap">{{ __('Status') }}</th>
                         <th class="px-4 py-3.5 text-center whitespace-nowrap">{{ __('Created At') }}</th>
                         <th class="px-4 py-3.5 text-center whitespace-nowrap">{{ __('Actions') }}</th>
                     </tr>

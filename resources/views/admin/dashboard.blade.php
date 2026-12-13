@@ -1,4 +1,4 @@
-@extends('layouts.shop')
+@extends('layouts.admin')
 
 @section('content')
     <div
@@ -67,20 +67,6 @@
                 <p class="mt-1 text-sm text-ink-muted">
                     {{ __('Overview of store orders and net revenue (excluding shipping fees).') }}
                 </p>
-            </div>
-            <div class="flex flex-wrap gap-2">
-                <a
-                    href="{{ route('admin.categories.index') }}"
-                    class="inline-flex items-center rounded-lg border border-line bg-surface px-3.5 py-2 text-sm font-medium text-ink hover:bg-paper"
-                >
-                    {{ __('Manage Categories') }}
-                </a>
-                <a
-                    href="{{ route('admin.books.index') }}"
-                    class="inline-flex items-center rounded-lg bg-brand px-3.5 py-2 text-sm font-medium text-on-brand hover:opacity-90"
-                >
-                    {{ __('Manage Books') }}
-                </a>
             </div>
         </div>
 

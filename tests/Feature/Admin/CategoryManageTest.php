@@ -406,7 +406,7 @@ test('delete-blocked modal displays clean user-friendly copy in Vietnamese and E
     expect($category->fresh()->is_active)->toBeFalse();
 });
 
-test('admin categories page uses the shared shop layout instead of legacy sidebar layout', function () {
+test('admin categories page uses the admin layout with sidebar', function () {
     $this->actingAs($this->admin);
 
     $response = $this->get(route('admin.categories.index'));
