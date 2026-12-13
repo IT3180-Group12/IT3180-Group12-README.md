@@ -169,7 +169,7 @@ test('đồng bộ giỏ hàng giữ nguyên url.intended sau khi đăng nhập 
     ]);
 
     $loginResponse = $this->withSession([
-        'url.intended' => '/thanh-toan',
+        'url.intended' => '/checkout',
         CartService::SESSION_KEY => [
             $cover->id => 1,
         ],
@@ -178,13 +178,13 @@ test('đồng bộ giỏ hàng giữ nguyên url.intended sau khi đăng nhập 
         'password' => 'password',
     ]);
 
-    $loginResponse->assertRedirect('/thanh-toan');
+    $loginResponse->assertRedirect('/checkout');
     expect(app(CartService::class)->getTotalQuantity($user))->toBe(1);
 
     $this->post(route('logout'));
 
     $registerResponse = $this->withSession([
-        'url.intended' => '/thanh-toan',
+        'url.intended' => '/checkout',
         CartService::SESSION_KEY => [
             $cover->id => 2,
         ],
@@ -195,7 +195,7 @@ test('đồng bộ giỏ hàng giữ nguyên url.intended sau khi đăng nhập 
         'password_confirmation' => 'BookStore123!',
     ]);
 
-    $registerResponse->assertRedirect('/thanh-toan');
+    $registerResponse->assertRedirect('/checkout');
 
     $registeredUser = User::query()->where('email', 'intended-buyer@example.com')->firstOrFail();
     expect(app(CartService::class)->getTotalQuantity($registeredUser))->toBe(2);

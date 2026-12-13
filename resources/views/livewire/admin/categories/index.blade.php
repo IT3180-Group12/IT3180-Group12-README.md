@@ -357,7 +357,7 @@
                             class="mt-1.5 w-full rounded-lg border border-line bg-surface px-3.5 py-2 font-mono text-sm text-ink placeholder:text-ink-muted focus:border-brand focus:outline-none"
                         >
                         <p class="mt-1 text-xs text-ink-muted">
-                            {{ __('Auto-generated from the category name, used in /sach?category={slug}') }}
+                            {{ __('Auto-generated from the category name, used in /books?category={slug}') }}
                         </p>
                         @error('slug')
                             <p class="mt-1 text-xs font-medium text-danger">{{ $message }}</p>

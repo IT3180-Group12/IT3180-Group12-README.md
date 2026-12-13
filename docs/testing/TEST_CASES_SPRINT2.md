@@ -36,7 +36,7 @@ php artisan test tests/Feature/Orders          # chỉ đặt hàng / hủy đơ
 
 | Mã | Yêu cầu | Dữ liệu / bước | Kết quả mong đợi | Loại | Test tự động | Kết quả |
 |---|---|---|---|---|---|---|
-| TC-GH-01 | GH-01 | Khách vãng lai mở `/gio-hang` khi giỏ trống | Hiện thông báo giỏ trống + liên kết quay lại mua sắm | TĐ+TC | `Cart/CartPageTest › khách vãng lai và khách đăng nhập truy cập trang giỏ hàng trống thành công` | Đạt (TĐ) |
+| TC-GH-01 | GH-01 | Khách vãng lai mở `/cart` khi giỏ trống | Hiện thông báo giỏ trống + liên kết quay lại mua sắm | TĐ+TC | `Cart/CartPageTest › khách vãng lai và khách đăng nhập truy cập trang giỏ hàng trống thành công` | Đạt (TĐ) |
 | TC-GH-02 | GH-01 | Trang chi tiết sách 2 loại bìa → chọn Bìa cứng → Thêm vào giỏ | Giỏ có đúng dòng Bìa cứng, đúng giá loại bìa | TĐ+TC | `Cart/CartCrudTest › khách vãng lai thêm nhiều biến thể của cùng sách…` | Đạt (TĐ) |
 | TC-GH-03 | GH-01 | Sách nhiều loại bìa, chưa chọn loại bìa, bấm Thêm vào giỏ | Bị chặn, yêu cầu chọn loại bìa | TĐ | `Books/BookVariantSelectionTest › sách nhiều loại bìa hiển thị khoảng giá, không chọn sẵn và chặn thêm giỏ khi chưa chọn` | Đạt (TĐ) |
 | TC-GH-04 | GH-01, BR-04 | Thêm cùng loại bìa nhiều lần vượt tồn kho | Cộng dồn, tự hạ về tối đa = tồn kho, báo cho khách | TĐ | `Cart/CartCrudTest › …cộng dồn và giới hạn theo tồn kho BR-04` | Đạt (TĐ) |
@@ -75,7 +75,7 @@ php artisan test tests/Feature/Orders          # chỉ đặt hàng / hủy đơ
 |---|---|---|---|---|---|---|
 | TC-DH-07 | DH-02, BR-07 | **COD**: giỏ 2×100.000 đ + 1×50.000 đ → Đặt hàng | Đơn `Chờ xác nhận`, tạm tính 250.000 đ, ship 30.000 đ, tổng 280.000 đ; tồn kho trừ đúng; giỏ trống | TĐ+TC | `Orders/PlaceOrderTest › đặt hàng thành công: tạo đơn, snapshot, trừ kho…` | Đạt (TĐ) · TC: Chờ 2.2.3 |
 | TC-DH-08 | DH-02, BR-10 | Đặt 2 đơn cùng ngày; đặt 1 đơn sau 0h (giờ VN) | Mã `BS<yyMMdd>0001`, `…0002`; sang ngày mới quay về `0001` | TĐ | `Orders/PlaceOrderTest › mã đơn tăng dần trong ngày theo giờ Việt Nam (BR-10)` | Đạt (TĐ) |
-| TC-DH-09 | DH-02 | Đặt thành công | Chuyển tới `/don-hang/<mã>/thanh-cong`, hiện mã đơn | TĐ+TC | `Orders/PlaceOrderTest › đặt hàng qua HTTP thành công thì chuyển sang trang thành công của đúng đơn` | Đạt (TĐ) |
+| TC-DH-09 | DH-02 | Đặt thành công | Chuyển tới `/orders/<mã>/success`, hiện mã đơn | TĐ+TC | `Orders/PlaceOrderTest › đặt hàng qua HTTP thành công thì chuyển sang trang thành công của đúng đơn` | Đạt (TĐ) |
 | TC-DH-10 | DH-02 | **QR**: chọn Chuyển khoản QR → Đặt hàng | Trang thành công hiện mã QR của shop, số tiền = tổng thanh toán, nội dung chuyển khoản = mã đơn | TĐ+TC | `Orders/PaymentMethodTest › đặt hàng chuyển khoản QR…` | Đạt (TĐ) · TC: Chờ kiểm thử thủ công |
 | TC-DH-11 | DH-02 | Đơn QR: mở lại từ chi tiết đơn | Thông tin QR xem lại được | TC | — | Chờ 2.2.2 + 2.3.1 |
 | TC-DH-12 | DH-02, BR-04 | **Hết hàng**: giỏ có sách A đủ hàng + sách B (kho 1, giỏ 3) | Rollback toàn bộ: không tạo đơn, A và B không bị trừ, giỏ còn nguyên; báo rõ "B … chỉ còn 1 cuốn" | TĐ+TC | `Orders/PlaceOrderTest › thiếu hàng thì rollback toàn bộ…`, `› thiếu hàng qua HTTP thì quay lại trang trước kèm lỗi…` | Đạt (TĐ) · TC: Chờ 2.2.3 |

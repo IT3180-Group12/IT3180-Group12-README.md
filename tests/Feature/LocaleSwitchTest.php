@@ -1,9 +1,9 @@
 <?php
 
 test('switching language stores it in the session and goes back to the previous page', function () {
-    $this->from('/sach')
+    $this->from('/books')
         ->get('/language/en')
-        ->assertRedirect('/sach')
+        ->assertRedirect('/books')
         ->assertSessionHas('locale', 'en');
 });
 

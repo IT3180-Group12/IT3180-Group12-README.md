@@ -63,7 +63,7 @@ Thứ tự dòng trong mỗi bảng là thứ tự ưu tiên thực hiện. Tiê
 | --- | --- | --- | --- | --- | --- |
 | SP-05 | Là Admin, tôi muốn CRUD Danh mục (thêm, sửa, ẩn/hiện danh mục hàng hóa) để tổ chức sách gọn gàng (1.4.1) | Must | 5 | Nghiêm Minh Khôi | Không xóa được danh mục đang có sách (BR-09); ràng buộc khóa ngoại chặt chẽ |
 | SP-06 | Là Admin, tôi muốn CRUD Sản phẩm (thêm mới, sửa thông tin, upload ảnh, đổi trạng thái hiển thị, phân loại NXB, Thể loại) (1.4.2) | Must | 5 | Nguyễn Thanh Sang, Phạm Vũ Trí Dũng | Kiểm tra đầy đủ dữ liệu; ảnh ≤ 2 MB; cấu hình quyền ghi upload; không có nút xóa sách (BR-08) |
-| SP-01..04 | Là khách, tôi muốn xem danh sách sách có phân trang/sắp xếp, tìm kiếm, lọc theo danh mục và xem chi tiết sản phẩm (1.4.3) | Must | 3 | Nguyễn Thanh Sang, Phạm Vũ Trí Dũng | 12 sách/trang; tìm kiếm; lọc danh mục; URL /sach/{slug}; ảnh tối ưu |
+| SP-01..04 | Là khách, tôi muốn xem danh sách sách có phân trang/sắp xếp, tìm kiếm, lọc theo danh mục và xem chi tiết sản phẩm (1.4.3) | Must | 3 | Nguyễn Thanh Sang, Phạm Vũ Trí Dũng | 12 sách/trang; tìm kiếm; lọc danh mục; URL /books/{slug}; ảnh tối ưu |
 | TEST-01 | Thiết kế & chạy bộ Test Cases cho CRUD 1 (Auth, Danh mục, Sản phẩm), họp Sprint 1 Review (1.4.4) | Must | 3 | Phan Hoàng Phúc Thái | Đảm bảo 100% chức năng CRUD có Test Cases; Demo sớm cho Client |
 
 
