@@ -66,100 +66,16 @@
         </div>
     </div>
 
-    {{-- KPI Summary Cards --}}
-    <div class="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
-        <div class="rounded-xl border border-line bg-surface p-5">
-            <p class="text-sm font-medium text-ink-muted">{{ __('Total books') }}</p>
-            <p class="mt-2 text-2xl font-bold tracking-tight text-ink tabular-nums">
-                {{ $totalBooks }}
-            </p>
-            <p class="mt-1 text-xs text-ink-muted">
-                {{ __(':active visible · :hidden hidden', ['active' => $activeBooks, 'hidden' => $hiddenBooks]) }}
-            </p>
-        </div>
-
-        <div class="rounded-xl border border-line bg-surface p-5">
-            <p class="text-sm font-medium text-ink-muted">{{ __('Visible books') }}</p>
-            <p class="mt-2 text-2xl font-bold tracking-tight text-success tabular-nums">
-                {{ $activeBooks }}
-            </p>
-            <p class="mt-1 text-xs text-success">
-                {{ __('Shown on storefront when category is active') }}
-            </p>
-        </div>
-
-        <button
-            type="button"
-            wire:click="setStockFilter('low_stock')"
-            class="cursor-pointer rounded-xl border bg-surface p-5 text-left transition hover:bg-paper {{ $stockFilter === 'low_stock' ? 'border-navy bg-navy-soft' : 'border-line' }}"
-        >
-            <p class="text-sm font-medium text-ink-muted">{{ __('Low stock') }}</p>
-            <p class="mt-2 text-2xl font-bold tracking-tight text-warning tabular-nums">
-                {{ $lowStockBooksCount }}
-            </p>
-            <p class="mt-1 text-xs text-warning">
-                {{ __(':count cover variants ≤ :threshold', ['count' => $lowStockVariantsCount, 'threshold' => BookCover::LOW_STOCK_THRESHOLD]) }}
-            </p>
-        </button>
-
-        <button
-            type="button"
-            wire:click="setStockFilter('out_of_stock')"
-            class="cursor-pointer rounded-xl border bg-surface p-5 text-left transition hover:bg-paper {{ $stockFilter === 'out_of_stock' ? 'border-navy bg-navy-soft' : 'border-line' }}"
-        >
-            <p class="text-sm font-medium text-ink-muted">{{ __('Out of stock') }}</p>
-            <p class="mt-2 text-2xl font-bold tracking-tight text-danger tabular-nums">
-                {{ $outOfStockBooksCount }}
-            </p>
-            <p class="mt-1 text-xs text-danger">
-                {{ __(':count cover variants at 0', ['count' => $outOfStockVariantsCount]) }}
-            </p>
-        </button>
-    </div>
-
     {{-- QT-02 / BR-17 Low-Stock & Out-of-Stock Alert Banner --}}
     @if ($lowStockVariantsCount > 0 || $outOfStockVariantsCount > 0)
-        <div role="alert" class="flex flex-col gap-3 rounded-xl border border-warning/40 bg-brand-soft px-4 py-3.5 sm:flex-row sm:items-center sm:justify-between">
-            <div class="space-y-1">
-                <p class="text-sm font-semibold text-ink">
-                    {{ __('Inventory warning (low-stock threshold ≤ :threshold)', ['threshold' => BookCover::LOW_STOCK_THRESHOLD]) }}
-                </p>
-                <p class="text-xs text-ink-muted">
-                    {{ __('There are :low low-stock cover variants and :out out-of-stock cover variants that need restocking.', ['low' => $lowStockVariantsCount, 'out' => $outOfStockVariantsCount]) }}
-                </p>
-            </div>
-
-            <div class="flex flex-wrap items-center gap-2">
-                @if ($lowStockVariantsCount > 0)
-                    <button
-                        type="button"
-                        wire:click="setStockFilter('low_stock')"
-                        class="cursor-pointer rounded-lg border px-3 py-1.5 text-xs font-medium transition {{ $stockFilter === 'low_stock' ? 'border-navy bg-navy-soft text-navy' : 'border-line bg-paper text-ink hover:bg-surface' }}"
-                    >
-                        {{ __('Filter low stock (:count)', ['count' => $lowStockBooksCount]) }}
-                    </button>
-                @endif
-
-                @if ($outOfStockVariantsCount > 0)
-                    <button
-                        type="button"
-                        wire:click="setStockFilter('out_of_stock')"
-                        class="cursor-pointer rounded-lg border px-3 py-1.5 text-xs font-medium transition {{ $stockFilter === 'out_of_stock' ? 'border-navy bg-navy-soft text-navy' : 'border-line bg-paper text-ink hover:bg-surface' }}"
-                    >
-                        {{ __('Filter out of stock (:count)', ['count' => $outOfStockBooksCount]) }}
-                    </button>
-                @endif
-
-                @if ($stockFilter !== 'all')
-                    <button
-                        type="button"
-                        wire:click="setStockFilter('all')"
-                        class="cursor-pointer rounded-lg border border-line bg-paper px-3 py-1.5 text-xs font-medium text-ink transition hover:bg-surface"
-                    >
-                        {{ __('Show all') }}
-                    </button>
-                @endif
-            </div>
+        <div role="alert" class="flex items-center gap-2.5 rounded-xl border border-warning/40 bg-brand-soft px-4 py-2.5 text-xs sm:text-sm">
+            <svg xmlns="http://www.w3.org/2000/svg" class="size-4 shrink-0 text-warning" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M12 9v3.75m-9.303 3.376c-.866 1.5.217 3.374 1.948 3.374h14.71c1.73 0 2.813-1.874 1.948-3.374L13.949 3.378c-.866-1.5-3.032-1.5-3.898 0L2.697 16.126ZM12 15.75h.007v.008H12v-.008Z" />
+            </svg>
+            <p class="text-ink">
+                <span class="font-semibold">{{ __('Inventory warning (low-stock threshold ≤ :threshold)', ['threshold' => BookCover::LOW_STOCK_THRESHOLD]) }}:</span>
+                <span class="text-ink-muted">{{ __('There are :low low-stock cover variants and :out out-of-stock cover variants that need restocking.', ['low' => $lowStockVariantsCount, 'out' => $outOfStockVariantsCount]) }}</span>
+            </p>
         </div>
     @endif
 

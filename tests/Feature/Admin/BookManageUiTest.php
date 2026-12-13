@@ -341,4 +341,13 @@ test('admin can filter books by search, category, publisher, inventory status an
         ->call('setStockFilter', 'low_stock')
         ->assertDontSee($lowBook->title)
         ->assertViewHas('lowStockVariantsCount', 0);
+
+    // Restocking the out-of-stock book above threshold makes the warning banner disappear completely
+    $component->call('clearFilters')
+        ->call('openImportModal', $outBook->id, $outCover->id)
+        ->set('importQuantity', 8)
+        ->call('importStock')
+        ->assertHasNoErrors()
+        ->assertDontSee('Cảnh báo tồn kho')
+        ->assertViewHas('outOfStockVariantsCount', 0);
 });
