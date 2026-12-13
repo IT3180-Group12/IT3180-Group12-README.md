@@ -34,12 +34,6 @@
         </div>
 
         <div class="flex flex-wrap items-center gap-2">
-            <a
-                href="{{ route('admin.dashboard') }}"
-                class="inline-flex items-center rounded-lg border border-line bg-surface px-3.5 py-2 text-sm font-medium text-ink transition hover:bg-paper"
-            >
-                {{ __('Admin Dashboard') }}
-            </a>
             <button
                 type="button"
                 wire:click="openCreateModal"
@@ -137,8 +131,9 @@
                 <thead class="border-b border-line bg-paper text-xs font-semibold uppercase tracking-wider text-ink-muted">
                     <tr>
                         <th class="w-16 px-4 py-3.5 whitespace-nowrap">ID</th>
-                        <th class="min-w-[14rem] px-4 py-3.5">{{ __('Category name & Slug') }}</th>
-                        <th class="px-4 py-3.5 text-center whitespace-nowrap">{{ __('Book count') }}</th>                        <th class="px-4 py-3.5 text-center whitespace-nowrap">{{ __('Status') }}</th>
+                        <th class="min-w-[14rem] px-4 py-3.5">{{ __('Category name & URL') }}</th>
+                        <th class="px-4 py-3.5 text-center whitespace-nowrap">{{ __('Book count') }}</th>
+                        <th class="px-4 py-3.5 text-center whitespace-nowrap">{{ __('Status') }}</th>
                         <th class="px-4 py-3.5 text-center whitespace-nowrap">{{ __('Created At') }}</th>
                         <th class="px-4 py-3.5 text-center whitespace-nowrap">{{ __('Actions') }}</th>
                     </tr>
@@ -150,27 +145,79 @@
                                 #{{ $category->id }}
                             </td>
 
+                            @php
+                                $fullAdminBooksUrl = route('admin.books.index', ['category' => $category->slug]);
+                                $publicCatalogUrl = route('books.index', ['category' => $category->slug], false);
+                                $fullPublicCatalogUrl = route('books.index', ['category' => $category->slug]);
+                            @endphp
                             <td class="px-4 py-3.5">
-                                <div class="font-semibold text-ink">
-                                    {{ $category->name }}
+                                <div>
+                                    <a
+                                        href="{{ $fullAdminBooksUrl }}"
+                                        title="{{ __('View books in this category') }}"
+                                        class="font-semibold text-ink transition hover:text-brand hover:underline underline-offset-2"
+                                    >
+                                        {{ $category->name }}
+                                    </a>
                                 </div>
-                                @php($catalogUrl = route('books.index', ['category' => $category->slug], false))
-                                <div class="mt-0.5 font-mono text-xs text-ink-muted">
+                                <div class="mt-0.5 flex flex-wrap items-center gap-2 font-mono text-xs text-ink-muted">
+                                    <span>{{ $publicCatalogUrl }}</span>
                                     @if ($category->is_active)
-                                        <a href="{{ $catalogUrl }}" class="underline underline-offset-2 hover:text-brand">
-                                            {{ $catalogUrl }}
-                                        </a>
-                                    @else
-                                        {{ $catalogUrl }}
+                                    <button
+                                        type="button"
+                                        x-data="{
+                                            copied: false,
+                                            copy(text) {
+                                                if (navigator.clipboard?.writeText) {
+                                                    navigator.clipboard.writeText(text).then(() => this.markCopied()).catch(() => this.fallbackCopy(text));
+                                                } else {
+                                                    this.fallbackCopy(text);
+                                                }
+                                            },
+                                            fallbackCopy(text) {
+                                                const el = document.createElement('textarea');
+                                                el.value = text;
+                                                el.setAttribute('readonly', '');
+                                                el.style.position = 'absolute';
+                                                el.style.left = '-9999px';
+                                                document.body.appendChild(el);
+                                                el.select();
+                                                document.execCommand('copy');
+                                                document.body.removeChild(el);
+                                                this.markCopied();
+                                            },
+                                            markCopied() {
+                                                this.copied = true;
+                                                setTimeout(() => { this.copied = false; }, 1500);
+                                            }
+                                        }"
+                                        @click="copy(@js($fullPublicCatalogUrl))"
+                                        title="{{ __('Copy category link') }}"
+                                        aria-label="{{ __('Copy category link') }}"
+                                        class="inline-flex cursor-pointer items-center gap-1 rounded-md border border-line bg-paper px-1.5 py-0.5 font-sans text-[0.6875rem] font-medium transition hover:border-brand hover:text-brand"
+                                        :class="copied ? 'border-success/40 text-success' : 'text-ink-muted'"
+                                    >
+                                        <svg x-show="!copied" xmlns="http://www.w3.org/2000/svg" class="size-3 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+                                            <path stroke-linecap="round" stroke-linejoin="round" d="M15.75 17.25v3.375c0 .621-.504 1.125-1.125 1.125h-9.75a1.125 1.125 0 0 1-1.125-1.125V7.875c0-.621.504-1.125 1.125-1.125H6.75a9.06 9.06 0 0 1 1.5.124m7.5 10.376h3.375c.621 0 1.125-.504 1.125-1.125V11.25c0-4.46-3.243-8.161-7.5-8.876a9.06 9.06 0 0 0-1.5-.124H9.375c-.621 0-1.125.504-1.125 1.125v3.5m7.5 10.375H9.375a1.125 1.125 0 0 1-1.125-1.125v-9.25m12 6.625v-1.875a3.375 3.375 0 0 0-3.375-3.375h-1.5a1.125 1.125 0 0 1-1.125-1.125v-1.5a3.375 3.375 0 0 0-3.375-3.375H9.75" />
+                                        </svg>
+                                        <svg x-show="copied" x-cloak xmlns="http://www.w3.org/2000/svg" class="size-3 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                                            <path stroke-linecap="round" stroke-linejoin="round" d="m4.5 12.75 6 6 9-13.5" />
+                                        </svg>
+                                        <span x-text="copied ? @js(__('Copied')) : @js(__('Copy'))">{{ __('Copy') }}</span>
+                                    </button>
                                     @endif
                                 </div>
                             </td>
 
                             <td class="px-4 py-3.5 text-center whitespace-nowrap">
                                 @if ($category->books_count > 0)
-                                    <span class="inline-flex items-center gap-1.5 rounded-full bg-paper px-2.5 py-1 text-xs font-medium text-ink ring-1 ring-line tabular-nums">
+                                    <a
+                                        href="{{ $fullAdminBooksUrl }}"
+                                        title="{{ __('View books in this category') }}"
+                                        class="inline-flex items-center gap-1.5 rounded-full bg-paper px-2.5 py-1 text-xs font-medium text-ink ring-1 ring-line tabular-nums transition hover:text-brand hover:ring-brand"
+                                    >
                                         {{ trans_choice(':count book|:count books', $category->books_count, ['count' => $category->books_count]) }}
-                                    </span>
+                                    </a>
                                 @else
                                     <span class="inline-flex items-center rounded-full px-2.5 py-1 text-xs text-ink-muted tabular-nums">
                                         {{ trans_choice(':count book|:count books', 0, ['count' => 0]) }}
