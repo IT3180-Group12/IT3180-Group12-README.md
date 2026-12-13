@@ -507,7 +507,7 @@
     "Slug must be at least :min characters.": "Đường dẫn (slug) phải có ít nhất :min ký tự.",
     "Slug may not exceed :max characters.": "Đường dẫn (slug) không được vượt quá :max ký tự.",
     "This slug already exists.": "Đường dẫn (slug) này đã tồn tại trong hệ thống.",
-    "Dismiss": "Đóng thông báo"
+    "Dismiss": "Đóng thông báo",
     "Back to top": "Lên đầu trang",
     "No matching books yet. Try clearing filters to view all.": "Chưa có sách nào hiển thị.",
     "Appearance": "Giao diện",
