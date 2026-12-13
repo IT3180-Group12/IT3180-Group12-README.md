@@ -31,18 +31,6 @@
 
     {{-- Header --}}
     <div class="space-y-3">
-        <div>
-            <a
-                href="{{ route('admin.dashboard') }}"
-                class="inline-flex items-center gap-1.5 rounded-lg border border-line bg-surface px-3 py-1.5 text-xs font-medium text-ink-muted transition hover:bg-paper hover:text-ink"
-            >
-                <svg xmlns="http://www.w3.org/2000/svg" class="size-3.5 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true">
-                    <path stroke-linecap="round" stroke-linejoin="round" d="M10.5 19.5 3 12m0 0 7.5-7.5M3 12h18" />
-                </svg>
-                <span>{{ __('Back') }}</span>
-            </a>
-        </div>
-
         <div class="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
             <div>
                 <h1 class="text-2xl font-bold tracking-tight text-ink">
