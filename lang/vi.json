@@ -479,7 +479,7 @@
     "e.g., Programming, Vietnamese Literature...": "VD: Sách Lập trình, Văn học Việt Nam...",
     "Slug *": "Đường dẫn tĩnh (Slug) *",
     "e.g., programming-books": "VD: sach-lap-trinh",
-    "Auto-generated from the category name, used in /sach?category={slug}": "Tự động sinh từ tên danh mục, dùng trên URL /sach?category={slug}",
+    "Auto-generated from the category name, used in /books?category={slug}": "Tự động sinh từ tên danh mục, dùng trên URL /books?category={slug}",
     "If unchecked, this category and its books will be hidden from customers.": "Nếu bỏ chọn, danh mục và sách bên trong sẽ tạm ẩn với khách mua hàng.",
     "Create category": "Tạo danh mục",
     "Update product category": "Cập nhật danh mục sản phẩm",

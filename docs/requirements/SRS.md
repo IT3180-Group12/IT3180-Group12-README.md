@@ -40,7 +40,7 @@ Ngoài phạm vi (phiên bản này): cổng thanh toán online (VNPay, MoMo…)
 | Transaction | Giao dịch CSDL: các thao tác trong đó hoặc thành công hết, hoặc không thay đổi gì. |
 | Snapshot | Bản sao dữ liệu (tên sách, đơn giá, địa chỉ) lưu vào đơn tại thời điểm đặt. |
 | Mini-cart | Giỏ hàng thu nhỏ trên thanh menu. |
-| Slug | Chuỗi thân thiện trong URL, ví dụ /sach/dac-nhan-tam. |
+| Slug | Chuỗi thân thiện trong URL, ví dụ /books/dac-nhan-tam. |
 | MoSCoW | Phân loại ưu tiên: Must / Should / Could / Won't. |
 
 
@@ -194,7 +194,7 @@ Mỗi chức năng gồm: tác nhân, luồng chính, quy tắc/ngoại lệ và
 
 **Tác nhân:** Tất cả.
 **Hiển thị:** Ảnh bìa, tên, tác giả, NXB, năm XB, số trang, bộ chọn loại bìa (bìa mềm / bìa cứng nếu có), ISBN, giá theo loại bìa, mô tả, tình trạng (“Còn hàng” / “Chỉ còn N cuốn” khi chạm ngưỡng BR-17 / “Hết hàng”), ô chọn số lượng và nút “Thêm vào giỏ” (vô hiệu khi hết hàng).
-**Quy tắc:** Địa chỉ dạng /sach/{slug}. Sách bị ẩn hoặc không tồn tại trả về trang 404. Mỗi sách có thẻ title và meta description riêng (NFR-SEO).
+**Quy tắc:** Địa chỉ dạng /books/{slug}. Sách bị ẩn hoặc không tồn tại trả về trang 404. Mỗi sách có thẻ title và meta description riêng (NFR-SEO).
 **Chấp nhận:** Mọi trường hiển thị khớp CSDL; không thể thêm vào giỏ sách đã hết hàng.
 
 #### SP-05 Quản lý danh mục (Sprint 1 - Must)
@@ -310,7 +310,7 @@ Mỗi chức năng gồm: tác nhân, luồng chính, quy tắc/ngoại lệ và
 | NFR-UI-01 | Giao diện | Responsive: hiển thị tốt ở 360 px (điện thoại), 768 px (máy tính bảng), ≥ 1280 px (máy tính); không cuộn ngang. Trang quản trị ưu tiên máy tính, vẫn dùng được trên máy tính bảng. | Kiểm thử bằng chế độ thiết bị của trình duyệt |
 | NFR-UI-02 | Giao diện | Toàn bộ giao diện, thông báo lỗi bằng tiếng Việt có dấu; mã hóa UTF-8, CSDL utf8mb4. | Kiểm tra nhập/hiển thị ký tự có dấu |
 | NFR-COMP-01 | Tương thích | Chạy đúng trên Chrome, Edge, Firefox, Safari bản mới (hai phiên bản chính gần nhất). | Test thủ công luồng mua hàng trên 4 trình duyệt |
-| NFR-SEO-01 | SEO | URL thân thiện (/sach/{slug}, /danh-muc/{slug}); thẻ title (≤ 60 ký tự) và meta description (≤ 160 ký tự) riêng cho từng sách; có sitemap.xml liệt kê sách và danh mục đang hiển thị; robots.txt chặn /admin. | Xem mã nguồn trang; truy cập sitemap |
+| NFR-SEO-01 | SEO | URL thân thiện (/books/{slug}, /categories/{slug}); thẻ title (≤ 60 ký tự) và meta description (≤ 160 ký tự) riêng cho từng sách; có sitemap.xml liệt kê sách và danh mục đang hiển thị; robots.txt chặn /admin. | Xem mã nguồn trang; truy cập sitemap |
 | NFR-USE-01 | Khả dụng | Đặt hàng tối đa 3 thao tác từ giỏ hàng (xem DH-01); thông báo lỗi nêu rõ nguyên nhân và cách khắc phục. | Duyệt theo kịch bản |
 | NFR-REL-01 | Toàn vẹn dữ liệu | Tạo đơn, hủy đơn và đổi trạng thái có liên quan tồn kho chạy trong transaction; tồn kho không bao giờ âm. | Test song song/đồng thời |
 | NFR-MNT-01 | Bảo trì | Mô hình MVC; thay đổi CSDL qua migration; Git: mỗi task một nhánh feature/<mã-task>, Pull Request cần ≥ 1 người review mới merge vào main; main luôn chạy được. Nên dùng chuẩn mã PSR-12 (Laravel Pint). | Rà soát lịch sử Git/PR |

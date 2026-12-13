@@ -3,6 +3,7 @@
 namespace App\Providers;
 
 use App\Actions\Fortify\CreateNewUser;
+use App\Http\Responses\LoginResponse;
 use App\Models\Book;
 use App\Models\User;
 use App\Models\WishlistItem;
@@ -14,6 +15,7 @@ use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\ServiceProvider;
 use Illuminate\Support\Str;
+use Laravel\Fortify\Contracts\LoginResponse as LoginResponseContract;
 use Laravel\Fortify\Fortify;
 use Livewire\Livewire;
 
@@ -24,7 +26,8 @@ class FortifyServiceProvider extends ServiceProvider
      */
     public function register(): void
     {
-        //
+        // Đăng nhập xong: khách hàng về trang chủ (hoặc trang đang dở), admin vào thẳng /admin
+        $this->app->singleton(LoginResponseContract::class, LoginResponse::class);
     }
 
     /**

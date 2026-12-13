@@ -46,7 +46,7 @@ test('admin can view the categories management page', function () {
     $response->assertSee('Khoa học máy tính');
 });
 
-test('admin category rows show public /sach?category=slug text with a copy button for active categories', function () {
+test('admin category rows show public /books?category=slug text with a copy button for active categories', function () {
     $visible = Category::factory()->create(['slug' => 'khoa-hoc']);
     $hidden = Category::factory()->inactive()->create(['slug' => 'danh-muc-an']);
     $visibleRelative = route('books.index', ['category' => $visible->slug], false);
@@ -63,21 +63,21 @@ test('admin category rows show public /sach?category=slug text with a copy butto
         ->assertSee(Js::from($visibleFull)->toHtml(), false)
         ->assertDontSee(Js::from($hiddenFull)->toHtml(), false)
         ->assertSee('Sao chép đường dẫn danh mục')
-        ->assertDontSee('/danh-muc/');
+        ->assertDontSee(route('categories.show', $visible->slug));
 });
 
 test('the public category alias redirects to the catalog filter for a visible category', function () {
     $category = Category::factory()->create(['slug' => 'khoa-hoc']);
 
-    $this->get('/danh-muc/'.$category->slug)
+    $this->get('/categories/'.$category->slug)
         ->assertRedirect(route('books.index', ['category' => $category->slug]));
 });
 
 test('the public category alias returns 404 for hidden and unknown categories', function () {
     $hidden = Category::factory()->inactive()->create(['slug' => 'danh-muc-an']);
 
-    $this->get('/danh-muc/'.$hidden->slug)->assertNotFound();
-    $this->get('/danh-muc/khong-ton-tai')->assertNotFound();
+    $this->get('/categories/'.$hidden->slug)->assertNotFound();
+    $this->get('/categories/khong-ton-tai')->assertNotFound();
 });
 
 test('admin can create a new category via Livewire', function () {

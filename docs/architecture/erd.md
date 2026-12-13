@@ -230,7 +230,7 @@ erDiagram
 - `slug`: tên danh mục dùng trên URL (là `name` nhưng không dấu, chữ thường, nối các từ bằng dấu `-`), là UK — `VARCHAR(255)`
 - `created_at`, `updated_at`: thời điểm tạo/sửa — `TIMESTAMP`
 
-**VD**: name = "Giải tích", slug = "giai-tich" → URL `/danh-muc/giai-tich`
+**VD**: name = "Giải tích", slug = "giai-tich" → URL `/categories/giai-tich`
 
 ### books
 > books(id [PK], category_id [FK → categories.id], title, slug [UK], author, publisher, isbn [UK], publish_year, pages, price, stock, description, image, cover_type, is_active, created_at, updated_at)

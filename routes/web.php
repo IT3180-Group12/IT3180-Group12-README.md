@@ -41,23 +41,23 @@ Route::get('language/{locale}', LocaleController::class)
     ->name('locale.switch');
 
 // Task 1.4.3 - SP-01..04: trang sách cho khách, không yêu cầu đăng nhập
-Route::get('sach', [BookCatalogController::class, 'index'])
+Route::get('books', [BookCatalogController::class, 'index'])
     ->name('books.index');
 
-Route::get('sach/{slug}', [BookCatalogController::class, 'show'])
+Route::get('books/{slug}', [BookCatalogController::class, 'show'])
     ->name('books.show');
 
-Route::get('danh-muc/{slug}', function (string $slug) {
+Route::get('categories/{slug}', function (string $slug) {
     $category = Category::query()->active()->where('slug', $slug)->firstOrFail();
 
     return to_route('books.index', ['category' => $category->slug]);
-});
+})->name('categories.show');
 
 // Task 2.1.3 - GH-01: trang giỏ hàng tương tác cho khách vãng lai và khách đăng nhập
-Route::get('gio-hang', CartController::class)
+Route::get('cart', CartController::class)
     ->name('cart.index');
 
-Route::get('yeu-thich/dang-nhap/{book?}', function (Request $request, ?Book $book = null) {
+Route::get('wishlist/login/{book?}', function (Request $request, ?Book $book = null) {
     $previous = url()->previous();
     $origin = $request->getSchemeAndHttpHost();
 
@@ -65,7 +65,7 @@ Route::get('yeu-thich/dang-nhap/{book?}', function (Request $request, ?Book $boo
         $previous
         && str_starts_with($previous, $origin.'/')
         && ! str_contains($previous, '/login')
-        && ! str_contains($previous, '/yeu-thich/dang-nhap')
+        && ! str_starts_with($previous, route('wishlist.login-redirect'))
     ) {
         session()->put('url.intended', $previous);
     }
@@ -91,16 +91,25 @@ Route::middleware(['auth', 'verified'])->group(function () {
 
 // Task 2.2.1 & 2.2.3 - DH-01, DH-02: thanh toán và đặt hàng, yêu cầu đăng nhập
 Route::middleware('auth')->group(function () {
-    Route::get('thanh-toan', [CheckoutController::class, 'index'])->name('checkout.index');
-    Route::post('dat-hang', [CheckoutController::class, 'store'])->name('orders.store');
-    Route::get('don-hang/{order:code}', [DashboardController::class, 'showOrder'])->name('orders.show');
-    Route::get('don-hang/{order:code}/thanh-cong', [CheckoutController::class, 'success'])->name('orders.success');
-    Route::patch('don-hang/{order:code}/huy', CancelOrderController::class)->name('orders.cancel');
+    Route::get('checkout', [CheckoutController::class, 'index'])->name('checkout.index');
+    Route::post('orders', [CheckoutController::class, 'store'])->name('orders.store');
+    Route::get('orders/{order:code}', [DashboardController::class, 'showOrder'])->name('orders.show');
+    Route::get('orders/{order:code}/success', [CheckoutController::class, 'success'])->name('orders.success');
+    Route::patch('orders/{order:code}/cancel', CancelOrderController::class)->name('orders.cancel');
 
     // Task 3.4.3 - Wishlist
-    Route::get('danh-sach-yeu-thich', [WishlistController::class, 'index'])->name('wishlist.index');
-    Route::post('danh-sach-yeu-thich/{book}', [WishlistController::class, 'toggle'])->name('wishlist.toggle');
+    Route::get('wishlist', [WishlistController::class, 'index'])->name('wishlist.index');
+    Route::post('wishlist/{book}', [WishlistController::class, 'toggle'])->name('wishlist.toggle');
 });
+
+// Link cũ dùng đường dẫn tiếng Việt: chuyển hẳn (301) sang đường dẫn tiếng Anh, giữ nguyên query string
+// để bookmark / link đã chia sẻ vẫn mở được. Chỉ áp dụng cho trang GET, không tạo alias cho POST/PATCH.
+Route::get('sach', fn (Request $request) => redirect(route('books.index', $request->query()), 301));
+Route::get('sach/{slug}', fn (Request $request, string $slug) => redirect(route('books.show', [...$request->query(), 'slug' => $slug]), 301));
+Route::get('danh-muc/{slug}', fn (string $slug) => redirect(route('categories.show', $slug), 301));
+Route::get('gio-hang', fn (Request $request) => redirect(route('cart.index', $request->query()), 301));
+Route::get('danh-sach-yeu-thich', fn () => redirect(route('wishlist.index'), 301));
+Route::get('don-hang/{code}', fn (string $code) => redirect(route('orders.show', $code), 301));
 
 Route::middleware(['auth', 'can:admin'])
     ->prefix('admin')

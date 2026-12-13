@@ -143,7 +143,7 @@ test('bỏ chọn sản phẩm hết hàng cho phép thanh toán sản phẩm h�
         ->assertNoRedirect()
         ->call('toggleItemSelection', $laterCover->id);
 
-    // Khi đã bỏ chọn sách hết hàng, bấm thanh toán phải chuyển sang /thanh-toan thành công
+    // Khi đã bỏ chọn sách hết hàng, bấm thanh toán phải chuyển sang /checkout thành công
     $component->call('proceedToCheckout')
         ->assertRedirect(route('checkout.index'));
 
@@ -182,7 +182,7 @@ test('bỏ chọn sản phẩm hết hàng cho phép thanh toán sản phẩm h�
     expect($remainingCart['item_count'])->toBe(1)
         ->and($remainingCart['items'][0]['book_cover_id'])->toBe($laterCover->id);
 
-    // Nếu cố vào /thanh-toan khi chưa chọn sản phẩm nào thì quay về giỏ kèm thông báo
+    // Nếu cố vào /checkout khi chưa chọn sản phẩm nào thì quay về giỏ kèm thông báo
     $cartService->setAllSelected(false, $user);
 
     $this->actingAs($user)
