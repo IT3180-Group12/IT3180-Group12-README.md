@@ -61,25 +61,25 @@
         </div>
 
         @if (session('status'))
-            <div class="border border-brand/30 bg-white px-4 py-3 text-[0.8125rem] text-brand">
+            <div class="border border-brand/30 bg-surface px-4 py-3 text-[0.8125rem] text-brand">
                 {{ __(session('status')) }}
             </div>
         @endif
 
         @error('order')
-            <div class="border border-danger/30 bg-white px-4 py-3 text-[0.8125rem] text-danger">
+            <div class="border border-danger/30 bg-surface px-4 py-3 text-[0.8125rem] text-danger">
                 {{ $message }}
             </div>
         @enderror
 
         {{-- Thanh tiến trình trạng thái --}}
         @if ($isCancelled)
-            <div class="border border-line bg-white px-6 py-5 text-sm text-ink">
+            <div class="border border-line bg-surface px-6 py-5 text-sm text-ink">
                 <p class="font-semibold text-brand">{{ __('This order has been cancelled') }}</p>
                 <p class="mt-1 text-xs text-ink-muted">{{ __('Updated at :time', ['time' => $order->updated_at?->format('d/m/Y H:i')]) }}</p>
             </div>
         @else
-            <div class="bg-white px-6 py-7">
+            <div class="bg-surface px-6 py-7">
                 <div class="grid grid-cols-2 gap-y-6 sm:grid-cols-4">
                     @foreach ($steps as $index => $step)
                         @php
@@ -96,7 +96,7 @@
                             @endif
 
                             {{-- Nút tròn trạng thái --}}
-                            <span class="relative z-10 flex size-8 items-center justify-center rounded-full {{ $done ? 'bg-brand text-white' : ($active ? 'border-2 border-brand bg-white' : 'bg-line') }}">
+                            <span class="relative z-10 flex size-8 items-center justify-center rounded-full {{ $done ? 'bg-brand text-on-brand' : ($active ? 'border-2 border-brand bg-paper' : 'bg-line') }}">
                                 @if ($done)
                                     <svg class="size-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5" aria-hidden="true">
                                         <path stroke-linecap="round" stroke-linejoin="round" d="m4.5 12.75 6 6 9-13.5" />
@@ -159,7 +159,7 @@
                             @endphp
                             <div class="grid grid-cols-1 items-center gap-3 py-4 text-[0.8125rem] sm:grid-cols-[minmax(0,1fr)_5.625rem_7.5rem]">
                                 <a href="{{ $bookUrl }}" class="flex min-w-0 items-center gap-4">
-                                    <img src="{{ $coverUrl }}" alt="{{ $item->book_title }}" class="h-16 w-11 shrink-0 bg-white object-cover">
+                                    <img src="{{ $coverUrl }}" alt="{{ $item->book_title }}" class="h-16 w-11 shrink-0 bg-paper object-cover">
                                     <div class="min-w-0">
                                         <p class="truncate font-semibold text-ink hover:text-brand">{{ $item->book_title }}</p>
                                         <p class="mt-0.5 text-[0.6875rem] text-ink-muted">
@@ -210,16 +210,46 @@
                 </section>
 
                 @if ($order->canBeCancelledByCustomer())
-                    <form action="{{ route('orders.cancel', $order->code) }}" method="POST" onsubmit="return confirm(@js(__('Are you sure you want to cancel this order?')))">
-                        @csrf
-                        @method('PATCH')
+                    <div x-data="{ confirmCancel: false }" class="space-y-2.5">
                         <button
-                            type="submit"
-                            class="w-full cursor-pointer border border-brand bg-white py-2.5 text-[0.8125rem] font-medium text-brand hover:bg-brand hover:text-white"
+                            type="button"
+                            @click="confirmCancel = !confirmCancel"
+                            class="w-full cursor-pointer border border-brand bg-paper py-2.5 text-[0.8125rem] font-medium text-brand transition hover:bg-brand hover:text-on-brand"
                         >
                             {{ __('Cancel order') }}
                         </button>
-                    </form>
+
+                        <div
+                            x-cloak
+                            x-show="confirmCancel"
+                            class="space-y-3 border border-line bg-surface p-4 text-[0.8125rem]"
+                        >
+                            <p class="font-medium text-ink">
+                                {{ __('Are you sure you want to cancel this order?') }}
+                            </p>
+
+                            <div class="flex items-center gap-2">
+                                <form action="{{ route('orders.cancel', $order->code) }}" method="POST" class="flex-1">
+                                    @csrf
+                                    @method('PATCH')
+                                    <button
+                                        type="submit"
+                                        class="w-full cursor-pointer bg-brand px-3 py-2 text-xs font-medium text-on-brand hover:bg-brand-hover"
+                                    >
+                                        {{ __('Confirm cancellation') }}
+                                    </button>
+                                </form>
+
+                                <button
+                                    type="button"
+                                    @click="confirmCancel = false"
+                                    class="cursor-pointer border border-line bg-paper px-3 py-2 text-xs font-medium text-ink hover:bg-surface"
+                                >
+                                    {{ __('Keep order') }}
+                                </button>
+                            </div>
+                        </div>
+                    </div>
                 @endif
             </div>
         </div>
