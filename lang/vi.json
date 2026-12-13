@@ -575,5 +575,8 @@
     "Order return": "Hoàn kho hủy đơn",
     "Adjustment": "Điều chỉnh",
     "Confirm stock import": "Xác nhận nhập kho",
-    "Back": "Quay lại"
+    "Back": "Quay lại",
+    "Admin": "Quản trị",
+    "Admin accounts cannot purchase books.": "Tài khoản quản trị không thể mua sách.",
+    "Admin accounts cannot place orders.": "Tài khoản quản trị không thể đặt hàng."
 }

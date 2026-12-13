@@ -199,6 +199,10 @@ class CartService
     public function addItem(int $bookCoverId, int $quantity = 1, ?User $user = null): array
     {
         $resolvedUser = $this->resolveUser($user);
+        // Admin không được mua hàng (chặn cả khi gọi thẳng qua Livewire)
+        if ($resolvedUser?->isAdmin()) {
+            return $this->rejectedResult(0, $resolvedUser, __('Admin accounts cannot purchase books.'));
+        }
 
         if ($quantity < 1) {
             return $this->rejectedResult(0, $resolvedUser, __('Quantity to add must be at least 1.'));

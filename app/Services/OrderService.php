@@ -38,6 +38,11 @@ class OrderService
         string $checkoutToken,
         ?array $selectedCoverIds = null,
     ): Order {
+        // Admin không được đặt đơn
+        if ($user->isAdmin()) {
+            throw new OrderPlacementException(__('Admin accounts cannot place orders.'));
+        }
+
         // 1. Chống đặt trùng: token này đã tạo đơn rồi thì trả lại chính đơn đó
         $existingOrder = $this->findOrderByToken($user, $checkoutToken);
         if ($existingOrder instanceof Order) {
