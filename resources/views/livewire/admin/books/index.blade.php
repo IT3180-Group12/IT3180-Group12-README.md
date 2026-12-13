@@ -185,19 +185,19 @@
                 <table class="min-w-full divide-y divide-line text-left text-sm">
                     <thead class="bg-paper text-xs font-semibold uppercase text-ink-muted">
                         <tr>
-                            <th class="px-4 py-3.5">{{ __('Book') }}</th>
-                            <th class="px-4 py-3.5">{{ __('Category') }}</th>
-                            <th class="px-4 py-3.5">{{ __('Cover variants & prices') }}</th>
-                            <th class="px-4 py-3.5">{{ __('Inventory') }}</th>
-                            <th class="px-4 py-3.5">{{ __('Status') }}</th>
-                            <th class="px-4 py-3.5 text-right">{{ __('Actions') }}</th>
+                            <th class="py-3.5 pl-3 pr-2 text-center whitespace-nowrap">{{ __('Book') }}</th>
+                            <th class="px-2 py-3.5 text-center whitespace-nowrap">{{ __('Category') }}</th>
+                            <th class="px-2 py-3.5 text-center whitespace-nowrap">{{ __('Cover variants & prices') }}</th>
+                            <th class="px-2 py-3.5 text-center whitespace-nowrap">{{ __('Inventory') }}</th>
+                            <th class="px-2 py-3.5 text-center whitespace-nowrap">{{ __('Status') }}</th>
+                            <th class="py-3.5 pl-2 pr-3 text-center whitespace-nowrap">{{ __('Actions') }}</th>
                         </tr>
                     </thead>
                     <tbody class="divide-y divide-line bg-surface">
                         @foreach ($books as $book)
-                            <tr wire:key="admin-book-{{ $book->id }}" class="align-top transition hover:bg-paper/60">
-                                <td class="px-4 py-3.5">
-                                    <div class="flex items-start gap-3">
+                            <tr wire:key="admin-book-{{ $book->id }}" class="align-middle transition hover:bg-paper/60">
+                                <td class="min-w-[13.5rem] py-3.5 pl-3 pr-2 text-left">
+                                    <div class="flex items-start gap-2.5">
                                         <img
                                             src="{{ $book->coverUrl() }}"
                                             alt="{{ __('Cover of :title', ['title' => $book->title]) }}"
@@ -216,7 +216,7 @@
                                     </div>
                                 </td>
 
-                                <td class="px-4 py-3.5 text-sm text-ink">
+                                <td class="min-w-[6.5rem] max-w-[8rem] px-2 py-3.5 text-center text-sm text-ink">
                                     <span>{{ $book->category?->name ?? '—' }}</span>
                                     @if ($book->category && ! $book->category->is_active)
                                         <span class="mt-1 block text-xs font-medium text-warning">
@@ -225,20 +225,21 @@
                                     @endif
                                 </td>
 
-                                <td class="px-4 py-3.5">
-                                    <ul class="space-y-1.5">
+                                <td class="whitespace-nowrap px-2 py-3.5">
+                                    <ul class="mx-auto w-fit space-y-1.5">
                                         @foreach ($book->covers as $cover)
-                                            <li class="flex items-center justify-between gap-3 text-xs">
-                                                <span class="font-medium text-ink">{{ $cover->coverLabel() }}</span>
-                                                <span class="font-semibold text-navy tabular-nums">
+                                            <li class="grid h-6 grid-cols-[4rem_4.5rem] items-center gap-x-2 whitespace-nowrap text-xs">
+                                                <span class="whitespace-nowrap text-left font-medium text-ink">{{ $cover->coverLabel() }}</span>
+                                                <span class="whitespace-nowrap text-right font-semibold text-navy tabular-nums">
                                                     {{ number_format($cover->price, 0, ',', '.') }} đ
                                                 </span>
                                             </li>
                                         @endforeach
                                     </ul>
+                                    <p class="invisible mt-1.5 select-none text-xs leading-4" aria-hidden="true">&nbsp;</p>
                                 </td>
 
-                                <td class="px-4 py-3.5">
+                                <td class="whitespace-nowrap px-2 py-3.5 text-center">
                                     <ul class="space-y-1.5">
                                         @foreach ($book->covers as $cover)
                                             @php
@@ -253,65 +254,66 @@
                                                     default => __('In stock (:count)', ['count' => $cover->stock]),
                                                 };
                                             @endphp
-                                            <li class="flex items-center justify-between gap-2 text-xs">
-                                                <span class="text-ink-muted">{{ $cover->coverLabel() }}:</span>
+                                            <li class="flex h-6 items-center justify-center whitespace-nowrap text-xs">
                                                 <button
                                                     type="button"
                                                     wire:click="openImportModal({{ $book->id }}, {{ $cover->id }})"
                                                     title="{{ __('Import stock for :cover', ['cover' => $cover->coverLabel()]) }}"
-                                                    class="inline-flex cursor-pointer items-center rounded-full border bg-paper px-2 py-0.5 text-xs font-medium tabular-nums transition hover:bg-surface {{ $stockClass }}"
+                                                    class="inline-flex shrink-0 cursor-pointer items-center whitespace-nowrap rounded-full border bg-paper px-2.5 py-0.5 text-xs font-medium tabular-nums transition hover:bg-surface {{ $stockClass }}"
                                                 >
                                                     {{ $stockText }}
                                                 </button>
                                             </li>
                                         @endforeach
                                     </ul>
-                                    <p class="mt-2 text-xs text-ink-muted tabular-nums">
+                                    <p class="mt-1.5 whitespace-nowrap text-center text-xs leading-4 text-ink-muted tabular-nums">
                                         {{ __('Total stock: :count', ['count' => $book->totalStock()]) }}
                                     </p>
                                 </td>
 
-                                <td class="whitespace-nowrap px-4 py-3.5">
+                                <td class="whitespace-nowrap px-2 py-3.5 text-center">
                                     @if ($book->is_active)
-                                        <span class="inline-flex items-center gap-1.5 rounded-full border border-success/30 bg-paper px-2.5 py-0.5 text-xs font-medium text-success">
+                                        <span class="inline-flex items-center gap-1.5 whitespace-nowrap rounded-full border border-success/30 bg-paper px-2.5 py-0.5 text-xs font-medium text-success">
                                             <span class="size-1.5 rounded-full bg-success"></span>
                                             {{ __('Visible') }}
                                         </span>
                                     @else
-                                        <span class="inline-flex items-center gap-1.5 rounded-full border border-warning/30 bg-paper px-2.5 py-0.5 text-xs font-medium text-warning">
+                                        <span class="inline-flex items-center gap-1.5 whitespace-nowrap rounded-full border border-warning/30 bg-paper px-2.5 py-0.5 text-xs font-medium text-warning">
                                             <span class="size-1.5 rounded-full bg-warning"></span>
                                             {{ __('Hidden') }}
                                         </span>
                                     @endif
                                 </td>
 
-                                <td class="whitespace-nowrap px-4 py-3.5 text-right">
-                                    <div class="inline-flex flex-wrap items-center justify-end gap-1.5">
+                                <td class="whitespace-nowrap py-3.5 pl-2 pr-3 text-center">
+                                    <div class="mx-auto inline-flex w-[6.5rem] flex-col gap-1.5">
                                         <button
                                             type="button"
                                             wire:click="openImportModal({{ $book->id }})"
-                                            class="cursor-pointer rounded-lg border border-line bg-paper px-2.5 py-1.5 text-xs font-medium text-navy transition hover:bg-surface"
+                                            class="w-full cursor-pointer whitespace-nowrap rounded-lg border border-line bg-paper px-2 py-1.5 text-center text-xs font-medium text-navy transition hover:bg-surface"
                                         >
                                             {{ __('Import stock') }}
                                         </button>
 
-                                        <button
-                                            type="button"
-                                            wire:click="openEditModal({{ $book->id }})"
-                                            class="cursor-pointer rounded-lg border border-line bg-paper px-2.5 py-1.5 text-xs font-medium text-ink transition hover:bg-surface"
-                                        >
-                                            {{ __('Edit') }}
-                                        </button>
+                                        <div class="grid grid-cols-2 gap-1.5">
+                                            <button
+                                                type="button"
+                                                wire:click="openEditModal({{ $book->id }})"
+                                                class="w-full cursor-pointer whitespace-nowrap rounded-lg border border-line bg-paper px-1.5 py-1.5 text-center text-xs font-medium text-ink transition hover:bg-surface"
+                                            >
+                                                {{ __('Edit') }}
+                                            </button>
 
-                                        <button
-                                            type="button"
-                                            wire:click="toggleBookStatus({{ $book->id }})"
-                                            wire:loading.attr="disabled"
-                                            wire:target="toggleBookStatus({{ $book->id }})"
-                                            class="cursor-pointer rounded-lg border border-line bg-paper px-2.5 py-1.5 text-xs font-medium transition hover:bg-surface {{ $book->is_active ? 'text-warning' : 'text-success' }}"
-                                        >
-                                            {{ $book->is_active ? __('Hide') : __('Show') }}
-                                        </button>
+                                            <button
+                                                type="button"
+                                                wire:click="toggleBookStatus({{ $book->id }})"
+                                                wire:loading.attr="disabled"
+                                                wire:target="toggleBookStatus({{ $book->id }})"
+                                                class="w-full cursor-pointer whitespace-nowrap rounded-lg border border-line bg-paper px-1.5 py-1.5 text-center text-xs font-medium transition hover:bg-surface {{ $book->is_active ? 'text-warning' : 'text-success' }}"
+                                            >
+                                                {{ $book->is_active ? __('Hide') : __('Show') }}
+                                            </button>
+                                        </div>
                                     </div>
                                 </td>
                             </tr>
@@ -343,16 +345,16 @@
             role="dialog"
             aria-modal="true"
             aria-labelledby="book-modal-title"
-            class="fixed inset-0 z-50 flex items-center justify-center overflow-y-auto bg-night/50 p-4"
+            class="fixed inset-0 z-50 flex items-center justify-center bg-night/50 p-4 sm:p-6"
         >
-            <div class="my-8 w-full max-w-3xl space-y-5 rounded-xl border border-line bg-paper p-6 shadow-xl">
-                <div class="flex items-start justify-between gap-4 border-b border-line pb-4">
+            <div class="flex max-h-[calc(100vh-2rem)] w-full max-w-3xl flex-col overflow-hidden rounded-xl border border-line bg-paper shadow-xl sm:max-h-[calc(100vh-3rem)]">
+                <div class="flex shrink-0 items-start justify-between gap-4 border-b border-line px-6 py-4">
                     <div>
                         <h2 id="book-modal-title" class="text-lg font-bold text-ink">
                             {{ $editingBookId ? __('Edit book') : __('Add new book') }}
                         </h2>
                         <p class="mt-0.5 text-xs text-ink-muted">
-                            {{ __('Configure book details, cover image, and individual cover variants (SP-06 & SP-07).') }}
+                            {{ __('Configure book details, cover image, and individual cover variants.') }}
                         </p>
                     </div>
                     <button
@@ -367,8 +369,9 @@
                     </button>
                 </div>
 
-                <form wire:submit="saveBook" class="space-y-5">
-                    <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                <form wire:submit="saveBook" class="flex min-h-0 flex-1 flex-col">
+                    <div class="min-h-0 flex-1 space-y-5 overflow-y-auto px-6 py-5">
+                        <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
                         <div class="sm:col-span-2">
                             <label for="book-title" class="block text-sm font-medium text-ink">
                                 {{ __('Book title') }} *
@@ -629,16 +632,17 @@
                         </div>
                     </div>
 
-                    <label class="inline-flex cursor-pointer items-center gap-2 text-sm text-ink">
-                        <input
-                            type="checkbox"
-                            wire:model="is_active"
-                            class="size-4 rounded border-ink-muted text-brand focus:ring-navy"
-                        >
-                        <span>{{ __('Show on storefront immediately') }}</span>
-                    </label>
+                        <label class="inline-flex cursor-pointer items-center gap-2 text-sm text-ink">
+                            <input
+                                type="checkbox"
+                                wire:model="is_active"
+                                class="size-4 rounded border-ink-muted text-brand focus:ring-navy"
+                            >
+                            <span>{{ __('Show on storefront immediately') }}</span>
+                        </label>
+                    </div>
 
-                    <div class="flex justify-end gap-2.5 border-t border-line pt-4">
+                    <div class="flex shrink-0 items-center justify-end gap-2.5 border-t border-line bg-paper px-6 py-4">
                         <button
                             type="button"
                             wire:click="closeBookModal"
@@ -672,10 +676,10 @@
             role="dialog"
             aria-modal="true"
             aria-labelledby="import-stock-title"
-            class="fixed inset-0 z-50 flex items-center justify-center overflow-y-auto bg-night/50 p-4"
+            class="fixed inset-0 z-50 flex items-center justify-center bg-night/50 p-4 sm:p-6"
         >
-            <div class="my-8 w-full max-w-lg space-y-5 rounded-xl border border-line bg-paper p-6 shadow-xl">
-                <div class="flex items-start justify-between gap-4 border-b border-line pb-4">
+            <div class="flex max-h-[calc(100vh-2rem)] w-full max-w-lg flex-col overflow-hidden rounded-xl border border-line bg-paper shadow-xl sm:max-h-[calc(100vh-3rem)]">
+                <div class="flex shrink-0 items-start justify-between gap-4 border-b border-line px-6 py-4">
                     <div>
                         <h2 id="import-stock-title" class="text-lg font-bold text-ink">
                             {{ __('Import stock') }}
@@ -696,8 +700,9 @@
                     </button>
                 </div>
 
-                <form wire:submit="importStock" class="space-y-4">
-                    <div class="space-y-2">
+                <form wire:submit="importStock" class="flex min-h-0 flex-1 flex-col">
+                    <div class="min-h-0 flex-1 space-y-4 overflow-y-auto px-6 py-5">
+                        <div class="space-y-2">
                         <p class="text-sm font-medium text-ink">{{ __('Select cover variant to restock') }} *</p>
                         <div class="space-y-2">
                             @foreach ($importingBook->covers as $variant)
@@ -806,7 +811,9 @@
                         </div>
                     @endif
 
-                    <div class="flex justify-end gap-2.5 border-t border-line pt-4">
+                    </div>
+
+                    <div class="flex shrink-0 items-center justify-end gap-2.5 border-t border-line bg-paper px-6 py-4">
                         <button
                             type="button"
                             wire:click="closeImportModal"

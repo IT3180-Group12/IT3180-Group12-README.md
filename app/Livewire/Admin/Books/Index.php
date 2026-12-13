@@ -19,6 +19,7 @@ use Illuminate\Support\Facades\Validator;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 use InvalidArgumentException;
+use Livewire\Attributes\Url;
 use Livewire\Component;
 use Livewire\WithFileUploads;
 use Livewire\WithPagination;
@@ -30,6 +31,7 @@ class Index extends Component
 
     public string $search = '';
 
+    #[Url(as: 'category', except: '')]
     public string $categoryFilter = '';
 
     public string $publisherFilter = '';
@@ -88,6 +90,16 @@ class Index extends Component
     public function mount(): void
     {
         Gate::authorize('admin');
+
+        if ($this->categoryFilter !== '' && ! ctype_digit($this->categoryFilter)) {
+            $matchedCategory = Category::query()
+                ->where('slug', $this->categoryFilter)
+                ->first(['id']);
+
+            $this->categoryFilter = $matchedCategory instanceof Category
+                ? (string) $matchedCategory->id
+                : '';
+        }
     }
 
     public function updatingSearch(): void

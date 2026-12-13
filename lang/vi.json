@@ -463,7 +463,7 @@
     "Hidden categories": "Đang tạm ẩn",
     "Hidden from storefront": "Đang ẩn khỏi cửa hàng",
     "Search by category name or slug...": "Tìm theo tên danh mục, slug...",
-    "Category name & Slug": "Tên danh mục & Đường dẫn (Slug)",
+    "Category name & URL": "Tên danh mục & Đường dẫn",
     "Books": "Sách",
     "Click to hide this category": "Bấm để ẩn danh mục",
     "Click to show this category": "Bấm để hiện danh mục",
@@ -597,7 +597,7 @@
     "Hide": "Ẩn",
     "Show": "Hiện",
     "Edit book": "Chỉnh sửa sách",
-    "Configure book details, cover image, and individual cover variants (SP-06 & SP-07).": "Thiết lập thông tin sách, ảnh bìa và giá/tồn kho từng loại bìa (SP-06 & SP-07).",
+    "Configure book details, cover image, and individual cover variants.": "Thiết lập thông tin sách, ảnh bìa và giá/tồn kho từng loại bìa.",
     "Book title": "Tên sách",
     "Author": "Tác giả",
     "Select a category": "Chọn danh mục",
@@ -666,5 +666,7 @@
     "Book count": "Số lượng sách",
     "Admin": "Quản trị",
     "Admin accounts cannot purchase books.": "Tài khoản quản trị không thể mua sách.",
-    "Admin accounts cannot place orders.": "Tài khoản quản trị không thể đặt hàng."
+    "Admin accounts cannot place orders.": "Tài khoản quản trị không thể đặt hàng.",
+    "Copy category link": "Sao chép đường dẫn danh mục",
+    "View books in this category": "Xem sách trong danh mục này"
 }

@@ -45,18 +45,19 @@ test('admin can view the categories management page', function () {
     $response->assertSee('Khoa học máy tính');
 });
 
-test('admin category links use the catalog filter and are clickable only for visible categories', function () {
+test('admin category rows show /admin/books?category=slug text with a copy button', function () {
     $visible = Category::factory()->create(['slug' => 'khoa-hoc']);
     $hidden = Category::factory()->inactive()->create(['slug' => 'danh-muc-an']);
-    $visibleUrl = route('books.index', ['category' => $visible->slug], false);
-    $hiddenUrl = route('books.index', ['category' => $hidden->slug], false);
+    $visibleRelative = route('admin.books.index', ['category' => $visible->slug], false);
+    $hiddenRelative = route('admin.books.index', ['category' => $hidden->slug], false);
 
     $this->actingAs($this->admin)
         ->get(route('admin.categories.index'))
         ->assertOk()
-        ->assertSee('href="'.$visibleUrl.'"', false)
-        ->assertSee($hiddenUrl)
-        ->assertDontSee('href="'.$hiddenUrl.'"', false)
+        ->assertSee($visibleRelative)
+        ->assertSee($hiddenRelative)
+        ->assertDontSee('/sach?category=')
+        ->assertSee('Sao chép đường dẫn danh mục')
         ->assertDontSee('/danh-muc/');
 });
 
@@ -426,12 +427,48 @@ test('admin categories page supports switching between Vietnamese and English lo
         ->assertOk()
         ->assertSee('Product category management')
         ->assertSee('Add new category')
-        ->assertSee('Admin Dashboard');
+        ->assertSee('Category name & URL');
 
     $this->withSession(['locale' => 'vi'])
         ->get(route('admin.categories.index'))
         ->assertOk()
         ->assertSee('Quản lý danh mục sản phẩm')
         ->assertSee('Thêm danh mục mới')
-        ->assertSee('Bảng điều khiển quản trị');
+        ->assertSee('Tên danh mục & Đường dẫn')
+        ->assertDontSee('Tên danh mục & Đường dẫn (Slug)')
+        ->assertDontSee('Bảng điều khiển quản trị');
+});
+
+test('admin categories link to admin books filtered by category slug or id via URL', function () {
+    $catA = Category::factory()->create(['name' => 'Danh mục Alpha', 'slug' => 'danh-muc-alpha']);
+    $catB = Category::factory()->create(['name' => 'Danh mục Beta', 'slug' => 'danh-muc-beta']);
+
+    Book::factory()->create([
+        'category_id' => $catA->id,
+        'title' => 'Alpha Unique Book Title',
+    ]);
+    Book::factory()->create([
+        'category_id' => $catB->id,
+        'title' => 'Beta Unique Book Title',
+    ]);
+
+    $slugFilterUrl = route('admin.books.index', ['category' => $catA->slug]);
+    $idFilterUrl = route('admin.books.index', ['category' => $catA->id]);
+
+    $this->actingAs($this->admin)
+        ->get(route('admin.categories.index'))
+        ->assertOk()
+        ->assertSee('href="'.$slugFilterUrl.'"', false);
+
+    $this->actingAs($this->admin)
+        ->get($slugFilterUrl)
+        ->assertOk()
+        ->assertSee('Alpha Unique Book Title')
+        ->assertDontSee('Beta Unique Book Title');
+
+    $this->actingAs($this->admin)
+        ->get($idFilterUrl)
+        ->assertOk()
+        ->assertSee('Alpha Unique Book Title')
+        ->assertDontSee('Beta Unique Book Title');
 });
