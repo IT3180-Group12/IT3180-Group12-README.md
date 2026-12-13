@@ -165,8 +165,8 @@
 
     {{-- Filters & Search Toolbar --}}
     <div class="space-y-3 rounded-xl border border-line bg-surface p-4">
-        <div class="grid grid-cols-1 gap-3 md:grid-cols-12">
-            <div class="md:col-span-5">
+        <div class="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-[minmax(0,1.45fr)_minmax(0,1fr)_minmax(0,1.05fr)_minmax(0,0.9fr)]">
+            <div>
                 <label for="admin-books-search" class="sr-only">{{ __('Search books') }}</label>
                 <input
                     id="admin-books-search"
@@ -177,12 +177,12 @@
                 >
             </div>
 
-            <div class="md:col-span-3">
+            <div>
                 <label for="admin-books-category" class="sr-only">{{ __('Category') }}</label>
                 <select
                     id="admin-books-category"
                     wire:model.live="categoryFilter"
-                    class="w-full rounded-lg border border-ink-muted/40 bg-paper px-3 py-2 text-sm text-ink focus:border-navy focus:outline-none"
+                    class="w-full rounded-lg border border-ink-muted/40 bg-paper pl-3 pr-8 py-2 text-sm text-ink focus:border-navy focus:outline-none"
                 >
                     <option value="">{{ __('All categories') }}</option>
                     @foreach ($categories as $cat)
@@ -191,12 +191,12 @@
                 </select>
             </div>
 
-            <div class="md:col-span-2">
+            <div>
                 <label for="admin-books-publisher" class="sr-only">{{ __('Publisher') }}</label>
                 <select
                     id="admin-books-publisher"
                     wire:model.live="publisherFilter"
-                    class="w-full rounded-lg border border-ink-muted/40 bg-paper px-3 py-2 text-sm text-ink focus:border-navy focus:outline-none"
+                    class="w-full rounded-lg border border-ink-muted/40 bg-paper pl-3 pr-8 py-2 text-sm text-ink focus:border-navy focus:outline-none"
                 >
                     <option value="">{{ __('All publishers') }}</option>
                     @foreach ($publishers as $pub)
@@ -205,12 +205,12 @@
                 </select>
             </div>
 
-            <div class="md:col-span-2">
+            <div>
                 <label for="admin-books-status" class="sr-only">{{ __('Status') }}</label>
                 <select
                     id="admin-books-status"
                     wire:model.live="statusFilter"
-                    class="w-full rounded-lg border border-ink-muted/40 bg-paper px-3 py-2 text-sm text-ink focus:border-navy focus:outline-none"
+                    class="w-full rounded-lg border border-ink-muted/40 bg-paper pl-3 pr-8 py-2 text-sm text-ink focus:border-navy focus:outline-none"
                 >
                     <option value="all">{{ __('All statuses') }}</option>
                     <option value="active">{{ __('Visible') }}</option>
