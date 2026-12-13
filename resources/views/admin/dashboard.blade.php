@@ -2,7 +2,7 @@
 
 @section('content')
     <div
-        class="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8"
+        class="space-y-6"
         x-data="{
             orders: @js($serializedOrders),
             statusFilter: 'all',
@@ -47,19 +47,19 @@
         }"
     >
         @if (session('status'))
-            <div class="mb-6 rounded-xl border border-line bg-surface px-4 py-3 text-sm font-medium text-success">
+            <div class="rounded-xl border border-line bg-surface px-4 py-3 text-sm font-medium text-success">
                 {{ session('status') }}
             </div>
         @endif
 
         @if ($errors->any())
-            <div class="mb-6 rounded-xl border border-line bg-surface px-4 py-3 text-sm font-medium text-danger">
+            <div class="rounded-xl border border-line bg-surface px-4 py-3 text-sm font-medium text-danger">
                 {{ $errors->first() }}
             </div>
         @endif
 
         {{-- Header --}}
-        <div class="mb-8 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+        <div class="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
             <div>
                 <h1 class="text-2xl font-bold tracking-tight text-ink">
                     {{ __('Admin Dashboard') }}
@@ -71,30 +71,30 @@
         </div>
 
         {{-- 4 KPI Cards --}}
-        <div class="mb-8 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
-            <div class="rounded-xl border border-line bg-surface p-5">
+        <div class="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+            <div class="flex flex-col justify-between rounded-xl border border-line bg-surface p-5">
                 <p class="text-sm font-medium text-ink-muted">{{ __('Total Orders') }}</p>
-                <p class="mt-2 text-2xl font-bold text-ink">{{ number_format($totalOrdersCount) }}</p>
+                <p class="mt-2 text-2xl font-bold tabular-nums text-ink">{{ number_format($totalOrdersCount, 0, ',', '.') }}</p>
             </div>
 
-            <div class="rounded-xl border border-line bg-surface p-5">
-                <p class="text-sm font-medium text-ink-muted">{{ __('Completed Revenue (excl. shipping)') }}</p>
-                <p class="mt-2 text-2xl font-bold text-success">{{ number_format($totalRevenue) }} ₫</p>
+            <div class="flex flex-col justify-between rounded-xl border border-line bg-surface p-5">
+                <p class="text-sm font-medium text-ink-muted">{{ __('Revenue (excl. shipping)') }}</p>
+                <p class="mt-2 text-2xl font-bold tabular-nums text-success">{{ number_format($totalRevenue, 0, ',', '.') }} ₫</p>
             </div>
 
-            <div class="rounded-xl border border-line bg-surface p-5">
+            <div class="flex flex-col justify-between rounded-xl border border-line bg-surface p-5">
                 <p class="text-sm font-medium text-ink-muted">{{ __('Pending Confirmation') }}</p>
-                <p class="mt-2 text-2xl font-bold text-warning">{{ number_format($pendingCount) }}</p>
+                <p class="mt-2 text-2xl font-bold tabular-nums text-warning">{{ number_format($pendingCount, 0, ',', '.') }}</p>
             </div>
 
-            <div class="rounded-xl border border-line bg-surface p-5">
+            <div class="flex flex-col justify-between rounded-xl border border-line bg-surface p-5">
                 <p class="text-sm font-medium text-ink-muted">{{ __('In Progress / Shipping') }}</p>
-                <p class="mt-2 text-2xl font-bold text-navy">{{ number_format($shippingCount) }}</p>
+                <p class="mt-2 text-2xl font-bold tabular-nums text-navy">{{ number_format($shippingCount, 0, ',', '.') }}</p>
             </div>
         </div>
 
         {{-- Filter & Search Bar --}}
-        <div class="mb-6 flex flex-col gap-4 rounded-xl border border-line bg-surface p-4 sm:flex-row sm:items-center sm:justify-between">
+        <div class="flex flex-col gap-4 rounded-xl border border-line bg-surface p-4 sm:flex-row sm:items-center sm:justify-between">
             <div class="flex flex-wrap gap-1.5">
                 <button
                     type="button"

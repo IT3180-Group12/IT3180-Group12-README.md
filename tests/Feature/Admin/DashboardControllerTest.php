@@ -150,3 +150,38 @@ test('admin rejects invalid status transition from completed order', function ()
 
     expect($order->fresh()->status)->toBe(Order::STATUS_COMPLETED);
 });
+
+test('admin dashboard formats revenue with dot separator and localized label', function (): void {
+    $admin = makeAdminUser();
+    $customer = User::factory()->create();
+
+    Order::query()->create([
+        'code' => 'BS2612120005',
+        'user_id' => $customer->id,
+        'recipient_name' => 'Hoang Van E',
+        'phone' => '0900000005',
+        'shipping_address' => 'Ha Noi',
+        'subtotal' => 200000,
+        'shipping_fee' => 30000,
+        'total' => 230000,
+        'payment_method' => Order::PAYMENT_COD,
+        'payment_status' => Order::PAYMENT_STATUS_PAID,
+        'status' => Order::STATUS_COMPLETED,
+    ]);
+
+    $this->actingAs($admin)
+        ->withSession(['locale' => 'vi'])
+        ->get(route('admin.dashboard'))
+        ->assertOk()
+        ->assertSee('200.000 ₫')
+        ->assertDontSee('200,000 ₫')
+        ->assertSee('Doanh thu (chưa phí ship)')
+        ->assertDontSee('Doanh thu hoàn thành');
+
+    $this->actingAs($admin)
+        ->withSession(['locale' => 'en'])
+        ->get(route('admin.dashboard'))
+        ->assertOk()
+        ->assertSee('Revenue (excl. shipping)')
+        ->assertDontSee('Completed Revenue (excl. shipping)');
+});
