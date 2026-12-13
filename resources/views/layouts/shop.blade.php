@@ -36,25 +36,43 @@
             </form>
 
             <div class="ml-auto flex flex-wrap items-center gap-x-4 gap-y-2 text-sm">
-                <livewire:cart.mini-cart />
+                @cannot('admin')
+                    <livewire:cart.mini-cart />
+                @endcannot
 
                 <nav aria-label="{{ __('Account') }}" class="flex flex-wrap items-center gap-2 whitespace-nowrap">
                     @auth
-                        <a href="{{ route('wishlist.index') }}"
-                           class="inline-flex items-center gap-1.5 rounded-full border border-line bg-surface px-3 py-1.5 text-sm font-medium text-ink transition hover:border-brand hover:text-brand">
-                            <svg xmlns="http://www.w3.org/2000/svg" class="size-4 shrink-0 text-brand" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
-                                <path stroke-linecap="round" stroke-linejoin="round" d="M21 8.25c0-2.485-2.099-4.5-4.688-4.5-1.935 0-3.597 1.126-4.312 2.733-.715-1.607-2.377-2.733-4.313-2.733C5.1 3.75 3 5.765 3 8.25c0 7.22 9 12 9 12s9-4.78 9-12Z" />
-                            </svg>
-                            <span>{{ __('Wishlist') }}</span>
-                        </a>
+                        @can('admin')
+                                {{-- Admin: chỉ có lối vào trang quản trị + đăng xuất --}}
+                                <a href="{{ route('admin.dashboard') }}"
+                                class="inline-flex items-center gap-1.5 rounded-full border border-line bg-surface px-3 py-1.5 text-sm font-medium text-ink transition hover:border-brand hover:text-brand">
+                                    {{ __('Admin') }}
+                                </a>
+                                <form method="POST" action="{{ route('logout') }}">
+                                    @csrf {{-- token chống CSRF, bắt buộc với form POST --}}
+                                    <button type="submit"
+                                            class="inline-flex cursor-pointer items-center rounded-full border border-line bg-paper px-3 py-1.5 text-sm font-medium text-ink transition hover:border-brand hover:text-brand">
+                                        {{ __('Log out') }}
+                                    </button>
+                                </form>
+                        @else
+                            {{-- Khách hàng: Wishlist + Tài khoản --}}
+                            <a href="{{ route('wishlist.index') }}"
+                            class="inline-flex items-center gap-1.5 rounded-full border border-line bg-surface px-3 py-1.5 text-sm font-medium text-ink transition hover:border-brand hover:text-brand">
+                                <svg xmlns="http://www.w3.org/2000/svg" class="size-4 shrink-0 text-brand" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+                                    <path stroke-linecap="round" stroke-linejoin="round" d="M21 8.25c0-2.485-2.099-4.5-4.688-4.5-1.935 0-3.597 1.126-4.312 2.733-.715-1.607-2.377-2.733-4.313-2.733C5.1 3.75 3 5.765 3 8.25c0 7.22 9 12 9 12s9-4.78 9-12Z" />
+                                </svg>
+                                <span>{{ __('Wishlist') }}</span>
+                            </a>
 
-                        <a href="{{ route('dashboard') }}"
-                           class="inline-flex items-center gap-2 rounded-full border border-zinc-200 bg-white px-3 py-1.5 text-sm font-medium text-zinc-800 transition hover:border-zinc-400 hover:bg-zinc-50 dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-100 dark:hover:border-zinc-500 dark:hover:bg-zinc-700">
-                            <svg xmlns="http://www.w3.org/2000/svg" class="size-4 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
-                                <path stroke-linecap="round" stroke-linejoin="round" d="M15.75 6a3.75 3.75 0 1 1-7.5 0 3.75 3.75 0 0 1 7.5 0ZM4.501 20.118a7.5 7.5 0 0 1 14.998 0A17.933 17.933 0 0 1 12 21.75c-2.676 0-5.216-.584-7.499-1.632Z" />
-                            </svg>
-                            <span>{{ __('Account') }}</span>
-                        </a>
+                            <a href="{{ route('dashboard') }}"
+                            class="inline-flex items-center gap-2 rounded-full border border-zinc-200 bg-white px-3 py-1.5 text-sm font-medium text-zinc-800 transition hover:border-zinc-400 hover:bg-zinc-50 dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-100 dark:hover:border-zinc-500 dark:hover:bg-zinc-700">
+                                <svg xmlns="http://www.w3.org/2000/svg" class="size-4 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+                                    <path stroke-linecap="round" stroke-linejoin="round" d="M15.75 6a3.75 3.75 0 1 1-7.5 0 3.75 3.75 0 0 1 7.5 0ZM4.501 20.118a7.5 7.5 0 0 1 14.998 0A17.933 17.933 0 0 1 12 21.75c-2.676 0-5.216-.584-7.499-1.632Z" />
+                                </svg>
+                                <span>{{ __('Account') }}</span>
+                            </a>
+                        @endcan
                     @else
                         @if (Route::has('login'))
                             <a href="{{ route('login') }}"

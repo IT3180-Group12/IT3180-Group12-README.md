@@ -15,7 +15,7 @@ class MergeSessionCartOnLogin
 
     public function handle(Login $event): void
     {
-        if (! $event->user instanceof User) {
+        if (! $event->user instanceof User || $event->user->isAdmin()) {
             return;
         }
 
