@@ -13,6 +13,7 @@ use App\Http\Controllers\WishlistController;
 use App\Http\Middleware\SetLocale;
 use App\Models\Book;
 use App\Models\Category;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/', function () {
@@ -53,6 +54,26 @@ Route::get('danh-muc/{slug}', function (string $slug) {
 // Task 2.1.3 - GH-01: trang giỏ hàng tương tác cho khách vãng lai và khách đăng nhập
 Route::get('gio-hang', CartController::class)
     ->name('cart.index');
+
+Route::get('yeu-thich/dang-nhap/{book?}', function (Request $request, ?Book $book = null) {
+    $previous = url()->previous();
+    $origin = $request->getSchemeAndHttpHost();
+
+    if (
+        $previous
+        && str_starts_with($previous, $origin.'/')
+        && ! str_contains($previous, '/login')
+        && ! str_contains($previous, '/yeu-thich/dang-nhap')
+    ) {
+        session()->put('url.intended', $previous);
+    }
+
+    if ($book && $book->exists) {
+        session()->put('wishlist.pending_book_id', $book->id);
+    }
+
+    return redirect()->route('login');
+})->name('wishlist.login-redirect');
 
 Route::middleware(['auth', 'verified'])->group(function () {
     Route::get('dashboard', [DashboardController::class, 'index'])->name('dashboard');

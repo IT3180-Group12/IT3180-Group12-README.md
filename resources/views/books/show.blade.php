@@ -61,6 +61,14 @@
                 <span class="text-navy hover:underline">{{ __('View ratings') }}</span>
             </a>
 
+            <div class="mt-4 flex flex-wrap items-center gap-3">
+                <x-wishlist-button
+                    :book="$book"
+                    variant="button"
+                    :initial-wishlisted="(bool) ($book->is_wishlisted ?? false)"
+                />
+            </div>
+
             <livewire:books.purchase-box :book="$book" />
 
             <dl class="mt-8 grid grid-cols-[8.75rem_1fr] gap-y-2 border-t border-line pt-6 text-sm">

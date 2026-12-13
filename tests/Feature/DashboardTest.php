@@ -15,12 +15,12 @@ test('authenticated users can visit the dashboard', function () {
     $response->assertOk();
 });
 
-test('admin truy cập /dashboard được chuyển sang trang quản trị', function () {
+test('admin truy cập /dashboard bị chuyển về trang quản trị', function () {
     $admin = User::factory()->admin()->create();
     $this->actingAs($admin);
 
-    $response = $this->get(route('dashboard'));
-    $response->assertRedirect(route('admin.dashboard'));
+    $this->get(route('dashboard'))
+        ->assertRedirect(route('admin.dashboard')); // ConfineAdminToPanel chặn admin khỏi trang khách
 });
 
 test('khách hàng vẫn vào được dashboard, không bị chuyển hướng', function () {

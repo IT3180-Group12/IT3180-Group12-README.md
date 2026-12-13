@@ -60,6 +60,8 @@ class CartService
 
     public const UNSELECTED_SESSION_KEY = 'bookstore.cart.unselected';
 
+    public const BUY_NOW_COVER_SESSION_KEY = 'bookstore.cart.buy_now_cover_id';
+
     public const STATUS_ADDED = 'added';
 
     public const STATUS_UPDATED = 'updated';
@@ -197,6 +199,10 @@ class CartService
     public function addItem(int $bookCoverId, int $quantity = 1, ?User $user = null): array
     {
         $resolvedUser = $this->resolveUser($user);
+        // Admin không được mua hàng (chặn cả khi gọi thẳng qua Livewire)
+        if ($resolvedUser?->isAdmin()) {
+            return $this->rejectedResult(0, $resolvedUser, __('Admin accounts cannot purchase books.'));
+        }
 
         if ($quantity < 1) {
             return $this->rejectedResult(0, $resolvedUser, __('Quantity to add must be at least 1.'));
@@ -247,6 +253,7 @@ class CartService
                 }
 
                 $this->markCoverSelected($cover->id);
+                Session::forget(self::BUY_NOW_COVER_SESSION_KEY);
 
                 return [
                     'status' => $plan['status'],
@@ -281,6 +288,7 @@ class CartService
         }
 
         $this->markCoverSelected($bookCoverId);
+        Session::forget(self::BUY_NOW_COVER_SESSION_KEY);
 
         return [
             'status' => $plan['status'],
@@ -423,6 +431,7 @@ class CartService
 
                 if ($deleted > 0) {
                     $this->markCoverSelected($bookCoverId);
+                    Session::forget(self::BUY_NOW_COVER_SESSION_KEY);
                 }
 
                 return $deleted > 0;
@@ -438,6 +447,7 @@ class CartService
         unset($rawItems[$bookCoverId]);
         $this->writeRawSessionCart($rawItems);
         $this->markCoverSelected($bookCoverId);
+        Session::forget(self::BUY_NOW_COVER_SESSION_KEY);
 
         return true;
     }
@@ -462,12 +472,14 @@ class CartService
             });
 
             Session::forget(self::UNSELECTED_SESSION_KEY);
+            Session::forget(self::BUY_NOW_COVER_SESSION_KEY);
 
             return;
         }
 
         Session::forget(self::SESSION_KEY);
         Session::forget(self::UNSELECTED_SESSION_KEY);
+        Session::forget(self::BUY_NOW_COVER_SESSION_KEY);
     }
 
     /**
@@ -530,6 +542,36 @@ class CartService
         }
 
         $this->writeUnselectedCoverIds($unselected);
+        Session::forget(self::BUY_NOW_COVER_SESSION_KEY);
+    }
+
+    /**
+     * Chỉ giữ duy nhất một biến thể được tick chọn thanh toán (dùng cho luồng Mua ngay).
+     */
+    public function selectOnlyCover(int $bookCoverId, ?User $user = null): void
+    {
+        $cart = $this->getCart($user);
+        $cartCoverIds = array_map(fn (array $item): int => $item['book_cover_id'], $cart['items']);
+
+        if (! in_array($bookCoverId, $cartCoverIds, true)) {
+            $this->pruneUnselectedForCoverIds($cartCoverIds);
+            Session::forget(self::BUY_NOW_COVER_SESSION_KEY);
+
+            return;
+        }
+
+        $unselected = array_values(array_filter(
+            $cartCoverIds,
+            fn (int $id): bool => $id !== $bookCoverId,
+        ));
+
+        $this->writeUnselectedCoverIds($unselected);
+
+        if (! $this->resolveUser($user) instanceof User) {
+            Session::put(self::BUY_NOW_COVER_SESSION_KEY, $bookCoverId);
+        } else {
+            Session::forget(self::BUY_NOW_COVER_SESSION_KEY);
+        }
     }
 
     /**
@@ -537,6 +579,8 @@ class CartService
      */
     public function setAllSelected(bool $selected, ?User $user = null): void
     {
+        Session::forget(self::BUY_NOW_COVER_SESSION_KEY);
+
         if ($selected) {
             Session::forget(self::UNSELECTED_SESSION_KEY);
 
@@ -666,6 +710,11 @@ class CartService
      */
     public function mergeSessionCartToUser(User $user): array
     {
+        $rawBuyNowCoverId = Session::pull(self::BUY_NOW_COVER_SESSION_KEY);
+        $buyNowCoverId = (is_int($rawBuyNowCoverId) || (is_string($rawBuyNowCoverId) && ctype_digit($rawBuyNowCoverId)))
+            ? (int) $rawBuyNowCoverId
+            : null;
+
         $sessionItems = $this->readRawSessionCart();
 
         if ($sessionItems === []) {
@@ -764,6 +813,17 @@ class CartService
 
         // Chỉ xóa key giỏ hàng để giữ nguyên url.intended cho luồng chuyển hướng sau đăng nhập
         Session::forget(self::SESSION_KEY);
+
+        if ($buyNowCoverId !== null && $buyNowCoverId > 0) {
+            $cartCoverIds = array_map(
+                fn (array $item): int => $item['book_cover_id'],
+                $this->getCart($user)['items'],
+            );
+
+            if (in_array($buyNowCoverId, $cartCoverIds, true)) {
+                $this->selectOnlyCover($buyNowCoverId, $user);
+            }
+        }
 
         return $result;
     }
@@ -911,9 +971,10 @@ class CartService
 
         foreach ($items as $item) {
             $totalQuantity += $item['quantity'];
-            $subtotal += $item['line_total'];
 
-            if (! $item['is_available']) {
+            if ($item['is_available']) {
+                $subtotal += $item['line_total'];
+            } else {
                 $hasIssues = true;
             }
         }

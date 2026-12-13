@@ -1,6 +1,7 @@
 <?php
 
 use App\Livewire\Cart\CartPage;
+use App\Livewire\Cart\MiniCart;
 use App\Models\Book;
 use App\Models\BookCover;
 use App\Models\Category;
@@ -312,4 +313,48 @@ test('trang giỏ hàng thoát mã HTML tránh XSS khi tên sách chứa thẻ s
         ->assertOk()
         ->assertDontSee('<script>alert("xss")</script>', false)
         ->assertSee('&lt;script&gt;alert(&quot;xss&quot;)&lt;/script&gt;', false);
+});
+
+test('tạm tính trên trang giỏ hàng và mini-cart không cộng tiền sách đã ngừng bán', function () {
+    $cartService = app(CartService::class);
+    $category = Category::factory()->create(['is_active' => true]);
+
+    $activeBook = Book::factory()->withoutDefaultCover()->create([
+        'category_id' => $category->id,
+        'title' => 'Sách Đang Bán',
+        'is_active' => true,
+    ]);
+    $activeCover = BookCover::factory()->paperback()->create([
+        'book_id' => $activeBook->id,
+        'price' => 150000,
+        'stock' => 5,
+    ]);
+
+    $discontinuedBook = Book::factory()->withoutDefaultCover()->create([
+        'category_id' => $category->id,
+        'title' => 'Sách Ngừng Bán',
+        'is_active' => true,
+    ]);
+    $discontinuedCover = BookCover::factory()->paperback()->create([
+        'book_id' => $discontinuedBook->id,
+        'price' => 90000,
+        'stock' => 5,
+    ]);
+
+    $cartService->addItem($activeCover->id, 2);
+    $cartService->addItem($discontinuedCover->id, 1);
+
+    $discontinuedBook->update(['is_active' => false]);
+
+    Livewire::test(CartPage::class)
+        ->assertSee('300.000 đ')
+        ->assertDontSee('390.000 đ')
+        ->assertSee('Sản phẩm hiện không còn kinh doanh. Vui lòng xóa khỏi giỏ hàng.')
+        ->call('proceedToCheckout')
+        ->assertSet('noticeType', 'error')
+        ->assertNoRedirect();
+
+    Livewire::test(MiniCart::class)
+        ->assertSee('300.000 đ')
+        ->assertDontSee('390.000 đ');
 });
