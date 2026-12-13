@@ -12,6 +12,7 @@
     "My account": "Tài khoản của tôi",
     "Contact": "Liên hệ",
     "Group 12": "Nhóm 12",
+    "Back": "Quay lại",
     "Back to shop": "Quay lại cửa hàng",
     "Log in to keep shopping": "Đăng nhập để tiếp tục mua sắm",
     "Create your account": "Tạo tài khoản của bạn",
@@ -627,7 +628,6 @@
     "Order return": "Hoàn kho hủy đơn",
     "Adjustment": "Điều chỉnh",
     "Confirm stock import": "Xác nhận nhập kho",
-    "Back": "Quay lại",
     "Admin": "Quản trị",
     "Admin accounts cannot purchase books.": "Tài khoản quản trị không thể mua sách.",
     "Admin accounts cannot place orders.": "Tài khoản quản trị không thể đặt hàng."

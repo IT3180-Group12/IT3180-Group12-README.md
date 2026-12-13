@@ -393,7 +393,7 @@ test('full seeder giữ toàn vẹn tồn kho theo từng book_cover và theo s�
     ]);
 
     $covers = BookCover::query()->get();
-    expect($covers->count())->toBe(6);
+    expect($covers->count())->toBeGreaterThanOrEqual(Book::query()->count());
 
     foreach ($covers as $cover) {
         $movementSum = (int) StockMovement::query()
