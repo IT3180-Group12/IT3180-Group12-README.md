@@ -264,6 +264,7 @@ test('getCart đọc giá mới nhất và cảnh báo khi sách ẩn, danh mụ
     $exceedsCart = $cartService->getCart();
     expect($exceedsCart['has_issues'])->toBeTrue()
         ->and($exceedsCart['can_checkout'])->toBeFalse()
+        ->and($exceedsCart['subtotal'])->toBe(0)
         ->and($exceedsCart['items'][0]['is_available'])->toBeFalse()
         ->and($exceedsCart['items'][0]['issue_code'])->toBe(CartService::ISSUE_EXCEEDS_STOCK);
 
@@ -271,6 +272,7 @@ test('getCart đọc giá mới nhất và cảnh báo khi sách ẩn, danh mụ
     $cover->update(['stock' => 0]);
     $outOfStockCart = $cartService->getCart();
     expect($outOfStockCart['can_checkout'])->toBeFalse()
+        ->and($outOfStockCart['subtotal'])->toBe(0)
         ->and($outOfStockCart['items'][0]['issue_code'])->toBe(CartService::ISSUE_OUT_OF_STOCK)
         ->and($cartService->updateQuantity($cover->id, 1)['status'])->toBe(CartService::STATUS_REJECTED);
 
@@ -279,6 +281,7 @@ test('getCart đọc giá mới nhất và cảnh báo khi sách ẩn, danh mụ
     $book->update(['is_active' => false]);
     $hiddenBookCart = $cartService->getCart();
     expect($hiddenBookCart['can_checkout'])->toBeFalse()
+        ->and($hiddenBookCart['subtotal'])->toBe(0)
         ->and($hiddenBookCart['items'][0]['issue_code'])->toBe(CartService::ISSUE_BOOK_HIDDEN)
         ->and($cartService->updateQuantity($cover->id, 2)['status'])->toBe(CartService::STATUS_REJECTED);
 
@@ -286,6 +289,7 @@ test('getCart đọc giá mới nhất và cảnh báo khi sách ẩn, danh mụ
     $category->update(['is_active' => false]);
     $hiddenCategoryCart = $cartService->getCart();
     expect($hiddenCategoryCart['can_checkout'])->toBeFalse()
+        ->and($hiddenCategoryCart['subtotal'])->toBe(0)
         ->and($hiddenCategoryCart['items'][0]['issue_code'])->toBe(CartService::ISSUE_BOOK_HIDDEN);
 });
 
@@ -384,4 +388,60 @@ test('PurchaseBox lưu giỏ hàng thật vào Session và DB đồng thời ph�
         'book_cover_id' => $cover->id,
         'quantity' => 3,
     ]);
+});
+
+test('tạm tính subtotal trong getCart và getSelectedCart không cộng các sách đã ngừng bán hoặc không khả dụng', function () {
+    $cartService = app(CartService::class);
+    $categoryA = Category::factory()->create(['is_active' => true]);
+    $categoryB = Category::factory()->create(['is_active' => true]);
+
+    $bookA = Book::factory()->withoutDefaultCover()->create([
+        'category_id' => $categoryA->id,
+        'is_active' => true,
+    ]);
+    $coverA = BookCover::factory()->paperback()->create([
+        'book_id' => $bookA->id,
+        'price' => 150000,
+        'stock' => 5,
+    ]);
+
+    $bookB = Book::factory()->withoutDefaultCover()->create([
+        'category_id' => $categoryB->id,
+        'is_active' => true,
+    ]);
+    $coverB = BookCover::factory()->paperback()->create([
+        'book_id' => $bookB->id,
+        'price' => 90000,
+        'stock' => 5,
+    ]);
+
+    $cartService->addItem($coverA->id, 2);
+    $cartService->addItem($coverB->id, 1);
+
+    expect($cartService->getCart()['subtotal'])->toBe(390000)
+        ->and($cartService->getSelectedCart()['subtotal'])->toBe(390000);
+
+    // Sách B ngừng bán (is_active = false) -> subtotal chỉ tính sách A (300000)
+    $bookB->update(['is_active' => false]);
+    $cartHiddenBook = $cartService->getCart();
+    $selectedHiddenBook = $cartService->getSelectedCart();
+
+    expect($cartHiddenBook['subtotal'])->toBe(300000)
+        ->and($cartHiddenBook['total_quantity'])->toBe(3)
+        ->and($cartHiddenBook['item_count'])->toBe(2)
+        ->and($cartHiddenBook['has_issues'])->toBeTrue()
+        ->and($cartHiddenBook['can_checkout'])->toBeFalse()
+        ->and($selectedHiddenBook['subtotal'])->toBe(300000);
+
+    // Danh mục của sách B bị ẩn -> subtotal vẫn chỉ tính sách A (300000)
+    $bookB->update(['is_active' => true]);
+    $categoryB->update(['is_active' => false]);
+    expect($cartService->getCart()['subtotal'])->toBe(300000)
+        ->and($cartService->getSelectedCart()['subtotal'])->toBe(300000);
+
+    // Sách B hết hàng -> subtotal vẫn chỉ tính sách A (300000)
+    $categoryB->update(['is_active' => true]);
+    $coverB->update(['stock' => 0]);
+    expect($cartService->getCart()['subtotal'])->toBe(300000)
+        ->and($cartService->getSelectedCart()['subtotal'])->toBe(300000);
 });
