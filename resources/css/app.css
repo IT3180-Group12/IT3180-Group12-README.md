@@ -59,7 +59,16 @@
 }
 
 @layer theme {
+    :root {
+        --hero-bg-image: url('/images/4271.jpg');
+        --color-hero-title: var(--color-ink);
+        --color-hero-subtitle: var(--color-ink-muted);
+    }
     .dark {
+        --hero-bg-image: url('/images/lamp-design-with-digital-art-style.jpg');
+        --color-hero-title: #fef3c7;
+        --color-hero-subtitle: #e5ddd3;
+        
         --color-paper: #0f1626;
         --color-surface: #18213a;
         --color-line: #2c3757;
