@@ -12,17 +12,19 @@
 
         {{-- 2. Lớp phủ token bg-surface để làm ảnh chìm vào tông màu trang (giảm số /75 xuống /65 nếu muốn ảnh đậm hơn) --}}
         <div aria-hidden="true"
-     class="pointer-events-none absolute inset-0 bg-gradient-to-r from-surface/90 via-surface/65 to-surface/35"></div>
+     class="pointer-events-none absolute inset-0 bg-gradient-to-r from-surface/70 via-surface/65 to-surface/35"></div>
 
         {{-- 3. Nội dung chính --}}
         <div class="relative z-10 mx-auto grid w-full max-w-6xl items-center gap-8 px-6 sm:px-8 lg:grid-cols-12 lg:gap-10 lg:px-8">
             <div class="space-y-5 lg:col-span-5 lg:-translate-y-30">
-                <h1 class="max-w-md text-3xl font-black leading-[1.08] tracking-tight text-[var(--color-hero-title)] drop-shadow-[0_2px_6px_rgba(0,0,0,0.55)] sm:text-4xl lg:text-5xl">
+                <h1 style="text-shadow: var(--hero-title-shadow);"
+                    class="max-w-md text-3xl font-black leading-[1.08] tracking-tight text-[var(--color-hero-title)] sm:text-4xl lg:text-5xl">
                     {{ __('Your library') }}
                 </h1>
 
-                <p class="max-w-sm text-sm leading-relaxed text-[var(--color-hero-subtitle)] drop-shadow-[0_1px_4px_rgba(0,0,0,0.45)] sm:text-base">
-                    {{ __('Browse books by genre, author and price.') }}
+                <p style="text-shadow: var(--hero-subtitle-shadow);"
+                   class="max-w-sm text-sm leading-relaxed text-[var(--color-hero-subtitle)] sm:text-base">
+                    {{ __('Search by genre, author and price.') }}
                 </p>
 
                 <div class="pt-1">
