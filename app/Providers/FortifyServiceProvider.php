@@ -3,9 +3,13 @@
 namespace App\Providers;
 
 use App\Actions\Fortify\CreateNewUser;
+use App\Models\Book;
+use App\Models\WishlistItem;
+use Illuminate\Auth\Events\Login;
 use Illuminate\Auth\Middleware\RequirePassword;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\ServiceProvider;
 use Illuminate\Support\Str;
@@ -31,6 +35,36 @@ class FortifyServiceProvider extends ServiceProvider
         $this->configureViews();
         $this->configureRateLimiting();
         $this->configurePasswordConfirmation();
+        $this->configureWishlistPendingRedirect();
+    }
+
+    /**
+     * Automatically add a book to the user's wishlist after logging in
+     * from a guest wishlist click.
+     */
+    private function configureWishlistPendingRedirect(): void
+    {
+        Event::listen(Login::class, function (Login $event): void {
+            $pendingBookId = session()->pull('wishlist.pending_book_id');
+
+            if (! $pendingBookId) {
+                return;
+            }
+
+            $bookExists = Book::query()
+                ->visibleToCustomers()
+                ->whereKey($pendingBookId)
+                ->exists();
+
+            if (! $bookExists) {
+                return;
+            }
+
+            WishlistItem::query()->firstOrCreate([
+                'user_id' => $event->user->getAuthIdentifier(),
+                'book_id' => $pendingBookId,
+            ]);
+        });
     }
 
     /**
