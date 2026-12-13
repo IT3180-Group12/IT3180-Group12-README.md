@@ -6,7 +6,7 @@
         x-data="{
             page: 'ho-so',
             status: @js(session('status')),
-            validPages: ['ho-so', 'so-dia-chi', 'bao-mat', 'don-mua'],
+            validPages: ['ho-so', 'so-dia-chi', 'bao-mat', 'giao-dien', 'don-mua'],
             normalize(val) {
                 return this.validPages.includes(val) ? val : 'ho-so';
             },
@@ -44,7 +44,12 @@
                     <div>
                         <h2 class="mb-3 text-base font-bold text-ink">{{ __('My account') }}</h2>
                         <nav class="space-y-2 text-sm">
-                            @foreach (['ho-so' => __('Profile'), 'so-dia-chi' => __('Address book'), 'bao-mat' => __('Security')] as $key => $label)
+                            @foreach ([
+                                'ho-so' => __('Profile'),
+                                'so-dia-chi' => __('Address book'),
+                                'bao-mat' => __('Security'),
+                                'giao-dien' => __('Appearance'),
+                            ] as $key =>$label)
                                 <a
                                     href="#{{ $key }}"
                                     class="block py-1.5"
@@ -82,7 +87,7 @@
                 <div
                     x-cloak
                     x-show="status"
-                    class="mb-4 flex items-center justify-between border border-brand/30 bg-white px-4 py-3 text-[0.8125rem] text-brand"
+                    class="mb-4 flex items-center justify-between border border-brand/30 bg-white px-4 py-3 text-[0.8125rem] text-brand dark:bg-surface"
                 >
                     <span x-text="status"></span>
                     <button type="button" @click="status = null" aria-label="{{ __('Close notification') }}" class="cursor-pointer pl-4 text-base leading-none hover:opacity-75">&times;</button>
@@ -92,7 +97,7 @@
                     @include('partials.customer-orders', ['orders' => $orders])
                 </div>
                 <div x-cloak x-show="page !== 'don-mua'">
-                    @include('partials.customer-settings', ['profile' => $profile, 'addresses' => $addresses])
+                    @include('partials.customer-settings', ['profile' => $profile, 'addresses' =>$addresses])
                 </div>
             </main>
 
