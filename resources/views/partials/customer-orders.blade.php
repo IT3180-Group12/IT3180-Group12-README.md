@@ -36,7 +36,7 @@
     }"
 >
     {{-- Thanh lọc trạng thái --}}
-    <div class="grid grid-cols-3 bg-white text-[0.8125rem] sm:grid-cols-6">
+    <div class="grid grid-cols-3 bg-paper text-[0.8125rem] sm:grid-cols-6">
         @foreach ($tabs as $key => $label)
             <button
                 type="button"
@@ -50,7 +50,7 @@
     </div>
 
     {{-- Ô tìm kiếm đơn hàng --}}
-    <div class="relative bg-[#ece8e1]">
+    <div class="relative bg-surface">
         <svg class="pointer-events-none absolute left-4 top-1/2 size-4 -translate-y-1/2 text-ink-muted" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true">
             <path stroke-linecap="round" stroke-linejoin="round" d="m21 21-4.35-4.35M10.5 18a7.5 7.5 0 1 1 0-15 7.5 7.5 0 0 1 0 15Z" />
         </svg>
@@ -63,7 +63,7 @@
     </div>
 
     {{-- Tiêu đề bảng --}}
-    <div class="hidden items-center bg-white px-5 py-3 text-[0.8125rem] font-medium text-ink md:grid md:grid-cols-[7.5rem_minmax(0,1fr)_5rem_7.1875rem_8.4375rem] md:gap-4">
+    <div class="hidden items-center bg-paper px-5 py-3 text-[0.8125rem] font-medium text-ink md:grid md:grid-cols-[7.5rem_minmax(0,1fr)_5rem_7.1875rem_8.4375rem] md:gap-4">
         <div>{{ __('ID') }}</div>
         <div>{{ __('Product') }}</div>
         <div class="text-center">{{ __('Quantity') }}</div>
@@ -81,7 +81,7 @@
             @endphp
             <div
                 x-show="matches(@js($order['status_key']), @js($searchText))"
-                class="grid grid-cols-1 items-center gap-4 bg-[#ece8e1] px-5 py-4 text-[0.8125rem] md:grid-cols-[7.5rem_minmax(0,1fr)_5rem_7.1875rem_8.4375rem]"
+                class="grid grid-cols-1 items-center gap-4 bg-surface px-5 py-4 text-[0.8125rem] md:grid-cols-[7.5rem_minmax(0,1fr)_5rem_7.1875rem_8.4375rem]"
             >
                 {{-- Mã đơn hàng --}}
                 <div>
@@ -95,7 +95,7 @@
                     @foreach ($order['items'] as $item)
                         <div class="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3 md:grid-cols-[minmax(0,1fr)_5rem] md:gap-4">
                             <a href="{{ $item['url'] }}" class="flex min-w-0 items-center gap-3.5">
-                                <img src="{{ $item['cover_url'] }}" alt="{{ $item['title'] }}" class="h-16 w-11 shrink-0 bg-white object-cover">
+                                <img src="{{ $item['cover_url'] }}" alt="{{ $item['title'] }}" class="h-16 w-11 shrink-0 bg-paper object-cover">
                                 <div class="min-w-0">
                                     <p class="truncate font-medium text-ink hover:text-brand">{{ $item['title'] }}</p>
                                     <p class="mt-0.5 text-[0.6875rem] text-ink-muted">
@@ -132,7 +132,7 @@
             </div>
         @endforeach
 
-        <div x-cloak x-show="visibleCount === 0" class="bg-white px-6 py-10 text-center text-sm text-ink-muted">
+        <div x-cloak x-show="visibleCount === 0" class="bg-paper px-6 py-10 text-center text-sm text-ink-muted">
             {{ __('No orders found matching your current filter.') }}
         </div>
     </div>

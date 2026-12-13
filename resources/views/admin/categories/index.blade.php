@@ -1,3 +1,5 @@
-<x-layouts::app :title="__('Quản lý danh mục sản phẩm')">
+@extends('layouts.admin')
+
+@section('content')
     <livewire:admin.categories.index />
-</x-layouts::app>
+@endsection

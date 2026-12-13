@@ -45,6 +45,35 @@ test('admin can view the categories management page', function () {
     $response->assertSee('Khoa học máy tính');
 });
 
+test('admin category links use the catalog filter and are clickable only for visible categories', function () {
+    $visible = Category::factory()->create(['slug' => 'khoa-hoc']);
+    $hidden = Category::factory()->inactive()->create(['slug' => 'danh-muc-an']);
+    $visibleUrl = route('books.index', ['category' => $visible->slug], false);
+    $hiddenUrl = route('books.index', ['category' => $hidden->slug], false);
+
+    $this->actingAs($this->admin)
+        ->get(route('admin.categories.index'))
+        ->assertOk()
+        ->assertSee('href="'.$visibleUrl.'"', false)
+        ->assertSee($hiddenUrl)
+        ->assertDontSee('href="'.$hiddenUrl.'"', false)
+        ->assertDontSee('/danh-muc/');
+});
+
+test('the public category alias redirects to the catalog filter for a visible category', function () {
+    $category = Category::factory()->create(['slug' => 'khoa-hoc']);
+
+    $this->get('/danh-muc/'.$category->slug)
+        ->assertRedirect(route('books.index', ['category' => $category->slug]));
+});
+
+test('the public category alias returns 404 for hidden and unknown categories', function () {
+    $hidden = Category::factory()->inactive()->create(['slug' => 'danh-muc-an']);
+
+    $this->get('/danh-muc/'.$hidden->slug)->assertNotFound();
+    $this->get('/danh-muc/khong-ton-tai')->assertNotFound();
+});
+
 test('admin can create a new category via Livewire', function () {
     $this->actingAs($this->admin);
 
@@ -375,4 +404,34 @@ test('delete-blocked modal displays clean user-friendly copy in Vietnamese and E
         ->assertSet('showBlockedModal', false);
 
     expect($category->fresh()->is_active)->toBeFalse();
+});
+
+test('admin categories page uses the admin layout with sidebar', function () {
+    $this->actingAs($this->admin);
+
+    $response = $this->get(route('admin.categories.index'));
+
+    $response->assertOk()
+        ->assertSee(route('admin.dashboard'), false)
+        ->assertSee('README')
+        ->assertDontSee('Admin Playground')
+        ->assertDontSee('Platform');
+});
+
+test('admin categories page supports switching between Vietnamese and English locales', function () {
+    $this->actingAs($this->admin);
+
+    $this->withSession(['locale' => 'en'])
+        ->get(route('admin.categories.index'))
+        ->assertOk()
+        ->assertSee('Product category management')
+        ->assertSee('Add new category')
+        ->assertSee('Admin Dashboard');
+
+    $this->withSession(['locale' => 'vi'])
+        ->get(route('admin.categories.index'))
+        ->assertOk()
+        ->assertSee('Quản lý danh mục sản phẩm')
+        ->assertSee('Thêm danh mục mới')
+        ->assertSee('Bảng điều khiển quản trị');
 });

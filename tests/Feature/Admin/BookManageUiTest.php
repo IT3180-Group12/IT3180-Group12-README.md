@@ -111,7 +111,7 @@ test('admin can create a book with cover image and multiple cover variants', fun
         ->and($book->covers()->count())->toBe(2);
 
     Storage::disk('public')->assertExists((string) $book->image);
-
+    $this->actingAsGuest();
     $this->get(route('books.show', $book->slug))
         ->assertOk()
         ->assertSee('Clean Code Bản Việt');
@@ -227,6 +227,7 @@ test('admin can edit book, toggle visibility, and cannot remove cover variant wi
         ->call('toggleBookStatus', $book->id);
 
     expect($book->fresh()->is_active)->toBeFalse();
+    $this->actingAsGuest();
     $this->get(route('books.show', $book->slug))->assertNotFound();
 
     // Toggle visibility back on -> 200 on storefront
@@ -235,6 +236,7 @@ test('admin can edit book, toggle visibility, and cannot remove cover variant wi
         ->call('toggleBookStatus', $book->id);
 
     expect($book->fresh()->is_active)->toBeTrue();
+    $this->actingAsGuest();
     $this->get(route('books.show', $book->slug))->assertOk();
 });
 

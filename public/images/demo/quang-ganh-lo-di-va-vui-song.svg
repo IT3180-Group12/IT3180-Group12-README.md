@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="400" height="560" viewBox="0 0 400 560">
+  <defs>
+    <linearGradient id="bg" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#4c1d95" />
+      <stop offset="100%" stop-color="#7e22ce" />
+    </linearGradient>
+  </defs>
+  <rect width="400" height="560" rx="14" fill="url(#bg)" />
+  <rect x="0" y="0" width="22" height="560" fill="#000000" fill-opacity="0.28" />
+  <line x1="23" y1="0" x2="23" y2="560" stroke="#ffffff" stroke-opacity="0.18" stroke-width="1" />
+  <circle cx="340" cy="95" r="90" fill="#ffffff" fill-opacity="0.06" />
+  <circle cx="320" cy="490" r="120" fill="#000000" fill-opacity="0.12" />
+  <rect x="44" y="46" width="180" height="26" rx="13" fill="#000000" fill-opacity="0.25" />
+  <text x="56" y="63" fill="#e9d5ff" font-family="system-ui, -apple-system, sans-serif" font-size="11" font-weight="700" letter-spacing="1.5">TÂM LÝ - KỸ NĂNG</text>
+  <text x="44" y="175" fill="#ffffff" font-family="system-ui, -apple-system, sans-serif" font-size="25" font-weight="700">Quẳng Gánh Lo Đi</text>
+  <text x="44" y="211" fill="#ffffff" font-family="system-ui, -apple-system, sans-serif" font-size="25" font-weight="700">Và Vui Sống</text>
+  <line x1="44" y1="345" x2="114" y2="345" stroke="#e9d5ff" stroke-width="3" stroke-linecap="round" />
+  <text x="44" y="388" fill="#ffffff" fill-opacity="0.92" font-family="system-ui, -apple-system, sans-serif" font-size="17" font-weight="600">Dale Carnegie</text>
+  <text x="44" y="512" fill="#ffffff" fill-opacity="0.65" font-family="system-ui, -apple-system, sans-serif" font-size="13">NXB Tổng Hợp TP.HCM</text>
+</svg>
