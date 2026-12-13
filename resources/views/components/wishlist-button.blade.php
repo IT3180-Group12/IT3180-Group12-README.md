@@ -89,86 +89,105 @@
 
     @once
         <script>
-            document.addEventListener('submit', async function (event) {
-                const form = event.target.closest('form[data-wishlist-form]');
-                if (!form) {
-                    return;
-                }
+            if (!window.__wishlistSubmitBound) {
+                window.__wishlistSubmitBound = true;
 
-                event.preventDefault();
-
-                const wrapper = form.closest('[data-wishlist-wrapper]');
-                if (!wrapper || wrapper.dataset.submitting === '1') {
-                    return;
-                }
-
-                wrapper.dataset.submitting = '1';
-
-                const token = form.querySelector('input[name="_token"]')?.value
-                    || document.querySelector('meta[name="csrf-token"]')?.getAttribute('content')
-                    || '';
-
-                try {
-                    const response = await fetch(wrapper.dataset.url, {
-                        method: 'POST',
-                        credentials: 'same-origin',
-                        headers: {
-                            'X-CSRF-TOKEN': token,
-                            'X-Requested-With': 'XMLHttpRequest',
-                            'Accept': 'application/json',
-                        },
-                    });
-
-                    if (!response.ok) {
-                        form.submit();
+                document.addEventListener('submit', async function (event) {
+                    if (!(event.target instanceof Element)) {
                         return;
                     }
 
-                    const data = await response.json();
-                    const wishlisted = Boolean(data.wishlisted);
-                    const bookId = wrapper.dataset.bookId;
+                    const form = event.target.closest('form[data-wishlist-form]');
+                    if (!form) {
+                        return;
+                    }
 
-                    document.querySelectorAll(`[data-wishlist-wrapper][data-book-id="${bookId}"]`).forEach((item) => {
-                        item.dataset.wishlisted = wishlisted ? '1' : '0';
+                    event.preventDefault();
 
-                        const btn = item.querySelector('button[type="submit"]');
-                        const icon = item.querySelector('[data-wishlist-icon]');
-                        const text = item.querySelector('[data-wishlist-text]');
+                    const wrapper = form.closest('[data-wishlist-wrapper]');
+                    if (!wrapper || wrapper.dataset.submitting === '1') {
+                        return;
+                    }
 
-                        if (btn) {
-                            btn.setAttribute('aria-pressed', wishlisted ? 'true' : 'false');
-                            if (!text) {
-                                const label = wishlisted ? item.dataset.labelRemove : item.dataset.labelAdd;
-                                btn.setAttribute('title', label);
-                                btn.setAttribute('aria-label', label);
+                    wrapper.dataset.submitting = '1';
+
+                    const submitBtn = form.querySelector('button[type="submit"]');
+                    if (submitBtn) {
+                        submitBtn.disabled = true;
+                    }
+
+                    const token = form.querySelector('input[name="_token"]')?.value
+                        || document.querySelector('meta[name="csrf-token"]')?.getAttribute('content')
+                        || '';
+
+                    try {
+                        const response = await fetch(wrapper.dataset.url, {
+                            method: 'POST',
+                            credentials: 'same-origin',
+                            headers: {
+                                'X-CSRF-TOKEN': token,
+                                'X-Requested-With': 'XMLHttpRequest',
+                                'Accept': 'application/json',
+                            },
+                        });
+
+                        if (!response.ok) {
+                            if (response.status === 401 || response.status === 419) {
+                                form.submit();
                             }
+
+                            return;
                         }
 
-                        if (icon) {
-                            icon.setAttribute('fill', wishlisted ? 'currentColor' : 'none');
-                            icon.classList.toggle('text-brand', wishlisted);
-                            icon.classList.toggle('text-ink-muted', !wishlisted);
-                        }
+                        const data = await response.json();
+                        const wishlisted = Boolean(data.wishlisted);
+                        const bookId = wrapper.dataset.bookId;
 
-                        if (text) {
-                            text.textContent = wishlisted ? item.dataset.labelIn : item.dataset.labelAdd;
-                        }
-                    });
+                        document.querySelectorAll(`[data-wishlist-wrapper][data-book-id="${bookId}"]`).forEach((item) => {
+                            item.dataset.wishlisted = wishlisted ? '1' : '0';
 
-                    window.dispatchEvent(new CustomEvent('wishlist-updated', {
-                        detail: {
-                            bookId: Number(bookId),
-                            wishlisted,
-                            count: data.wishlist_count ?? null,
-                            message: data.message ?? '',
-                        },
-                    }));
-                } catch (_) {
-                    form.submit();
-                } finally {
-                    delete wrapper.dataset.submitting;
-                }
-            });
+                            const btn = item.querySelector('button[type="submit"]');
+                            const icon = item.querySelector('[data-wishlist-icon]');
+                            const text = item.querySelector('[data-wishlist-text]');
+
+                            if (btn) {
+                                btn.setAttribute('aria-pressed', wishlisted ? 'true' : 'false');
+                                if (!text) {
+                                    const label = wishlisted ? item.dataset.labelRemove : item.dataset.labelAdd;
+                                    btn.setAttribute('title', label);
+                                    btn.setAttribute('aria-label', label);
+                                }
+                            }
+
+                            if (icon) {
+                                icon.setAttribute('fill', wishlisted ? 'currentColor' : 'none');
+                                icon.classList.toggle('text-brand', wishlisted);
+                                icon.classList.toggle('text-ink-muted', !wishlisted);
+                            }
+
+                            if (text) {
+                                text.textContent = wishlisted ? item.dataset.labelIn : item.dataset.labelAdd;
+                            }
+                        });
+
+                        window.dispatchEvent(new CustomEvent('wishlist-updated', {
+                            detail: {
+                                bookId: Number(bookId),
+                                wishlisted,
+                                count: data.wishlist_count ?? null,
+                                message: data.message ?? '',
+                            },
+                        }));
+                    } catch (_) {
+                        form.submit();
+                    } finally {
+                        delete wrapper.dataset.submitting;
+                        if (submitBtn) {
+                            submitBtn.disabled = false;
+                        }
+                    }
+                });
+            }
         </script>
     @endonce
 @endif
