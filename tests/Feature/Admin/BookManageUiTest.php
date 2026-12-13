@@ -51,7 +51,8 @@ test('admin sees books management UI without delete button and JSON endpoint rem
     $this->actingAs($this->admin)
         ->get(route('admin.books.index'))
         ->assertOk()
-        ->assertSee('Quản lý sách & tồn kho')
+        ->assertSee('Quản lý sách')
+        ->assertSee('Quay lại')
         ->assertSeeLivewire('admin.books.index')
         ->assertSee($book->title)
         ->assertDontSee('Xóa sách');

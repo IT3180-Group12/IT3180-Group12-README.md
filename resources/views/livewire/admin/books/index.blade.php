@@ -30,39 +30,41 @@
     @endif
 
     {{-- Header --}}
-    <div class="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+    <div class="space-y-3">
         <div>
-            <h1 class="text-2xl font-bold tracking-tight text-ink">
-                {{ __('Book & inventory management') }}
-            </h1>
-            <p class="mt-1 text-sm text-ink-muted">
-                {{ __('Manage book titles, cover variants, pricing, storefront visibility, and atomic stock imports.') }}
-            </p>
-        </div>
-
-        <div class="flex flex-wrap items-center gap-2">
             <a
                 href="{{ route('admin.dashboard') }}"
-                class="inline-flex items-center rounded-lg border border-line bg-surface px-3.5 py-2 text-sm font-medium text-ink transition hover:bg-paper"
+                class="inline-flex items-center gap-1.5 rounded-lg border border-line bg-surface px-3 py-1.5 text-xs font-medium text-ink-muted transition hover:bg-paper hover:text-ink"
             >
-                {{ __('Admin Dashboard') }}
-            </a>
-            <a
-                href="{{ route('admin.categories.index') }}"
-                class="inline-flex items-center rounded-lg border border-line bg-surface px-3.5 py-2 text-sm font-medium text-ink transition hover:bg-paper"
-            >
-                {{ __('Manage Categories') }}
-            </a>
-            <button
-                type="button"
-                wire:click="openCreateModal"
-                class="inline-flex cursor-pointer items-center gap-2 rounded-lg px-4 py-2 text-sm font-medium transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-navy {{ $hasOpenModal ? 'border border-line bg-surface text-ink hover:bg-paper' : 'bg-brand text-on-brand hover:bg-brand-hover' }}"
-            >
-                <svg xmlns="http://www.w3.org/2000/svg" class="size-4 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true">
-                    <path stroke-linecap="round" stroke-linejoin="round" d="M12 4.5v15m7.5-7.5h-15" />
+                <svg xmlns="http://www.w3.org/2000/svg" class="size-3.5 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M10.5 19.5 3 12m0 0 7.5-7.5M3 12h18" />
                 </svg>
-                <span>{{ __('Add new book') }}</span>
-            </button>
+                <span>{{ __('Back') }}</span>
+            </a>
+        </div>
+
+        <div class="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+            <div>
+                <h1 class="text-2xl font-bold tracking-tight text-ink">
+                    {{ __('Manage Books') }}
+                </h1>
+                <p class="mt-1 text-sm text-ink-muted">
+                    {{ __('Manage book titles, cover variants, pricing, storefront visibility, and atomic stock imports.') }}
+                </p>
+            </div>
+
+            <div class="flex flex-wrap items-center gap-2">
+                <button
+                    type="button"
+                    wire:click="openCreateModal"
+                    class="inline-flex cursor-pointer items-center gap-2 rounded-lg px-4 py-2 text-sm font-medium transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-navy {{ $hasOpenModal ? 'border border-line bg-surface text-ink hover:bg-paper' : 'bg-brand text-on-brand hover:bg-brand-hover' }}"
+                >
+                    <svg xmlns="http://www.w3.org/2000/svg" class="size-4 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M12 4.5v15m7.5-7.5h-15" />
+                    </svg>
+                    <span>{{ __('Add new book') }}</span>
+                </button>
+            </div>
         </div>
     </div>
 
@@ -73,7 +75,7 @@
                 <path stroke-linecap="round" stroke-linejoin="round" d="M12 9v3.75m-9.303 3.376c-.866 1.5.217 3.374 1.948 3.374h14.71c1.73 0 2.813-1.874 1.948-3.374L13.949 3.378c-.866-1.5-3.032-1.5-3.898 0L2.697 16.126ZM12 15.75h.007v.008H12v-.008Z" />
             </svg>
             <p class="text-ink">
-                <span class="font-semibold">{{ __('Inventory warning (low-stock threshold ≤ :threshold)', ['threshold' => BookCover::LOW_STOCK_THRESHOLD]) }}:</span>
+                <span class="font-semibold">{{ __('Inventory warning') }}:</span>
                 <span class="text-ink-muted">{{ __('There are :low low-stock cover variants and :out out-of-stock cover variants that need restocking.', ['low' => $lowStockVariantsCount, 'out' => $outOfStockVariantsCount]) }}</span>
             </p>
         </div>

@@ -516,7 +516,7 @@
     "Low stock": "Sắp hết hàng",
     ":count cover variants ≤ :threshold": ":count loại bìa ≤ :threshold cuốn",
     ":count cover variants at 0": ":count loại bìa còn 0 cuốn",
-    "Inventory warning (low-stock threshold ≤ :threshold)": "Cảnh báo tồn kho (ngưỡng sắp hết ≤ :threshold cuốn)",
+    "Inventory warning": "Cảnh báo tồn kho",
     "There are :low low-stock cover variants and :out out-of-stock cover variants that need restocking.": "Hiện có :low loại bìa sắp hết hàng và :out loại bìa đã hết hàng cần nhập thêm.",
     "Filter low stock (:count)": "Lọc sách sắp hết (:count)",
     "Filter out of stock (:count)": "Lọc sách hết hàng (:count)",
@@ -574,5 +574,6 @@
     "Sale": "Bán hàng",
     "Order return": "Hoàn kho hủy đơn",
     "Adjustment": "Điều chỉnh",
-    "Confirm stock import": "Xác nhận nhập kho"
+    "Confirm stock import": "Xác nhận nhập kho",
+    "Back": "Quay lại"
 }

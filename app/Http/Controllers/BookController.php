@@ -24,7 +24,7 @@ class BookController extends Controller
     {
         if (! $request->expectsJson()) {
             return view('admin.books.index', [
-                'title' => __('Book & inventory management'),
+                'title' => __('Manage Books'),
             ]);
         }
 
