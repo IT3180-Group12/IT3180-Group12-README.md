@@ -967,9 +967,10 @@ class CartService
 
         foreach ($items as $item) {
             $totalQuantity += $item['quantity'];
-            $subtotal += $item['line_total'];
 
-            if (! $item['is_available']) {
+            if ($item['is_available']) {
+                $subtotal += $item['line_total'];
+            } else {
                 $hasIssues = true;
             }
         }
