@@ -25,10 +25,6 @@ class DashboardController extends Controller
         /** @var User $user */
         $user = $request->user();
 
-        if ($user->isAdmin()) {
-            return redirect()->route('admin.dashboard');
-        }
-
         $orders = $user->orders()
             ->with(['items.book'])
             ->latest('id')
@@ -315,7 +311,7 @@ class DashboardController extends Controller
 
     public function showOrder(Request $request, Order $order): View
     {
-        abort_unless((int) $order->user_id === (int) $request->user()->id, 403);
+        abort_unless((int) $order->user_id === (int) $request->user()->id, 404);
 
         $order->load(['items.book']);
 

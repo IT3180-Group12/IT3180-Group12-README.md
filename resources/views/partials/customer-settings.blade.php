@@ -1,8 +1,8 @@
 @php
-    $input = 'w-full border border-line bg-white px-3 py-2.5 text-sm text-ink focus:outline-none focus:ring-1 focus:ring-brand';
-    $button = 'cursor-pointer bg-brand px-6 py-2 text-[0.8125rem] text-white hover:opacity-90';
-    $head = 'border-b border-line bg-white px-6 py-4 text-base font-bold text-ink';
-    $body = 'bg-white p-6';
+    $input = 'w-full border border-line bg-white px-3 py-2.5 text-sm text-ink focus:outline-none focus:ring-1 focus:ring-brand dark:bg-paper';
+    $button = 'cursor-pointer bg-brand px-6 py-2 text-[0.8125rem] text-on-brand hover:opacity-90';
+    $head = 'border-b border-line bg-white px-6 py-4 text-base font-bold text-ink dark:bg-surface';
+    $body = 'bg-white p-6 dark:bg-surface';
 
     $hasAddressErrors = $errors->address->isNotEmpty();
 @endphp
@@ -88,8 +88,8 @@
                     }"
                 >
                     <div
-                        class="flex size-24 items-center justify-center overflow-hidden rounded-full text-3xl text-white"
-                        :class="(preview || currentAvatar) ? 'bg-neutral-100' : 'bg-brand'"
+                        class="flex size-24 items-center justify-center overflow-hidden rounded-full text-3xl text-on-brand"
+                        :class="(preview || currentAvatar) ? 'bg-surface' : 'bg-brand'"
                     >
                         <img x-cloak x-show="preview || currentAvatar" :src="preview || currentAvatar" alt="{{ __('Avatar') }}" class="size-full object-cover">
                         <span x-show="!preview && !currentAvatar">{{ mb_substr(\Illuminate\Support\Str::afterLast($profile['name'], ' '), 0, 1) }}</span>
@@ -98,10 +98,10 @@
                     <input x-ref="file" @change="pick($event)" type="file" name="avatar" accept="image/jpeg,image/png,image/webp" class="hidden">
 
                     <div class="mt-4 flex items-center gap-3">
-                        <button type="button" @click="$refs.file.click()" class="cursor-pointer border border-line bg-white px-4 py-1.5 text-[0.8125rem] hover:text-brand">{{ __('Choose image') }}</button>
+                        <button type="button" @click="$refs.file.click()" class="cursor-pointer border border-line bg-white px-4 py-1.5 text-[0.8125rem] hover:text-brand dark:bg-paper">{{ __('Choose image') }}</button>
                         <button type="button" x-cloak x-show="preview" @click="clear()" class="cursor-pointer text-[0.8125rem] text-brand">{{ __('Deselect') }}</button>
                         @if ($profile['avatar_url'])
-                            <button type="submit" form="dashboard-avatar-remove" class="cursor-pointer border border-line bg-white px-4 py-1.5 text-[0.8125rem] hover:text-brand">{{ __('Remove photo') }}</button>
+                            <button type="submit" form="dashboard-avatar-remove" class="cursor-pointer border border-line bg-white px-4 py-1.5 text-[0.8125rem] hover:text-brand dark:bg-paper">{{ __('Remove photo') }}</button>
                         @endif
                     </div>
 
@@ -236,7 +236,7 @@
                     </div>
 
                     <div class="flex justify-end gap-3 sm:col-span-2">
-                        <button type="button" @click="editing = null" class="cursor-pointer border border-line bg-white px-5 py-2 text-[0.8125rem]">{{ __('Cancel') }}</button>
+                        <button type="button" @click="editing = null" class="cursor-pointer border border-line bg-white px-5 py-2 text-[0.8125rem] dark:bg-paper">{{ __('Cancel') }}</button>
                         <button type="submit" class="{{ $button }}">{{ __('Save address') }}</button>
                     </div>
                 </form>
@@ -286,7 +286,7 @@
         </form>
 
         {{-- Xóa tài khoản --}}
-        <div class="mt-6 border border-brand/30 bg-white">
+        <div class="mt-6 border border-brand/30 bg-white dark:bg-surface">
             <h2 class="{{ $head }} text-brand">{{ __('Delete account') }}</h2>
             <div class="{{ $body }} flex flex-wrap items-center justify-between gap-4">
                 <p class="max-w-lg text-[0.8125rem] text-ink-muted">
@@ -295,7 +295,7 @@
                 <button
                     type="button"
                     @click="deletingAccount = true"
-                    class="cursor-pointer border border-brand bg-white px-5 py-2 text-[0.8125rem] font-medium text-brand hover:bg-brand hover:text-white"
+                    class="cursor-pointer border border-brand bg-white px-5 py-2 text-[0.8125rem] font-medium text-brand hover:bg-brand hover:text-on-brand dark:bg-paper"
                 >
                     {{ __('Delete account') }}
                 </button>
@@ -303,9 +303,59 @@
         </div>
     </section>
 
+    {{-- Giao diện --}}
+    <section
+        x-cloak
+        x-show="section === 'giao-dien'"
+        x-data="{
+            theme: localStorage.theme || (document.documentElement.classList.contains('dark') ? 'dark' : 'light'),
+            setTheme(val) {
+                this.theme = val;
+                localStorage.theme = val;
+                document.documentElement.classList.toggle('dark', val === 'dark');
+                document.documentElement.style.colorScheme = val;
+            }
+        }"
+    >
+        <h2 class="{{ $head }}">{{ __('Appearance') }}</h2>
+        <div class="{{ $body }} space-y-4">
+            <p class="text-[0.8125rem] text-ink-muted">
+                {{ __('Choose how the interface looks to you.') }}
+            </p>
+
+            <div class="grid max-w-md grid-cols-2 gap-4">
+                {{-- Chế độ Sáng --}}
+                <button
+                    type="button"
+                    @click="setTheme('light')"
+                    :class="theme === 'light' ? 'border-brand bg-brand-soft/40 font-semibold text-brand' : 'border-line bg-paper text-ink hover:border-ink-muted'"
+                    class="flex cursor-pointer items-center justify-center gap-2.5 border px-4 py-3 text-sm transition"
+                >
+                    <svg class="size-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M12 3v2m0 14v2m9-9h-2M5 12H3m15.364 6.364l-1.414-1.414M7.05 7.05L5.636 5.636m12.728 0l-1.414 1.414M7.05 16.95l-1.414 1.414M12 8a4 4 0 100 8 4 4 0 000-8z" />
+                    </svg>
+                    <span>{{ __('Light') }}</span>
+                </button>
+
+                {{-- Chế độ Tối --}}
+                <button
+                    type="button"
+                    @click="setTheme('dark')"
+                    :class="theme === 'dark' ? 'border-brand bg-brand-soft/40 font-semibold text-brand' : 'border-line bg-paper text-ink hover:border-ink-muted'"
+                    class="flex cursor-pointer items-center justify-center gap-2.5 border px-4 py-3 text-sm transition"
+                >
+                    <svg class="size-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M21 12.79A9 9 0 1111.21 3 7 7 0 0021 12.79z" />
+                    </svg>
+                    <span>{{ __('Dark') }}</span>
+                </button>
+            </div>
+        </div>
+    </section>
+
     {{-- Xác nhận xóa địa chỉ --}}
     <div x-cloak x-show="removing !== null" @keydown.escape.window="removing = null" class="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
-        <div role="dialog" aria-modal="true" aria-label="{{ __('Confirm address deletion') }}" class="w-full max-w-sm bg-white p-6 text-sm text-ink">
+        <div role="dialog" aria-modal="true" aria-label="{{ __('Confirm address deletion') }}" class="w-full max-w-sm bg-white p-6 text-sm text-ink dark:bg-surface">
             <p>{{ __('Are you sure you want to delete this address?') }}</p>
             <div class="mt-5 flex justify-end gap-3">
                 <button type="button" @click="removing = null" class="cursor-pointer border border-line px-5 py-2">{{ __('Cancel') }}</button>
@@ -320,7 +370,7 @@
 
     {{-- Xác nhận xóa tài khoản --}}
     <div x-cloak x-show="deletingAccount" @keydown.escape.window="deletingAccount = false" class="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
-        <div role="dialog" aria-modal="true" aria-label="{{ __('Confirm account deletion') }}" class="w-full max-w-md bg-white p-6 text-sm text-ink">
+        <div role="dialog" aria-modal="true" aria-label="{{ __('Confirm account deletion') }}" class="w-full max-w-md bg-white p-6 text-sm text-ink dark:bg-surface">
             <h3 class="text-base font-bold text-ink">{{ __('Confirm account deletion') }}</h3>
             <p class="mt-2 text-[0.8125rem] text-ink-muted">
                 {{ __('Please enter your current password to confirm you would like to permanently delete your account.') }}

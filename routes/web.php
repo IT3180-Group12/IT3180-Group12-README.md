@@ -9,22 +9,30 @@ use App\Http\Controllers\CartController;
 use App\Http\Controllers\CheckoutController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\LocaleController;
+use App\Http\Controllers\WishlistController;
 use App\Http\Middleware\SetLocale;
 use App\Livewire\Admin\Categories\Index as CategoryIndex;
 use App\Models\Book;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/', function () {
+    $userId = auth()->id();
+
     return view('welcome', [
         'title' => 'Trang chủ',
         'books' => Book::query()
             ->visibleToCustomers()
             ->with(['category', 'covers'])
+            ->withExists([
+                'wishlistItems as is_wishlisted' => fn ($query) => $query->where('user_id', $userId ?? 0),
+            ])
             ->latest('id')
             ->take(8)
             ->get(),
     ]);
 })->name('home');
+
 // Language switcher: /language/vi, /language/en (other values → 404)
 Route::get('language/{locale}', LocaleController::class)
     ->whereIn('locale', SetLocale::SUPPORTED)
@@ -40,6 +48,26 @@ Route::get('sach/{slug}', [BookCatalogController::class, 'show'])
 // Task 2.1.3 - GH-01: trang giỏ hàng tương tác cho khách vãng lai và khách đăng nhập
 Route::get('gio-hang', CartController::class)
     ->name('cart.index');
+
+Route::get('yeu-thich/dang-nhap/{book?}', function (Request $request, ?Book $book = null) {
+    $previous = url()->previous();
+    $origin = $request->getSchemeAndHttpHost();
+
+    if (
+        $previous
+        && str_starts_with($previous, $origin.'/')
+        && ! str_contains($previous, '/login')
+        && ! str_contains($previous, '/yeu-thich/dang-nhap')
+    ) {
+        session()->put('url.intended', $previous);
+    }
+
+    if ($book && $book->exists) {
+        session()->put('wishlist.pending_book_id', $book->id);
+    }
+
+    return redirect()->route('login');
+})->name('wishlist.login-redirect');
 
 Route::middleware(['auth', 'verified'])->group(function () {
     Route::get('dashboard', [DashboardController::class, 'index'])->name('dashboard');
@@ -60,6 +88,10 @@ Route::middleware('auth')->group(function () {
     Route::get('don-hang/{order:code}', [DashboardController::class, 'showOrder'])->name('orders.show');
     Route::get('don-hang/{order:code}/thanh-cong', [CheckoutController::class, 'success'])->name('orders.success');
     Route::patch('don-hang/{order:code}/huy', CancelOrderController::class)->name('orders.cancel');
+
+    // Task 3.4.3 - Wishlist
+    Route::get('danh-sach-yeu-thich', [WishlistController::class, 'index'])->name('wishlist.index');
+    Route::post('danh-sach-yeu-thich/{book}', [WishlistController::class, 'toggle'])->name('wishlist.toggle');
 });
 
 Route::middleware(['auth', 'can:admin'])

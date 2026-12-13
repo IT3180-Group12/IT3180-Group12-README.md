@@ -6,6 +6,7 @@ use App\Models\Book;
 use App\Models\BookCover;
 use App\Services\BookCoverService;
 use DomainException;
+use Illuminate\Contracts\View\View;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\UploadedFile;
@@ -19,8 +20,14 @@ class BookController extends Controller
     public function __construct(private readonly BookCoverService $bookCoverService) {}
 
     // Lay danh sach, loc theo the loai, NXB, trang thai
-    public function index(Request $request): JsonResponse
+    public function index(Request $request): JsonResponse|View
     {
+        if (! $request->expectsJson()) {
+            return view('admin.books.index', [
+                'title' => __('Manage Books'),
+            ]);
+        }
+
         $query = Book::with(['category', 'covers']);
 
         if ($request->filled('category_id')) {

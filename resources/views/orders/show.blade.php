@@ -116,6 +116,9 @@
             </div>
         @endif
 
+        {{-- Hướng dẫn thanh toán / Mã QR chuyển khoản (tự hiện QR khi bank_qr + chưa thanh toán + chưa hủy) --}}
+        <x-orders.payment-instructions :order="$order" class="rounded-none border border-line" />
+
         {{-- Nội dung chính 2 cột --}}
         <div class="grid grid-cols-1 items-start gap-6 lg:grid-cols-12">
             {{-- Cột trái: Địa chỉ + Sản phẩm đã đặt --}}
@@ -162,7 +165,7 @@
                                         <p class="mt-0.5 text-[0.6875rem] text-ink-muted">
                                             {{ $book?->author ? $book->author . ' · ' : '' }}{{ $coverLabel }}
                                         </p>
-                                        <p class="mt-1.5 text-brand">{{ number_format($item->unit_price, 0, ',', '.') }} ₫</p>
+                                        <p class="mt-1.5 text-brand">{{ number_format($item->unit_price, 0, ',', '.') }} đ</p>
                                     </div>
                                 </a>
 
@@ -171,7 +174,7 @@
                                 </div>
 
                                 <div class="font-semibold text-brand sm:text-right">
-                                    {{ number_format($item->unit_price * $item->quantity, 0, ',', '.') }} ₫
+                                    {{ number_format($item->unit_price * $item->quantity, 0, ',', '.') }} đ
                                 </div>
                             </div>
                         @endforeach
@@ -187,18 +190,18 @@
                     <dl class="mt-4 space-y-2.5 text-[0.8125rem]">
                         <div class="flex justify-between text-ink-muted">
                             <dt>{{ __('Subtotal') }}</dt>
-                            <dd class="text-ink">{{ number_format($order->subtotal, 0, ',', '.') }} ₫</dd>
+                            <dd class="text-ink">{{ number_format($order->subtotal, 0, ',', '.') }} đ</dd>
                         </div>
                         <div class="flex justify-between text-ink-muted">
                             <dt>{{ __('Shipping fee') }}</dt>
-                            <dd class="text-ink">{{ number_format($order->shipping_fee, 0, ',', '.') }} ₫</dd>
+                            <dd class="text-ink">{{ number_format($order->shipping_fee, 0, ',', '.') }} đ</dd>
                         </div>
                     </dl>
 
                     <div class="mt-4 border-t border-line pt-4">
                         <div class="flex items-baseline justify-between">
                             <span class="text-sm font-bold text-ink">{{ __('Total payment') }}</span>
-                            <span class="text-xl font-bold text-brand">{{ number_format($order->total, 0, ',', '.') }} ₫</span>
+                            <span class="text-xl font-bold text-brand">{{ number_format($order->total, 0, ',', '.') }} đ</span>
                         </div>
                         <p class="mt-2 text-xs text-ink-muted">
                             {{ $paymentMethodLabel }} · {{ $paymentStatusLabel }}

@@ -21,11 +21,15 @@ class BookCatalogController extends Controller
     public function index(BookIndexRequest $request): View
     {
         $filters = $request->validated();
+        $userId = $request->user()?->id;
 
         $query = Book::query()
             ->select('books.*')
             ->visibleToCustomers()
             ->with(['category', 'covers'])
+            ->withExists([
+                'wishlistItems as is_wishlisted' => fn ($q) => $q->where('user_id', $userId ?? 0),
+            ])
             ->withAvg('ratings', 'rating')
             ->withCount('ratings');
 
@@ -120,10 +124,15 @@ class BookCatalogController extends Controller
      */
     public function show(string $slug): View
     {
+        $userId = auth()->id();
+
         $book = Book::query()
             ->visibleToCustomers()
             ->where('slug', $slug)
             ->with(['category', 'covers'])
+            ->withExists([
+                'wishlistItems as is_wishlisted' => fn ($q) => $q->where('user_id', $userId ?? 0),
+            ])
             ->withAvg('ratings', 'rating')
             ->withCount('ratings')
             ->firstOrFail();
@@ -133,6 +142,9 @@ class BookCatalogController extends Controller
             ->where('category_id', $book->category_id)
             ->whereKeyNot($book->id)
             ->with(['category', 'covers'])
+            ->withExists([
+                'wishlistItems as is_wishlisted' => fn ($q) => $q->where('user_id', $userId ?? 0),
+            ])
             ->withAvg('ratings', 'rating')
             ->withCount('ratings')
             ->orderByDesc('id')
