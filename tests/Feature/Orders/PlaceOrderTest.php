@@ -147,7 +147,7 @@ test('mã đơn tăng dần trong ngày theo giờ Việt Nam (BR-10)', function
     expect($service->placeOrder($u1, $a1->id, Order::PAYMENT_COD, null, 'x1')->code)->toBe('BS2612010001')
         ->and($service->placeOrder($u2, $a2->id, Order::PAYMENT_COD, null, 'x2')->code)->toBe('BS2612010002');
 
-    Carbon::setTestNow('2026-12-01 17:30:00'); // 00h30 ngày 02/12 giờ Việt Nam
+    Carbon::setTestNow('2026-12-02 00:30:00'); // 00h30 ngày 02/12 giờ Việt Nam (app timezone = Asia/Ho_Chi_Minh)
     ['user' => $u3, 'address' => $a3] = customerWithCart([[10000, 5, 1]]);
     expect($service->placeOrder($u3, $a3->id, Order::PAYMENT_COD, null, 'x3')->code)->toBe('BS2612020001');
 });

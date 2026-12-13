@@ -42,8 +42,8 @@
     "Confirm password": "Xác nhận mật khẩu",
     "Create account": "Tạo tài khoản",
     "Already have an account?": "Đã có tài khoản?",
-    "Find your next book": "Tìm cuốn sách tiếp theo của bạn",
-    "Browse books by genre, author and price that suit you.": "Khám phá sách theo thể loại, tác giả và mức giá phù hợp với bạn.",
+    "Your library": "Thư viện của bạn",
+    "Browse by genre, author and price that suit you.": "Tìm kiếm theo thể loại, tác giả và mức giá phù hợp với bạn.",
     "Explore now": "Khám phá ngay",
     "Cart": "Giỏ hàng",
     "Cart (:count items)": "Giỏ hàng (:count sản phẩm)",
@@ -442,6 +442,7 @@
     "Save": "Lưu",
     "Order status updated.": "Đã cập nhật trạng thái đơn hàng.",
     "Invalid order status transition.": "Chuyển trạng thái đơn hàng không hợp lệ.",
+    "View all": "Xem tất cả",
     "Wishlist": "Danh sách yêu thích",
     "Add to wishlist": "Thêm vào danh sách yêu thích",
     "In wishlist": "Đã lưu yêu thích",
@@ -457,5 +458,6 @@
     "Appearance": "Giao diện",
     "Choose how the interface looks to you.": "Chọn chế độ hiển thị sáng hoặc tối phù hợp với bạn.",
     "Light": "Sáng",
-    "Dark": "Tối"
+    "Dark": "Tối",
+    "Too many failed login attempts. Please try again in :count minute.|Too many failed login attempts. Please try again in :count minutes.": "Bạn đã đăng nhập sai quá nhiều lần. Vui lòng thử lại sau :count phút."
 }
