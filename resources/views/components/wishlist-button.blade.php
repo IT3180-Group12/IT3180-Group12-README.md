@@ -32,76 +32,27 @@
     @endif
 @else
     <div
+        data-wishlist-wrapper
+        data-book-id="{{ $book->id }}"
         data-wishlisted="{{ $resolvedWishlisted ? '1' : '0' }}"
         data-url="{{ route('wishlist.toggle', $book) }}"
-        x-data="{
-            wishlisted: false,
-            submitting: false,
-            init() {
-                this.wishlisted = this.$el.dataset.wishlisted === '1';
-            },
-            async toggleWishlist() {
-                if (this.submitting) {
-                    return;
-                }
-
-                this.submitting = true;
-
-                try {
-                    const metaToken = document.querySelector('meta[name=csrf-token]')?.getAttribute('content');
-                    const inputToken = this.$refs.form?.querySelector('input[name=_token]')?.value;
-                    const token = metaToken || inputToken || '';
-
-                    const response = await fetch(this.$el.dataset.url, {
-                        method: 'POST',
-                        headers: {
-                            'X-CSRF-TOKEN': token,
-                            'X-Requested-With': 'XMLHttpRequest',
-                            'Accept': 'application/json',
-                        },
-                    });
-
-                    if (! response.ok) {
-                        this.$refs.form.submit();
-                        return;
-                    }
-
-                    const data = await response.json();
-                    this.wishlisted = Boolean(data.wishlisted);
-                    this.$el.dataset.wishlisted = this.wishlisted ? '1' : '0';
-                    window.dispatchEvent(new CustomEvent('wishlist-updated', {
-                        detail: {
-                            bookId: @js($book->id),
-                            wishlisted: this.wishlisted,
-                            count: data.wishlist_count ?? null,
-                            message: data.message ?? '',
-                        },
-                    }));
-                } catch (_) {
-                    this.$refs.form.submit();
-                } finally {
-                    this.submitting = false;
-                }
-            }
-        }"
+        data-label-add="{{ __('Add to wishlist') }}"
+        data-label-remove="{{ __('Remove from wishlist') }}"
+        data-label-in="{{ __('In wishlist') }}"
         class="inline-flex"
     >
-        <form x-ref="form"
-              action="{{ route('wishlist.toggle', $book) }}"
-              method="POST"
-              @submit.prevent="toggleWishlist()">
+        <form action="{{ route('wishlist.toggle', $book) }}" method="POST" data-wishlist-form>
             @csrf
 
             @if ($variant === 'button')
                 <button
                     type="submit"
-                    :aria-pressed="wishlisted ? 'true' : 'false'"
+                    aria-pressed="{{ $resolvedWishlisted ? 'true' : 'false' }}"
                     class="inline-flex cursor-pointer items-center justify-center gap-2 rounded-lg border border-line bg-paper px-4 py-2 text-sm font-medium text-ink transition hover:border-brand hover:text-brand"
                 >
                     <svg xmlns="http://www.w3.org/2000/svg"
-                         class="size-4 shrink-0 transition"
-                         :class="wishlisted ? 'text-brand' : 'text-ink-muted'"
-                         :fill="wishlisted ? 'currentColor' : 'none'"
+                         data-wishlist-icon
+                         class="size-4 shrink-0 transition {{ $resolvedWishlisted ? 'text-brand' : 'text-ink-muted' }}"
                          fill="{{ $resolvedWishlisted ? 'currentColor' : 'none' }}"
                          viewBox="0 0 24 24"
                          stroke="currentColor"
@@ -109,22 +60,21 @@
                          aria-hidden="true">
                         <path stroke-linecap="round" stroke-linejoin="round" d="M21 8.25c0-2.485-2.099-4.5-4.688-4.5-1.935 0-3.597 1.126-4.312 2.733-.715-1.607-2.377-2.733-4.313-2.733C5.1 3.75 3 5.765 3 8.25c0 7.22 9 12 9 12s9-4.78 9-12Z" />
                     </svg>
-                    <span x-text="wishlisted ? '{{ __('In wishlist') }}' : '{{ __('Add to wishlist') }}'">
+                    <span data-wishlist-text>
                         {{ $resolvedWishlisted ? __('In wishlist') : __('Add to wishlist') }}
                     </span>
                 </button>
             @else
                 <button
                     type="submit"
-                    :aria-pressed="wishlisted ? 'true' : 'false'"
-                    :title="wishlisted ? '{{ __('Remove from wishlist') }}' : '{{ __('Add to wishlist') }}'"
-                    :aria-label="wishlisted ? '{{ __('Remove from wishlist') }}' : '{{ __('Add to wishlist') }}'"
+                    aria-pressed="{{ $resolvedWishlisted ? 'true' : 'false' }}"
+                    title="{{ $resolvedWishlisted ? __('Remove from wishlist') : __('Add to wishlist') }}"
+                    aria-label="{{ $resolvedWishlisted ? __('Remove from wishlist') : __('Add to wishlist') }}"
                     class="inline-flex size-8 cursor-pointer items-center justify-center rounded-full border border-line bg-paper shadow-sm transition hover:border-brand"
                 >
                     <svg xmlns="http://www.w3.org/2000/svg"
-                         class="size-4 shrink-0 transition"
-                         :class="wishlisted ? 'text-brand' : 'text-ink-muted'"
-                         :fill="wishlisted ? 'currentColor' : 'none'"
+                         data-wishlist-icon
+                         class="size-4 shrink-0 transition {{ $resolvedWishlisted ? 'text-brand' : 'text-ink-muted' }}"
                          fill="{{ $resolvedWishlisted ? 'currentColor' : 'none' }}"
                          viewBox="0 0 24 24"
                          stroke="currentColor"
@@ -136,4 +86,89 @@
             @endif
         </form>
     </div>
+
+    @once
+        <script>
+            document.addEventListener('submit', async function (event) {
+                const form = event.target.closest('form[data-wishlist-form]');
+                if (!form) {
+                    return;
+                }
+
+                event.preventDefault();
+
+                const wrapper = form.closest('[data-wishlist-wrapper]');
+                if (!wrapper || wrapper.dataset.submitting === '1') {
+                    return;
+                }
+
+                wrapper.dataset.submitting = '1';
+
+                const token = form.querySelector('input[name="_token"]')?.value
+                    || document.querySelector('meta[name="csrf-token"]')?.getAttribute('content')
+                    || '';
+
+                try {
+                    const response = await fetch(wrapper.dataset.url, {
+                        method: 'POST',
+                        credentials: 'same-origin',
+                        headers: {
+                            'X-CSRF-TOKEN': token,
+                            'X-Requested-With': 'XMLHttpRequest',
+                            'Accept': 'application/json',
+                        },
+                    });
+
+                    if (!response.ok) {
+                        form.submit();
+                        return;
+                    }
+
+                    const data = await response.json();
+                    const wishlisted = Boolean(data.wishlisted);
+                    const bookId = wrapper.dataset.bookId;
+
+                    document.querySelectorAll(`[data-wishlist-wrapper][data-book-id="${bookId}"]`).forEach((item) => {
+                        item.dataset.wishlisted = wishlisted ? '1' : '0';
+
+                        const btn = item.querySelector('button[type="submit"]');
+                        const icon = item.querySelector('[data-wishlist-icon]');
+                        const text = item.querySelector('[data-wishlist-text]');
+
+                        if (btn) {
+                            btn.setAttribute('aria-pressed', wishlisted ? 'true' : 'false');
+                            if (!text) {
+                                const label = wishlisted ? item.dataset.labelRemove : item.dataset.labelAdd;
+                                btn.setAttribute('title', label);
+                                btn.setAttribute('aria-label', label);
+                            }
+                        }
+
+                        if (icon) {
+                            icon.setAttribute('fill', wishlisted ? 'currentColor' : 'none');
+                            icon.classList.toggle('text-brand', wishlisted);
+                            icon.classList.toggle('text-ink-muted', !wishlisted);
+                        }
+
+                        if (text) {
+                            text.textContent = wishlisted ? item.dataset.labelIn : item.dataset.labelAdd;
+                        }
+                    });
+
+                    window.dispatchEvent(new CustomEvent('wishlist-updated', {
+                        detail: {
+                            bookId: Number(bookId),
+                            wishlisted,
+                            count: data.wishlist_count ?? null,
+                            message: data.message ?? '',
+                        },
+                    }));
+                } catch (_) {
+                    form.submit();
+                } finally {
+                    delete wrapper.dataset.submitting;
+                }
+            });
+        </script>
+    @endonce
 @endif
