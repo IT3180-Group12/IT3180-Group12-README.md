@@ -21,7 +21,7 @@ class ConfineAdminToPanel
         'admin.*',           // các trang quản trị
         'logout',            // đăng xuất
         'locale.switch',     // đổi ngôn ngữ VI/EN
-        'livewire.*',        // endpoint nội bộ của Livewire (trang admin cũng dùng Livewire)
+        '*livewire*',       // endpoint nội bộ của Livewire (v3: livewire.update, v4 có tiền tố khác) — trang admin cũng dùng Livewire)
         'password.confirm*', // xác nhận lại mật khẩu (Fortify)
         'verification.*',    // xác thực email (Fortify)
         'storage.*',         // phục vụ file trong storage
