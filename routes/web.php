@@ -1,7 +1,6 @@
 <?php
 
 use App\Http\Controllers\Admin\CategoryController;
-use App\Http\Controllers\Admin\DashboardController as AdminDashboardController;
 use App\Http\Controllers\BookCatalogController;
 use App\Http\Controllers\BookController;
 use App\Http\Controllers\CancelOrderController;
@@ -12,6 +11,9 @@ use App\Http\Controllers\LocaleController;
 use App\Http\Controllers\WishlistController;
 use App\Http\Middleware\SetLocale;
 use App\Livewire\Admin\Categories\Index as CategoryIndex;
+use App\Livewire\Admin\Dashboard as AdminDashboard;
+use App\Livewire\Admin\Orders\Index as AdminOrdersIndex;
+use App\Livewire\Admin\Orders\Show as AdminOrdersShow;
 use App\Models\Book;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
@@ -98,9 +100,10 @@ Route::middleware(['auth', 'can:admin'])
     ->prefix('admin')
     ->name('admin.')
     ->group(function () {
-        Route::get('/', [AdminDashboardController::class, 'index'])->name('dashboard');
-        Route::patch('orders/{order}/status', [AdminDashboardController::class, 'updateStatus'])
-            ->name('orders.update-status');
+        // Tổng quan + quản lý đơn hàng (Livewire full-page)
+        Route::livewire('/', AdminDashboard::class)->name('dashboard');
+        Route::livewire('orders', AdminOrdersIndex::class)->name('orders.index');
+        Route::livewire('orders/{order:code}', AdminOrdersShow::class)->name('orders.show');
 
         // Task 1.4.1 - SP-05 Category Management
         Route::livewire('categories', CategoryIndex::class)->name('categories.index');
