@@ -3,7 +3,6 @@
 namespace App\Providers;
 
 use App\Actions\Fortify\CreateNewUser;
-use App\Actions\Fortify\ResetUserPassword;
 use App\Models\Book;
 use App\Models\WishlistItem;
 use Illuminate\Auth\Events\Login;
