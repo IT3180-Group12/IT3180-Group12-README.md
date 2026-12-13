@@ -575,5 +575,14 @@
     "Order return": "Hoàn kho hủy đơn",
     "Adjustment": "Điều chỉnh",
     "Confirm stock import": "Xác nhận nhập kho",
-    "Back": "Quay lại"
+    "Back": "Quay lại",
+    "Overview": "Tổng quan",
+    "Orders": "Đơn hàng",
+    "Books": "Sách",
+    "Categories": "Danh mục",
+    "Stock history": "Lịch sử kho",
+    "Administration": "Quản trị",
+    "Admin navigation": "Điều hướng quản trị",
+    "Open menu": "Mở menu",
+    "Close menu": "Đóng menu"
 }

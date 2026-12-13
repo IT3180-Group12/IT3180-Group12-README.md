@@ -1,4 +1,4 @@
-@extends('layouts.shop')
+@extends('layouts.admin')
 
 @section('content')
     <livewire:admin.books.index />

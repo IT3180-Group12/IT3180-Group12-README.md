@@ -9,12 +9,10 @@ use Illuminate\Contracts\View\View;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 use Livewire\Attributes\Layout;
-use Livewire\Attributes\Title;
 use Livewire\Component;
 use Livewire\WithPagination;
 
-#[Title('Quản lý danh mục sản phẩm')]
-#[Layout('layouts.app')]
+#[Layout('layouts.admin')]
 class Index extends Component
 {
     use WithPagination;
@@ -312,6 +310,6 @@ class Index extends Component
             'totalCategories' => $totalCategories,
             'activeCategories' => $activeCategories,
             'inactiveCategories' => $inactiveCategories,
-        ]);
+        ])->title(__('Manage Categories'));
     }
 }
