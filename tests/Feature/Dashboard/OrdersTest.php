@@ -61,12 +61,12 @@ test('dashboard chỉ hiển thị đơn của chính khách đang đăng nhập
         ->assertDontSee($other->code);
 });
 
-test('chi tiết đơn của người khác trả về 404', function () {
+test('chi tiết đơn của người khác trả về 403', function () {
     $order = dashboardOrderFor(User::factory()->create());
 
     $this->actingAs(User::factory()->create())
         ->get(route('orders.show', $order))
-        ->assertNotFound();
+        ->assertForbidden();
 });
 
 test('dashboard không phát sinh N+1 khi có nhiều đơn', function () {
