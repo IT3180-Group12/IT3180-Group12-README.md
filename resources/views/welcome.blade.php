@@ -23,7 +23,7 @@
                 </h1>
 
                 <p style="text-shadow: var(--hero-subtitle-shadow);"
-                class="max-w-sm text-sm leading-relaxed text-[var(--color-hero-subtitle)] sm:text-base">
+                   class="max-w-sm text-sm leading-relaxed text-[var(--color-hero-subtitle)] sm:text-base">
                     {{ __('Search by genre, author and price.') }}
                 </p>
 
