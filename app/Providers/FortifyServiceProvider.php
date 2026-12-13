@@ -4,6 +4,7 @@ namespace App\Providers;
 
 use App\Actions\Fortify\CreateNewUser;
 use App\Models\Book;
+use App\Models\User;
 use App\Models\WishlistItem;
 use Illuminate\Auth\Events\Login;
 use Illuminate\Auth\Middleware\RequirePassword;
@@ -47,7 +48,8 @@ class FortifyServiceProvider extends ServiceProvider
         Event::listen(Login::class, function (Login $event): void {
             $pendingBookId = session()->pull('wishlist.pending_book_id');
 
-            if (! $pendingBookId) {
+            // Không có sách chờ thêm, hoặc người đăng nhập là admin → bỏ qua
+            if (! $pendingBookId || ($event->user instanceof User && $event->user->isAdmin())) {
                 return;
             }
 
