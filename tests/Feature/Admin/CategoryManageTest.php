@@ -4,6 +4,7 @@ use App\Livewire\Admin\Categories\Index as CategoryIndex;
 use App\Models\Book;
 use App\Models\Category;
 use App\Models\User;
+use Illuminate\Support\Js;
 use Livewire\Livewire;
 
 beforeEach(function () {
@@ -45,18 +46,22 @@ test('admin can view the categories management page', function () {
     $response->assertSee('Khoa học máy tính');
 });
 
-test('admin category rows show /admin/books?category=slug text with a copy button', function () {
+test('admin category rows show public /sach?category=slug text with a copy button for active categories', function () {
     $visible = Category::factory()->create(['slug' => 'khoa-hoc']);
     $hidden = Category::factory()->inactive()->create(['slug' => 'danh-muc-an']);
-    $visibleRelative = route('admin.books.index', ['category' => $visible->slug], false);
-    $hiddenRelative = route('admin.books.index', ['category' => $hidden->slug], false);
+    $visibleRelative = route('books.index', ['category' => $visible->slug], false);
+    $hiddenRelative = route('books.index', ['category' => $hidden->slug], false);
+    $visibleFull = route('books.index', ['category' => $visible->slug]);
+    $hiddenFull = route('books.index', ['category' => $hidden->slug]);
 
     $this->actingAs($this->admin)
         ->get(route('admin.categories.index'))
         ->assertOk()
         ->assertSee($visibleRelative)
         ->assertSee($hiddenRelative)
-        ->assertDontSee('/sach?category=')
+        ->assertDontSee('href="'.$visibleRelative.'"', false)
+        ->assertSee(Js::from($visibleFull)->toHtml(), false)
+        ->assertDontSee(Js::from($hiddenFull)->toHtml(), false)
         ->assertSee('Sao chép đường dẫn danh mục')
         ->assertDontSee('/danh-muc/');
 });

@@ -146,8 +146,9 @@
                             </td>
 
                             @php
-                                $adminBooksUrl = route('admin.books.index', ['category' => $category->slug], false);
                                 $fullAdminBooksUrl = route('admin.books.index', ['category' => $category->slug]);
+                                $publicCatalogUrl = route('books.index', ['category' => $category->slug], false);
+                                $fullPublicCatalogUrl = route('books.index', ['category' => $category->slug]);
                             @endphp
                             <td class="px-4 py-3.5">
                                 <div>
@@ -160,7 +161,8 @@
                                     </a>
                                 </div>
                                 <div class="mt-0.5 flex flex-wrap items-center gap-2 font-mono text-xs text-ink-muted">
-                                    <span>{{ $adminBooksUrl }}</span>
+                                    <span>{{ $publicCatalogUrl }}</span>
+                                    @if ($category->is_active)
                                     <button
                                         type="button"
                                         x-data="{
@@ -189,7 +191,7 @@
                                                 setTimeout(() => { this.copied = false; }, 1500);
                                             }
                                         }"
-                                        @click="copy(@js($fullAdminBooksUrl))"
+                                        @click="copy(@js($fullPublicCatalogUrl))"
                                         title="{{ __('Copy category link') }}"
                                         aria-label="{{ __('Copy category link') }}"
                                         class="inline-flex cursor-pointer items-center gap-1 rounded-md border border-line bg-paper px-1.5 py-0.5 font-sans text-[0.6875rem] font-medium transition hover:border-brand hover:text-brand"
@@ -203,6 +205,7 @@
                                         </svg>
                                         <span x-text="copied ? @js(__('Copied')) : @js(__('Copy'))">{{ __('Copy') }}</span>
                                     </button>
+                                    @endif
                                 </div>
                             </td>
 
