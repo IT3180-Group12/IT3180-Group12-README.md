@@ -50,7 +50,7 @@ test('locale tiếng Anh được giữ sau khi đăng nhập', function () {
             'email' => $user->email,
             'password' => 'password',
         ])
-        ->assertRedirect(route('dashboard', absolute: false));
+        ->assertRedirect(route('home', absolute: false));
 
     $this->assertAuthenticatedAs($user);
 
