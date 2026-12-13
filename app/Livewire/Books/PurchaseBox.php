@@ -162,8 +162,9 @@ class PurchaseBox extends Component
 
     public function buyNow(BookCoverService $bookCoverService, CartService $cartService): void
     {
-        if ($this->performAddToCart($bookCoverService, $cartService)) {
-            $this->redirectRoute('cart.index');
+        if ($this->performAddToCart($bookCoverService, $cartService) && $this->selectedCoverId !== null) {
+            $cartService->selectOnlyCover($this->selectedCoverId);
+            $this->redirectRoute('checkout.index');
         }
     }
 

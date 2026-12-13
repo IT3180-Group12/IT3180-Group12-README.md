@@ -3,7 +3,6 @@
 namespace App\Providers;
 
 use App\Actions\Fortify\CreateNewUser;
-use App\Actions\Fortify\ResetUserPassword;
 use Illuminate\Auth\Middleware\RequirePassword;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Http\Request;
@@ -49,7 +48,6 @@ class FortifyServiceProvider extends ServiceProvider
      */
     private function configureActions(): void
     {
-        Fortify::resetUserPasswordsUsing(ResetUserPassword::class);
         Fortify::createUsersUsing(CreateNewUser::class);
     }
 
@@ -61,8 +59,6 @@ class FortifyServiceProvider extends ServiceProvider
         Fortify::loginView(fn () => view('livewire.auth.login'));
         Fortify::confirmPasswordView(fn () => view('livewire.auth.confirm-password'));
         Fortify::registerView(fn () => view('livewire.auth.register'));
-        Fortify::resetPasswordView(fn () => view('livewire.auth.reset-password'));
-        Fortify::requestPasswordResetLinkView(fn () => view('livewire.auth.forgot-password'));
     }
 
     /**
@@ -73,11 +69,25 @@ class FortifyServiceProvider extends ServiceProvider
         RateLimiter::for('two-factor', function (Request $request) {
             return Limit::perMinute(5)->by($request->session()->get('login.id'));
         });
-
+        // BR-13: sai 5 lần (theo email + IP) thì khóa 5 phút, báo ngay trên form đăng nhập
         RateLimiter::for('login', function (Request $request) {
             $throttleKey = Str::transliterate(Str::lower($request->input(Fortify::username())).'|'.$request->ip());
 
-            return Limit::perMinute(5)->by($throttleKey);
+            return Limit::perMinutes(5, 5)
+                ->by($throttleKey)
+                ->response(function (Request $request, array $headers) {
+                    $seconds = (int) ($headers['Retry-After'] ?? 300);
+                    $minutes = max(1, (int) ceil($seconds / 60));
+
+                    return back()
+                        ->withInput($request->only(Fortify::username(), 'remember'))
+                        ->withErrors([
+                            Fortify::username() => trans_choice(
+                                'Too many failed login attempts. Please try again in :count minute.|Too many failed login attempts. Please try again in :count minutes.',
+                                $minutes,
+                            ),
+                        ]);
+                });
         });
 
     }
