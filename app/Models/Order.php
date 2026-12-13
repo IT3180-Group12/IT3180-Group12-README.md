@@ -130,7 +130,15 @@ class Order extends Model
 
     public function statusLabel(): string
     {
-        return match ($this->status) {
+        return self::labelForStatus((string) $this->status);
+    }
+
+    /**
+     * Nhãn của một trạng thái bất kỳ (dùng cho tab lọc khi chưa có đơn cụ thể).
+     */
+    public static function labelForStatus(string $status): string
+    {
+        return match ($status) {
             self::STATUS_CONFIRMED => __('Confirmed'),
             self::STATUS_SHIPPING => __('Shipping'),
             self::STATUS_COMPLETED => __('Completed'),
