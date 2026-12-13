@@ -11,8 +11,8 @@ use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\LocaleController;
 use App\Http\Controllers\WishlistController;
 use App\Http\Middleware\SetLocale;
-use App\Livewire\Admin\Categories\Index as CategoryIndex;
 use App\Models\Book;
+use App\Models\Category;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
 
@@ -44,6 +44,12 @@ Route::get('sach', [BookCatalogController::class, 'index'])
 
 Route::get('sach/{slug}', [BookCatalogController::class, 'show'])
     ->name('books.show');
+
+Route::get('danh-muc/{slug}', function (string $slug) {
+    $category = Category::query()->active()->where('slug', $slug)->firstOrFail();
+
+    return to_route('books.index', ['category' => $category->slug]);
+});
 
 // Task 2.1.3 - GH-01: trang giỏ hàng tương tác cho khách vãng lai và khách đăng nhập
 Route::get('gio-hang', CartController::class)
@@ -103,7 +109,11 @@ Route::middleware(['auth', 'can:admin'])
             ->name('orders.update-status');
 
         // Task 1.4.1 - SP-05 Category Management
-        Route::livewire('categories', CategoryIndex::class)->name('categories.index');
+        Route::get('categories', function () {
+            return view('admin.categories.index', [
+                'title' => __('Product category management'),
+            ]);
+        })->name('categories.index');
         Route::post('categories', [CategoryController::class, 'store'])->name('categories.store');
         Route::put('categories/{category}', [CategoryController::class, 'update'])->name('categories.update');
         Route::patch('categories/{category}', [CategoryController::class, 'update']);

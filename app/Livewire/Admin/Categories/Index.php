@@ -3,18 +3,13 @@
 namespace App\Livewire\Admin\Categories;
 
 use App\Models\Category;
-use Flux\Flux;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Contracts\View\View;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
-use Livewire\Attributes\Layout;
-use Livewire\Attributes\Title;
 use Livewire\Component;
 use Livewire\WithPagination;
 
-#[Title('Quản lý danh mục sản phẩm')]
-#[Layout('layouts.app')]
 class Index extends Component
 {
     use WithPagination;
@@ -32,7 +27,7 @@ class Index extends Component
 
     public bool $is_active = true;
 
-    // Delete handling (BR-09)
+    // Delete handling
     public ?int $deletingCategoryId = null;
 
     public string $deletingCategoryName = '';
@@ -50,6 +45,10 @@ class Index extends Component
     public bool $showDeleteModal = false;
 
     public bool $showBlockedModal = false;
+
+    public ?string $feedbackMessage = null;
+
+    public string $feedbackType = 'success';
 
     public function mount(): void
     {
@@ -71,6 +70,11 @@ class Index extends Component
         $this->slug = Str::slug($this->name);
     }
 
+    public function dismissFeedback(): void
+    {
+        $this->feedbackMessage = null;
+    }
+
     public function openCreateModal(): void
     {
         $this->authorize('create', Category::class);
@@ -85,29 +89,8 @@ class Index extends Component
     {
         $this->authorize('create', Category::class);
 
-        // 1. Chuẩn hóa name và slug TRƯỚC KHI validate
-        $this->name = trim((string) preg_replace('/\s+/', ' ', $this->name));
-        $this->slug = $this->slug !== ''
-            ? Str::slug($this->slug)
-            : Str::slug($this->name);
+        $this->normalizeAndValidateCategory();
 
-        // 2. Validate trên dữ liệu đã chuẩn hóa
-        $this->validate([
-            'name' => ['required', 'string', 'min:2', 'max:255', 'unique:categories,name'],
-            'slug' => ['required', 'string', 'min:2', 'max:255', 'unique:categories,slug'],
-            'is_active' => ['boolean'],
-        ], [
-            'name.required' => 'Tên danh mục là bắt buộc.',
-            'name.min' => 'Tên danh mục phải có ít nhất :min ký tự.',
-            'name.max' => 'Tên danh mục không được vượt quá :max ký tự.',
-            'name.unique' => 'Tên danh mục này đã tồn tại trong hệ thống.',
-            'slug.required' => 'Đường dẫn (slug) không được để trống hoặc chỉ chứa ký tự đặc biệt.',
-            'slug.min' => 'Đường dẫn (slug) phải có ít nhất :min ký tự.',
-            'slug.max' => 'Đường dẫn (slug) không được vượt quá :max ký tự.',
-            'slug.unique' => 'Đường dẫn (slug) này đã tồn tại trong hệ thống.',
-        ]);
-
-        // 3. Lưu chính xác giá trị đã validate
         Category::create([
             'name' => $this->name,
             'slug' => $this->slug,
@@ -117,11 +100,7 @@ class Index extends Component
         $this->showCreateModal = false;
         $this->reset(['name', 'slug', 'is_active']);
 
-        Flux::toast(
-            heading: 'Thành công',
-            text: 'Đã tạo danh mục mới thành công.',
-            variant: 'success'
-        );
+        $this->flashFeedback(__('Category created successfully.'));
     }
 
     public function openEditModal(int $categoryId): void
@@ -148,41 +127,8 @@ class Index extends Component
         $category = Category::findOrFail($this->editingCategoryId);
         $this->authorize('update', $category);
 
-        // 1. Chuẩn hóa name và slug TRƯỚC KHI validate
-        $this->name = trim((string) preg_replace('/\s+/', ' ', $this->name));
-        $this->slug = $this->slug !== ''
-            ? Str::slug($this->slug)
-            : Str::slug($this->name);
+        $this->normalizeAndValidateCategory($category->id);
 
-        // 2. Validate trên dữ liệu đã chuẩn hóa
-        $this->validate([
-            'name' => [
-                'required',
-                'string',
-                'min:2',
-                'max:255',
-                Rule::unique('categories', 'name')->ignore($category->id),
-            ],
-            'slug' => [
-                'required',
-                'string',
-                'min:2',
-                'max:255',
-                Rule::unique('categories', 'slug')->ignore($category->id),
-            ],
-            'is_active' => ['boolean'],
-        ], [
-            'name.required' => 'Tên danh mục là bắt buộc.',
-            'name.min' => 'Tên danh mục phải có ít nhất :min ký tự.',
-            'name.max' => 'Tên danh mục không được vượt quá :max ký tự.',
-            'name.unique' => 'Tên danh mục này đã tồn tại trong hệ thống.',
-            'slug.required' => 'Đường dẫn (slug) không được để trống hoặc chỉ chứa ký tự đặc biệt.',
-            'slug.min' => 'Đường dẫn (slug) phải có ít nhất :min ký tự.',
-            'slug.max' => 'Đường dẫn (slug) không được vượt quá :max ký tự.',
-            'slug.unique' => 'Đường dẫn (slug) này đã tồn tại trong hệ thống.',
-        ]);
-
-        // 3. Cập nhật chính xác giá trị đã validate
         $category->update([
             'name' => $this->name,
             'slug' => $this->slug,
@@ -192,11 +138,7 @@ class Index extends Component
         $this->showEditModal = false;
         $this->reset(['editingCategoryId', 'name', 'slug', 'is_active']);
 
-        Flux::toast(
-            heading: 'Thành công',
-            text: 'Cập nhật danh mục thành công.',
-            variant: 'success'
-        );
+        $this->flashFeedback(__('Category updated successfully.'));
     }
 
     public function toggleStatus(int $categoryId): void
@@ -209,14 +151,10 @@ class Index extends Component
         ]);
 
         $message = $category->is_active
-            ? "Đã hiển thị danh mục '{$category->name}'."
-            : "Đã ẩn danh mục '{$category->name}'. Sách thuộc danh mục sẽ tạm ẩn với khách (BR-09).";
+            ? __('Category ":name" is now visible.', ['name' => $category->name])
+            : __('Category ":name" has been hidden. Its books will no longer appear to customers.', ['name' => $category->name]);
 
-        Flux::toast(
-            heading: 'Trạng thái danh mục',
-            text: $message,
-            variant: $category->is_active ? 'success' : 'warning'
-        );
+        $this->flashFeedback($message, $category->is_active ? 'success' : 'warning');
     }
 
     public function confirmDelete(int $categoryId): void
@@ -253,11 +191,7 @@ class Index extends Component
         $this->showDeleteModal = false;
         $this->reset(['deletingCategoryId', 'deletingCategoryName']);
 
-        Flux::toast(
-            heading: 'Thành công',
-            text: 'Đã xóa danh mục thành công.',
-            variant: 'success'
-        );
+        $this->flashFeedback(__('Category deleted successfully.'));
     }
 
     public function hideBlockedCategory(): void
@@ -274,10 +208,9 @@ class Index extends Component
         $this->showBlockedModal = false;
         $this->reset(['blockedCategoryId', 'blockedCategoryName', 'blockedCategoryBooksCount']);
 
-        Flux::toast(
-            heading: __('Category hidden'),
-            text: __('Category ":name" has been hidden. Its books will no longer appear to customers.', ['name' => $category->name]),
-            variant: 'info'
+        $this->flashFeedback(
+            __('Category ":name" has been hidden. Its books will no longer appear to customers.', ['name' => $category->name]),
+            'info'
         );
     }
 
@@ -313,5 +246,45 @@ class Index extends Component
             'activeCategories' => $activeCategories,
             'inactiveCategories' => $inactiveCategories,
         ]);
+    }
+
+    /**
+     * Chuẩn hóa name/slug rồi kiểm tra hợp lệ trước khi lưu.
+     */
+    private function normalizeAndValidateCategory(?int $ignoreCategoryId = null): void
+    {
+        $this->name = trim((string) preg_replace('/\s+/', ' ', $this->name));
+        $this->slug = $this->slug !== ''
+            ? Str::slug($this->slug)
+            : Str::slug($this->name);
+
+        $uniqueNameRule = Rule::unique('categories', 'name');
+        $uniqueSlugRule = Rule::unique('categories', 'slug');
+
+        if ($ignoreCategoryId !== null) {
+            $uniqueNameRule = $uniqueNameRule->ignore($ignoreCategoryId);
+            $uniqueSlugRule = $uniqueSlugRule->ignore($ignoreCategoryId);
+        }
+
+        $this->validate([
+            'name' => ['required', 'string', 'min:2', 'max:255', $uniqueNameRule],
+            'slug' => ['required', 'string', 'min:2', 'max:255', $uniqueSlugRule],
+            'is_active' => ['boolean'],
+        ], [
+            'name.required' => __('Category name is required.'),
+            'name.min' => __('Category name must be at least :min characters.'),
+            'name.max' => __('Category name may not exceed :max characters.'),
+            'name.unique' => __('This category name already exists.'),
+            'slug.required' => __('Slug cannot be empty or contain only special characters.'),
+            'slug.min' => __('Slug must be at least :min characters.'),
+            'slug.max' => __('Slug may not exceed :max characters.'),
+            'slug.unique' => __('This slug already exists.'),
+        ]);
+    }
+
+    private function flashFeedback(string $message, string $type = 'success'): void
+    {
+        $this->feedbackMessage = $message;
+        $this->feedbackType = $type;
     }
 }
