@@ -69,6 +69,7 @@ class OrderService
                 fn (): Order => $this->createOrderInTransaction($user, $address, $paymentMethod, $note, $checkoutToken, $selectedCoverIds),
                 3,
             );
+            //3: Gap deadlock thi thu lai toi da 3 lan
         } catch (UniqueConstraintViolationException $exception) {
             // Hai request cùng token chạy song song: request sau đụng unique, trả về đơn của request trước
             $existingOrder = $this->findOrderByToken($user, $checkoutToken);
