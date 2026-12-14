@@ -10,6 +10,7 @@ use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\LocaleController;
 use App\Http\Controllers\WishlistController;
 use App\Http\Middleware\SetLocale;
+use App\Livewire\Admin\Account as AdminAccount;
 use App\Livewire\Admin\Dashboard as AdminDashboard;
 use App\Livewire\Admin\Orders\Index as AdminOrdersIndex;
 use App\Livewire\Admin\Orders\Show as AdminOrdersShow;
@@ -119,6 +120,9 @@ Route::middleware(['auth', 'can:admin'])
         Route::livewire('/', AdminDashboard::class)->name('dashboard');
         Route::livewire('orders', AdminOrdersIndex::class)->name('orders.index');
         Route::livewire('orders/{order:code}', AdminOrdersShow::class)->name('orders.show');
+
+        // Tài khoản admin: sửa tên, đổi mật khẩu
+        Route::livewire('account', AdminAccount::class)->name('account');
 
         // Task 1.4.1 - SP-05 Category Management
         Route::get('categories', function () {

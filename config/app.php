@@ -123,4 +123,15 @@ return [
         'store' => env('APP_MAINTENANCE_STORE', 'database'),
     ],
 
+    /*
+    |--------------------------------------------------------------------------
+    | Admin Password
+    |--------------------------------------------------------------------------
+    |
+    | Mật khẩu ban đầu của tài khoản admin do UserSeeder tạo. Đặt ADMIN_PASSWORD
+    | trong .env (không đưa lên Git). Bắt buộc khi APP_ENV=production.
+    |
+    */
+
+    'admin_password' => env('ADMIN_PASSWORD'),
 ];
