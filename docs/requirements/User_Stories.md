@@ -47,13 +47,23 @@
 | DH-02 | Tạo đơn trong transaction, trừ kho | Must | 2 | ✅ | `Orders/PlaceOrderTest` |
 | DH-03 | Lịch sử và chi tiết đơn | Must | 2 | ✅ | `Dashboard/OrdersTest` |
 | DH-04 | Khách hủy đơn "Chờ xác nhận" | Must | 2 | ✅ | `Orders/CancelOrderTest` |
-| QT-01 | Admin quản lý đơn hàng | Must | 3 | 🟡 | `Admin/AdminOrdersTest` |
+| QT-01 | Admin quản lý đơn hàng | Must | 3 | ✅ | `Admin/AdminOrdersTest` |
 | QT-02 | Admin quản lý tồn kho, cảnh báo sắp hết | Must | 3 | ✅ | `Admin/BookManageUiTest` |
 | QT-03 | Dashboard doanh thu, bán chạy | Should | 3 | 🟡 | `Admin/AdminOrdersTest` (phần tổng quan) |
 | QT-04 | Admin xem danh sách khách hàng | Could | 3 | ❌ | — |
 | UI-01 | Chuyển ngôn ngữ Việt / Anh **(bổ sung)** | — | 2 | ✅ | `LocaleSwitchTest`, `Dashboard/LocaleTest`, `I18n/CheckoutFlowLocalizationTest` |
 
-**Thống kê theo SRS v1.0** (22 mã TK/SP/GH/DH/QT): 18 ✅ · 3 🟡 (TK-04, QT-01, QT-03) · 1 ❌ (QT-04) · 1 ⛔ (TK-03). Ngoài ra có 4 story bổ sung (TK-07, SP-08, SP-09, UI-01) chưa có trong SRS.
+**Cách đếm tỷ lệ hoàn thành (phạm vi phiên bản 1.0)**
+
+| | Số story | Ghi chú |
+| --- | --- | --- |
+| Mã trong SRS | 23 | TK-01..06, SP-01..07, GH-01..02, DH-01..04, QT-01..04 |
+| − TK-03 | −1 | Won't (FUT-13), không thuộc phiên bản này |
+| − QT-04 | −1 | Could, dời sang v2 theo Sprint Backlog |
+| + Story bổ sung | +4 | TK-07, SP-08, SP-09, UI-01 (đã làm, cần cập nhật vào SRS) |
+| **Phạm vi v1.0** | **25** | |
+| ✅ Hoàn thành đầy đủ tiêu chí chấp nhận | **23 / 25 (92%)** | |
+| 🟡 Đã chạy luồng chính, còn thiếu tiêu chí phụ | 2 / 25 | TK-04, QT-03 (chi tiết ở mục 4) |
 
 ---
 
@@ -255,7 +265,7 @@ Lý do bổ sung: SRS Phụ lục A3 yêu cầu "đổi mật khẩu ngay lần 
 
 ### 4.4 Epic E4 – Quản trị
 
-#### QT-01 Quản lý đơn hàng · Must · Sprint 3 · 🟡
+#### QT-01 Quản lý đơn hàng · Must · Sprint 3 · ✅
 **Là** admin, **tôi muốn** xem, lọc, tìm và cập nhật trạng thái đơn hàng **để** xử lý đơn đúng quy trình.
 
 **Tiêu chí chấp nhận**
@@ -263,10 +273,9 @@ Lý do bổ sung: SRS Phụ lục A3 yêu cầu "đổi mật khẩu ngay lần 
 - `/admin/orders/{mã}`: xem khách, địa chỉ, sách, thanh toán, ghi chú, lịch sử kho của đơn.
 - Chỉ hiện nút chuyển trạng thái hợp lệ (BR-11); chuyển sai bị từ chối kể cả gọi thẳng request.
 - Hủy đơn (từ "Chờ xác nhận" hoặc "Đã xác nhận") thì hoàn kho; đơn đã thanh toán chuyển sang "Đã hoàn tiền".
-- Với đơn chuyển khoản còn "Chờ xác nhận", có nút riêng "Xác nhận đã nhận chuyển khoản".
-- *(Nên có)* Ghi nhật ký mỗi lần đổi trạng thái (thời điểm, admin thực hiện).
+- Đơn chuyển sang "Hoàn thành" thì trạng thái thanh toán là "Đã thanh toán" (cả COD và chuyển khoản).
 
-**Còn thiếu:** nút "Xác nhận đã nhận chuyển khoản" (hiện "Xác nhận đơn" không đổi `payment_status` của đơn QR sang "Đã thanh toán"); nhật ký đổi trạng thái.
+**Thay đổi phạm vi (SRS v1.3):** bỏ nút riêng "Xác nhận đã nhận chuyển khoản" và nhật ký đổi trạng thái. Admin tự kiểm tra tài khoản ngân hàng trước khi bấm "Xác nhận đơn".
 
 #### QT-02 Quản lý tồn kho · Must · Sprint 3 · ✅
 **Là** admin, **tôi muốn** xem tồn kho, lọc sách sắp hết/hết hàng và nhập thêm hàng **để** không bán thiếu hàng.
@@ -305,5 +314,3 @@ Lý do bổ sung: SRS Phụ lục A3 yêu cầu "đổi mật khẩu ngay lần 
 **Tiêu chí chấp nhận**
 - Nút VI / EN trên header (cửa hàng) và thanh trên cùng (trang quản trị); lựa chọn được giữ trong phiên.
 - Mọi chữ hiển thị đi qua `__()`; bản dịch tiếng Việt nằm trong `lang/vi.json`.
-
-
