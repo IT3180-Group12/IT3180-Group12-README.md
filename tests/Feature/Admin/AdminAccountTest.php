@@ -121,3 +121,38 @@ test('seeder dừng lại trên production nếu chưa đặt ADMIN_PASSWORD', f
     // Gọi thẳng run(): lệnh db:seed trên production sẽ hỏi xác nhận và dừng trước khi tới seeder
     app(UserSeeder::class)->run();
 })->throws(RuntimeException::class);
+
+test('mật khẩu mới không hợp lệ nhiều lần không làm khóa đổi mật khẩu', function () {
+    $component = Livewire::actingAs($this->admin)->test(Account::class);
+
+    foreach (range(1, Account::MAX_PASSWORD_ATTEMPTS + 1) as $attempt) {
+        $component->set('current_password', 'Old#Password2026')
+            ->set('password', 'New#Password2026')
+            ->set('password_confirmation', 'Khac#Password2026')
+            ->call('updatePassword')
+            ->assertHasErrors(['password']);
+    }
+
+    // Mật khẩu hiện tại đúng, dữ liệu hợp lệ → vẫn đổi được, không bị khóa
+    $component->set('current_password', 'Old#Password2026')
+        ->set('password', 'New#Password2026')
+        ->set('password_confirmation', 'New#Password2026')
+        ->call('updatePassword')
+        ->assertHasNoErrors();
+
+    expect(Hash::check('New#Password2026', $this->admin->fresh()->password))->toBeTrue();
+});
+
+test('tên hiển thị phải từ 2 đến 100 ký tự', function () {
+    Livewire::actingAs($this->admin)
+        ->test(Account::class)
+        ->set('name', 'A')
+        ->call('updateProfile')
+        ->assertHasErrors(['name' => 'min']);
+
+    Livewire::actingAs($this->admin)
+        ->test(Account::class)
+        ->set('name', str_repeat('a', 101))
+        ->call('updateProfile')
+        ->assertHasErrors(['name' => 'max']);
+});

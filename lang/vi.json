@@ -669,7 +669,7 @@
     "Admin accounts cannot place orders.": "Tài khoản quản trị không thể đặt hàng.",
     "Copy category link": "Sao chép đường dẫn danh mục",
     "View books in this category": "Xem sách trong danh mục này",
-        "After changing your password, you will be signed out on all other devices.": "Sau khi đổi mật khẩu, bạn sẽ bị đăng xuất trên mọi thiết bị khác.",
+    "After changing your password, you will be signed out on all other devices.": "Sau khi đổi mật khẩu, bạn sẽ bị đăng xuất trên mọi thiết bị khác.",
     "Manage your administrator profile and password.": "Quản lý thông tin và mật khẩu tài khoản quản trị.",
     "Password changed. You have been signed out on other devices.": "Đã đổi mật khẩu. Các thiết bị khác đã bị đăng xuất.",
     "Please enter a new password.": "Vui lòng nhập mật khẩu mới.",
@@ -678,5 +678,6 @@
     "Profile updated.": "Đã cập nhật thông tin.",
     "The current password is incorrect.": "Mật khẩu hiện tại không đúng.",
     "The new password confirmation does not match.": "Mật khẩu nhập lại không khớp.",
+    "Name must be between 2 and 100 characters.": "Họ tên phải từ 2 đến 100 ký tự.",
     "Too many attempts. Please try again in :seconds seconds.": "Thử quá nhiều lần. Vui lòng thử lại sau :seconds giây."
 }

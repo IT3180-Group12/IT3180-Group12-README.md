@@ -48,9 +48,11 @@ class Account extends Component
         Gate::authorize('admin');
 
         $validated = $this->validate([
-            'name' => ['required', 'string', 'max:255'],
+            'name' => ['required', 'string', 'min:2', 'max:100'],
         ], [
             'name.required' => __('Please enter your name.'),
+            'name.min' => __('Name must be between 2 and 100 characters.'),
+            'name.max' => __('Name must be between 2 and 100 characters.'),
         ]);
 
         $this->admin()->update(['name' => $validated['name']]);
@@ -88,7 +90,10 @@ class Account extends Component
                 'password.confirmed' => __('The new password confirmation does not match.'),
             ]);
         } catch (ValidationException $exception) {
-            RateLimiter::hit($throttleKey, 60); // tính 1 lần thử sai, tự hết hạn sau 60 giây
+            // Chỉ tính là "đoán mật khẩu" khi sai mật khẩu hiện tại; mật khẩu mới yếu hay nhập lại không khớp thì không tính
+            if ($exception->validator->errors()->has('current_password')) {
+                RateLimiter::hit($throttleKey, 60); // tự hết hạn sau 60 giây
+            } // tính 1 lần thử sai, tự hết hạn sau 60 giây
             $this->reset('current_password', 'password', 'password_confirmation');
 
             throw $exception;
