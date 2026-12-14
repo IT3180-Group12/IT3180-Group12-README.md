@@ -54,10 +54,19 @@
                 @endforeach
             </nav>
 
-            <div class="border-t border-white/10 px-5 py-4 text-sm">
-                <p class="truncate font-medium">{{ auth()->user()->name }}</p>
-                <p class="truncate text-xs text-on-night/60">{{ auth()->user()->email }}</p>
-            </div>
+            {{-- Khối tài khoản: bấm vào để mở trang Tài khoản (sửa tên, đổi mật khẩu) --}}
+            @php $isAccountActive = request()->routeIs('admin.account'); @endphp
+            <a href="{{ route('admin.account') }}"
+               @if ($isAccountActive) aria-current="page" @endif
+               title="{{ __('My account') }}"
+               class="flex items-center gap-3 border-t border-white/10 px-5 py-4 text-sm transition
+                      {{ $isAccountActive ? 'bg-white/10' : 'hover:bg-white/5' }}">
+                <span class="min-w-0 flex-1">
+                    <span class="block truncate font-medium">{{ auth()->user()->name }}</span>
+                    <span class="block truncate text-xs text-on-night/60">{{ auth()->user()->email }}</span>
+                </span>
+                <flux:icon.cog-6-tooth class="size-5 shrink-0 text-on-night/60" />
+            </a>
         </aside>
 
         <div class="flex min-h-screen min-w-0 flex-1 flex-col">

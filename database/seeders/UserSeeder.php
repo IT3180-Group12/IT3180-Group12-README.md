@@ -5,17 +5,26 @@ namespace Database\Seeders;
 use App\Models\User;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Facades\Hash;
+use RuntimeException;
 
 class UserSeeder extends Seeder
 {
     public function run(): void
     {
-        // 1. Tài khoản Quản trị viên (Admin)
+        // 1. Tài khoản Quản trị viên (Admin) — mật khẩu lấy từ ADMIN_PASSWORD trong .env
+        $adminPassword = config('app.admin_password');
+
+        // Server thật mà chưa đặt ADMIN_PASSWORD → dừng hẳn, không tạo admin với mật khẩu mẫu ai cũng biết
+        if (app()->isProduction() && blank($adminPassword)) {
+            throw new RuntimeException('Chưa đặt ADMIN_PASSWORD trong .env: không thể tạo tài khoản admin trên production.');
+        }
+
         $admin = User::firstOrNew(['email' => 'admin@bookstore.vn']);
         if (! $admin->exists) {
             $admin->forceFill([
                 'name' => 'Admin',
-                'password' => Hash::make('Admin@123'),  // chỉ chạy cho máy dev. Đổi mật khẩu khi deploy
+                // Máy dev chưa đặt ADMIN_PASSWORD thì dùng mật khẩu mẫu
+                'password' => Hash::make(is_string($adminPassword) && $adminPassword !== '' ? $adminPassword : 'Admin@123'),
                 'phone' => '0123456789',
                 'role' => 'admin',
                 'email_verified_at' => now(),
