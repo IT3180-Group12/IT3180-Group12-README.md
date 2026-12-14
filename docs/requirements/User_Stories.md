@@ -1,4 +1,4 @@
-# User Stories – Website bán sách online README.md (BookStore)
+# User Stories – Website bán sách online README.md
 
 | Hạng mục | Nội dung |
 | --- | --- |
