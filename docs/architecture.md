@@ -130,5 +130,3 @@ Các lệnh tạo file khung, không tự hoàn thành CRUD/ERD. Sau đó sửa 
 - Các thay đổi đặt/hủy đơn phải có transaction và kiểm tra trạng thái để không trừ/hoàn tồn hai lần. Thứ tự khóa các bản ghi phải nhất quán khi nhiều sách để giảm deadlock.
 
 ## Phạm vi thư mục Users
-
-`Users/LeHaiBinh/README.md` có thể chứa ghi chú cá nhân, liên kết Issue/PR và kế hoạch test. Không đặt bản chạy `Users/LeHaiBinh/`, mật khẩu, `.env` hoặc app riêng trong đó. Công việc chính thức chia qua nhánh, không chia code thành 8 bản theo tên người.
