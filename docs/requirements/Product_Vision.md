@@ -1,12 +1,12 @@
 ## 0. Tầm nhìn sản phẩm (Product Vision)
 
-> **Đưa một shop sách nhỏ từ bán qua tin nhắ/fanpage lên website riêng: khách tự tìm và đặt sách dễ dàng, chủ shop quản lý đơn hàng và tồn kho chính xác ở một nơi.**
+> **Đưa một shop sách nhỏ từ bán qua tin nhắn/fanpage lên website riêng: khách tự tìm và đặt sách dễ dàng, chủ shop quản lý đơn hàng và tồn kho chính xác ở một nơi.**
 
 ### 0.1 Tuyên bố tầm nhìn
 
 **Dành cho** người đọc sách 18–40 tuổi trên toàn quốc và chủ shop sách quy mô nhỏ (~100 đầu sách),
 **những người** đang mua bán qua tin nhắn Zalo/Facebook — phải hỏi từng cuốn còn hàng không, chốt đơn thủ công, dễ nhầm lẫn và khó theo dõi,
-**BookStore là** một website bán sách online gồm cửa hàng cho khách và trang quản trị cho chủ shop,
+**README.md là** một website bán sách online gồm cửa hàng cho khách và trang quản trị cho chủ shop,
 **giúp** khách tự xem, tìm, đặt sách và theo dõi đơn bất cứ lúc nào; giúp chủ shop quản lý sách, tồn kho và đơn hàng tập trung,
 **khác với** việc bán qua mạng xã hội,
 **sản phẩm của chúng tôi** kiểm tra tồn kho ngay khi đặt hàng, lưu lại thông tin đơn tại thời điểm mua, và hỗ trợ thanh toán COD hoặc chuyển khoản QR mà không cần nhắn tin qua lại.
