@@ -15,39 +15,87 @@ Laravel 13, PHP 8.3, MySQL 8, Nginx/PHP-FPM trên Ubuntu 24.04 hoặc WSL2; Blad
 ```text
 IT3180-Group12-BookStore/
 ├── app/
-│   ├── Models/
-│   ├── Http/Controllers/
-│   ├── Http/Requests/
-│   ├── Http/Middleware/
-│   ├── Policies/
-│   └── Services/             # Chỉ thêm khi có nghiệp vụ cần dùng
-├── bootstrap/
-├── config/
-├── database/                # migrations, seeders, factories
-├── resources/views/         # Blade và UI Livewire theo starter kit
-├── resources/css/
-├── resources/js/
-├── routes/web.php
-├── public/                  # Web root duy nhất
-├── storage/
-├── tests/
-├── .github/
+│   ├── Actions/Fortify/          # Hành động của Fortify: tạo tài khoản khi đăng ký, đặt lại mật khẩu
+│   ├── Concerns/                 # Luật validate dùng chung (mật khẩu, hồ sơ, số điện thoại)
+│   ├── Exceptions/               # Lỗi nghiệp vụ: đặt hàng, hủy đơn, chuyển trạng thái đơn sai
+│   ├── Http/
+│   │   ├── Controllers/          # Trang phía khách: trang chủ, danh mục sách, giỏ, thanh toán, hủy đơn, wishlist, tài khoản
+│   │   │   └── Admin/            # Controller của khu quản trị (sách, loại bìa)
+│   │   ├── Middleware/           # SetLocale (đổi VI/EN), ConfineAdminToPanel (admin chỉ dùng trang quản trị)
+│   │   ├── Requests/             # Form Request validate dữ liệu gửi lên (lọc sách, đặt hàng, admin)
+│   │   └── Responses/            # LoginResponse: đăng nhập xong khách về trang chủ, admin vào /admin
+│   ├── Listeners/                # MergeSessionCartOnLogin: gộp giỏ khách vãng lai vào tài khoản khi đăng nhập
+│   ├── Livewire/
+│   │   ├── Admin/                # Trang quản trị: Tổng quan, Sách, Danh mục, Đơn hàng, Tài khoản admin
+│   │   ├── Books/                # PurchaseBox (chọn bìa, thêm giỏ, mua ngay), RatingBox (đánh giá sách)
+│   │   ├── Cart/                 # CartPage (trang giỏ hàng), MiniCart (giỏ thu gọn trên header)
+│   │   ├── Checkout/             # AddressSelector: chọn/thêm địa chỉ ở trang thanh toán
+│   │   └── Actions/              # Logout
+│   ├── Models/                   # Eloquent model: User, Address, Category, Book, BookCover, Cart, CartItem,
+│   │                             #   Order, OrderItem, StockMovement, BookRating, WishlistItem
+│   ├── Policies/                 # CategoryPolicy: quyền thao tác danh mục
+│   ├── Providers/                # AppServiceProvider (Gate admin), FortifyServiceProvider (view, giới hạn đăng nhập BR-13)
+│   └── Services/                 # Nghiệp vụ chính, chạy trong transaction:
+│                                 #   BookCoverService (tồn kho theo loại bìa + lịch sử kho), CartService,
+│                                 #   OrderService (đặt/hủy đơn), OrderStatusService (admin đổi trạng thái, BR-11),
+│                                 #   PaymentService (COD/QR), BookRatingService
+├── bootstrap/                    # Khởi động Laravel: đăng ký middleware, provider
+├── config/                       # Cấu hình; bookstore.php chứa phí vận chuyển, fortify.php bật/tắt tính năng đăng nhập
+├── database/
+│   ├── factories/                # Sinh dữ liệu giả cho test
+│   ├── migrations/               # Tạo/sửa bảng CSDL theo ERD
+│   └── seeders/                  # Dữ liệu mẫu: tài khoản, danh mục, sách, địa chỉ, đơn hàng, đánh giá
 ├── docs/
-├── infra/nginx/
-├── Users/                   # Ghi chú của 8 thành viên
-├── artisan
-├── composer.json
-├── composer.lock
-├── package.json
-├── package-lock.json
-├── .env.example
-├── .gitignore
-├── CONTRIBUTING.md
+│   ├── requirements/             # SRS, Product Backlog, Product Vision (bản .md và .docx)
+│   ├── architecture/             # ERD và sơ đồ UML
+│   ├── design/                   # Theme màu và quy ước UI/i18n
+│   ├── testing/                  # Hướng dẫn test, test case Sprint 2–3, báo cáo thực thi, báo cáo lỗi
+│   ├── ui-mockups/               # Ảnh mockup giao diện
+│   ├── planning/, reviews/       # Kế hoạch sprint, biên bản review
+│   ├── setup.md, setup-macos.md  # Hướng dẫn cài môi trường (Ubuntu/WSL2, macOS)
+│   └── architecture.md           # Quy tắc MVC: đặt code mới ở đâu
+├── infra/nginx/                  # Cấu hình Nginx mẫu (bookstore.local.conf)
+├── lang/vi.json                  # Bản dịch tiếng Việt; code dùng key tiếng Anh qua __()
+├── public/                       # Web root duy nhất: index.php, favicon, ảnh tĩnh, robots.txt
+├── resources/
+│   ├── css/                      # Tailwind và token màu (app.css)
+│   ├── js/                       # JavaScript giao diện
+│   └── views/
+│       ├── layouts/              # shop (phía khách), admin (khu quản trị có sidebar), app/auth (Flux, đăng nhập)
+│       ├── livewire/             # View của các component Livewire (admin, auth, books, cart, checkout)
+│       ├── books/, cart/, checkout/, orders/, wishlist/   # Trang phía khách
+│       ├── admin/                # Trang bọc của khu quản trị (sách, danh mục)
+│       ├── components/, partials/                         # Thành phần dùng lại: thẻ sách, nút yêu thích, tab tài khoản
+│       ├── dashboard.blade.php   # Trang tài khoản khách hàng
+│       └── welcome.blade.php     # Trang chủ
+├── routes/
+│   ├── web.php                   # Toàn bộ route web (khách, tài khoản, quản trị, link cũ tiếng Việt → 301)
+│   └── console.php               # Lệnh artisan tự định nghĩa
+├── storage/                      # File upload (ảnh bìa, ảnh đại diện), log, cache; không commit
+├── tests/
+│   ├── Feature/                  # Test chức năng theo module: Admin, Auth, Books, Cart, Checkout, Dashboard, Orders, I18n…
+│   ├── Unit/                     # Test đơn vị cho Services
+│   ├── Support/                  # TestDatabaseGuard: chặn chạy test nhầm vào CSDL thật
+│   └── Pest.php, TestCase.php    # Cấu hình Pest và helper dùng chung
+├── Users/                        # Ghi chú cá nhân của 8 thành viên
+├── .github/
+│   ├── workflows/tests.yml       # CI: Pint → PHPStan → build → Pest cho mọi PR
+│   ├── ISSUE_TEMPLATE/           # Mẫu Issue (bug, task)
+│   ├── pull_request_template.md  # Mẫu mô tả PR và checklist
+│   └── dependabot.yml            # Tự mở PR cập nhật GitHub Actions
+├── artisan                       # CLI của Laravel
+├── composer.json, composer.lock  # Thư viện PHP; script composer test / composer lint
+├── package.json, package-lock.json, vite.config.js   # Thư viện front-end và build Vite
+├── phpstan.neon                  # Cấu hình phân tích tĩnh PHPStan (level 7)
+├── phpunit.xml                   # Cấu hình chạy test (CSDL bookstore_test)
+├── pint.json                     # Quy tắc định dạng code của Pint
+├── .env.example                  # Mẫu biến môi trường (DB, phí ship, ADMIN_PASSWORD…); copy thành .env
+├── .editorconfig, .gitattributes, .gitignore, .npmrc, .nvmrc   # Cấu hình editor, Git, npm, phiên bản Node
+├── CONTRIBUTING.md               # Quy trình nhánh/commit/PR, Definition of Done
 └── README.md
 ```
 
-Các thư mục framework do Laravel tạo ngay tại gốc repo. Bộ bổ sung này chỉ chứa tài liệu và cấu hình nhóm. Đọc [hướng dẫn khởi tạo](docs/setup.md) trước khi bootstrap, [quy tắc MVC](docs/architecture.md) để biết nơi đặt từng chức năng.
-
+Cấu trúc theo chuẩn Laravel: xử lý nghiệp vụ đặt trong `app/Services`, giao diện tương tác dùng Livewire (`app/Livewire` và `resources/views/livewire`), còn controller chỉ nhận request rồi gọi service. Đọc [hướng dẫn khởi tạo](docs/setup.md) trước khi chạy dự án, và [quy tắc MVC](docs/architecture.md) để biết nơi đặt từng chức năng.
 ## Chạy dự án sau khi clone
 
 Nếu đang dùng macOS và chưa cài PHP/Composer/Node/MySQL, đọc [hướng dẫn Mac từ đầu](docs/setup-macos.md). Với người đã có môi trường, dùng các bước clone/cài bên dưới. Không dùng lệnh apt/service trên macOS.
