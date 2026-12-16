@@ -679,5 +679,7 @@
     "The current password is incorrect.": "Mật khẩu hiện tại không đúng.",
     "The new password confirmation does not match.": "Mật khẩu nhập lại không khớp.",
     "Name must be between 2 and 100 characters.": "Họ tên phải từ 2 đến 100 ký tự.",
-    "Too many attempts. Please try again in :seconds seconds.": "Thử quá nhiều lần. Vui lòng thử lại sau :seconds giây."
+    "Too many attempts. Please try again in :seconds seconds.": "Thử quá nhiều lần. Vui lòng thử lại sau :seconds giây.",
+    "Inventory management": "Quản lý tồn kho",
+    "Monitor stock levels, restock cover variants and review recent stock movements.": "Theo dõi tồn kho, nhập thêm hàng cho từng loại bìa và xem lịch sử biến động kho."
 }

@@ -7,7 +7,7 @@
         ['route' => 'admin.orders.index',     'label' => 'Orders',        'icon' => 'clipboard-document-list', 'active' => 'admin.orders.*'],
         ['route' => 'admin.books.index',      'label' => 'Books',         'icon' => 'book-open',               'active' => 'admin.books.*'],
         ['route' => 'admin.categories.index', 'label' => 'Categories',    'icon' => 'tag',                     'active' => 'admin.categories.*'],
-        ['route' => 'admin.stock.index',      'label' => 'Stock history', 'icon' => 'archive-box',             'active' => 'admin.stock.*'],
+        ['route' => 'admin.inventory.index',  'label' => 'Inventory',     'icon' => 'archive-box',             'active' => 'admin.inventory.*'],
     ];
 @endphp
 <!DOCTYPE html>
