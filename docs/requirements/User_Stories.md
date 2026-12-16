@@ -48,7 +48,7 @@
 | DH-03 | Lịch sử và chi tiết đơn | Must | 2 | ✅ | `Dashboard/OrdersTest` |
 | DH-04 | Khách hủy đơn "Chờ xác nhận" | Must | 2 | ✅ | `Orders/CancelOrderTest` |
 | QT-01 | Admin quản lý đơn hàng | Must | 3 | ✅ | `Admin/AdminOrdersTest` |
-| QT-02 | Admin quản lý tồn kho, cảnh báo sắp hết | Must | 3 | ✅ | `Admin/BookManageUiTest` |
+| QT-02 | Admin quản lý tồn kho, cảnh báo sắp hết | Must | 3 | ✅ | `Admin/BookManageUiTest`, `Admin/InventoryPageTest`, `LowStockThresholdTest`, `SettingTest` |
 | QT-03 | Dashboard doanh thu, bán chạy | Should | 3 | 🟡 | `Admin/AdminOrdersTest` (phần tổng quan) |
 | QT-04 | Admin xem danh sách khách hàng | Could | 3 | ❌ | — |
 | UI-01 | Chuyển ngôn ngữ Việt / Anh **(bổ sung)** | — | 2 | ✅ | `LocaleSwitchTest`, `Dashboard/LocaleTest`, `I18n/CheckoutFlowLocalizationTest` |
@@ -281,9 +281,11 @@ Lý do bổ sung: SRS Phụ lục A3 yêu cầu "đổi mật khẩu ngay lần 
 **Là** admin, **tôi muốn** xem tồn kho, lọc sách sắp hết/hết hàng và nhập thêm hàng **để** không bán thiếu hàng.
 
 **Tiêu chí chấp nhận**
-- Lọc "Sắp hết" (≤ 5) và "Hết hàng" ở trang Sách (BR-17).
-- Nhập kho: số lượng > 0, cộng nguyên tử trong CSDL, ghi `stock_movements` loại `import`.
-- Trang Tổng quan hiện các loại bìa sắp hết.
+- Lọc "Sắp hết" (≤ ngưỡng, mặc định 5, Admin chỉnh tại trang Tồn kho `/admin/inventory`) và "Hết hàng" ở trang Sách và trang Tồn kho (BR-17).
+- Ngưỡng sắp hết là số nguyên 1–1000, lưu trong bảng `settings`; đổi ngưỡng thì cảnh báo ở trang chi tiết sách, giỏ hàng, Tổng quan và Quản lý sách đổi theo ngay.
+- Nhập kho (ở trang Sách hoặc nhập nhanh ở trang Tồn kho): số lượng > 0, cộng nguyên tử trong CSDL, ghi `stock_movements` loại `import`.
+- Trang Tổng quan hiện các loại bìa sắp hết, có link "Xem tất cả" sang trang Tồn kho.
+- Trang Tồn kho (M16) có lịch sử 20 biến động kho gần nhất: loại, số lượng +/-, người thao tác, mã đơn.
 
 #### QT-03 Dashboard · Should · Sprint 3 · 🟡
 **Là** admin, **tôi muốn** xem doanh thu, số đơn theo trạng thái và sách bán chạy **để** nắm tình hình kinh doanh.
