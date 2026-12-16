@@ -104,3 +104,18 @@ test('danh sách sách của admin gắn nhãn và lọc Sắp hết theo ngư�
         ->call('setStockFilter', 'low_stock')
         ->assertSee('Sách còn tám cuốn');
 });
+
+test('trang giỏ hàng cảnh báo sắp hết theo ngưỡng Admin cấu hình', function (): void {
+    ['user' => $user] = customerWithCart([[100000, 8, 1]]);
+
+    $this->actingAs($user)->get(route('cart.index'))
+        ->assertOk()
+        ->assertSee('Còn 8 cuốn')
+        ->assertDontSee('Chỉ còn 8 cuốn');
+
+    Setting::set('low_stock_threshold', 10);
+
+    $this->actingAs($user)->get(route('cart.index'))
+        ->assertOk()
+        ->assertSee('Chỉ còn 8 cuốn');
+});

@@ -202,7 +202,7 @@
                                             </span>
 
                                             @if ($item['is_available'])
-                                                @if ($item['stock'] <= \App\Models\BookCover::LOW_STOCK_THRESHOLD)
+                                                @if ($item['stock'] <= $lowStockThreshold)
                                                     <span class="font-medium text-warning">
                                                         {{ __('Only :count left', ['count' => $item['stock']]) }}
                                                     </span>
