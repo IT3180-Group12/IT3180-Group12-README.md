@@ -1,6 +1,7 @@
 <?php
 
 use App\Livewire\Admin\Inventory\Index as InventoryIndex;
+use App\Models\Book;
 use App\Models\BookCover;
 use App\Models\Setting;
 use App\Models\User;
@@ -62,4 +63,89 @@ test('khách hàng không gọi được thao tác lưu ngưỡng dù gửi requ
         ->assertForbidden();
 
     expect(BookCover::lowStockThreshold())->toBe(5);
+});
+
+// ---------- Tóm tắt và bộ lọc nhanh ----------
+
+/**
+ * Tạo 4 sách 1 loại bìa: hết hàng (0), sắp hết (3), sắp hết đúng ngưỡng (5), còn nhiều (20).
+ *
+ * @return array<string, Book>
+ */
+function inventoryTestBooks(): array
+{
+    return [
+        'out' => Book::factory()->create(['title' => 'Sách đã hết hàng', 'stock' => 0]),
+        'low3' => Book::factory()->create(['title' => 'Sách còn ba cuốn', 'stock' => 3]),
+        'low5' => Book::factory()->create(['title' => 'Sách còn năm cuốn', 'stock' => 5]),
+        'plenty' => Book::factory()->create(['title' => 'Sách còn nhiều hàng', 'stock' => 20]),
+    ];
+}
+
+test('tóm tắt đếm đúng số loại bìa sắp hết và hết hàng', function (): void {
+    inventoryTestBooks();
+
+    Livewire::actingAs($this->admin)
+        ->test(InventoryIndex::class)
+        ->assertViewHas('lowStockCount', 2)
+        ->assertViewHas('outOfStockCount', 1)
+        ->assertViewHas('filterCounts', ['attention' => 3, 'low_stock' => 2, 'out_of_stock' => 1]);
+});
+
+test('mặc định liệt kê loại bìa cần nhập, tồn ít nhất lên đầu', function (): void {
+    inventoryTestBooks();
+
+    Livewire::actingAs($this->admin)
+        ->test(InventoryIndex::class)
+        ->assertSet('filter', 'attention')
+        ->assertSeeInOrder(['Sách đã hết hàng', 'Sách còn ba cuốn', 'Sách còn năm cuốn'])
+        ->assertSee('Sắp hết (3)')
+        ->assertDontSee('Sách còn nhiều hàng');
+});
+
+test('lọc nhanh Sắp hết và Hết hàng chỉ hiện đúng loại bìa', function (): void {
+    inventoryTestBooks();
+
+    Livewire::actingAs($this->admin)
+        ->test(InventoryIndex::class)
+        ->call('setFilter', 'low_stock')
+        ->assertSet('filter', 'low_stock')
+        ->assertSee('Sách còn ba cuốn')
+        ->assertSee('Sách còn năm cuốn')
+        ->assertDontSee('Sách đã hết hàng')
+        ->assertDontSee('Sách còn nhiều hàng')
+        ->call('setFilter', 'out_of_stock')
+        ->assertSet('filter', 'out_of_stock')
+        ->assertSee('Sách đã hết hàng')
+        ->assertDontSee('Sách còn ba cuốn');
+});
+
+test('bộ lọc không hợp lệ trên URL hoặc từ request thì quay về mặc định', function (): void {
+    Livewire::withQueryParams(['filter' => 'xyz'])
+        ->actingAs($this->admin)
+        ->test(InventoryIndex::class)
+        ->assertSet('filter', 'attention')
+        ->call('setFilter', 'khong-hop-le')
+        ->assertSet('filter', 'attention');
+});
+
+test('danh sách cần nhập đổi theo ngưỡng Admin vừa lưu', function (): void {
+    inventoryTestBooks();
+
+    Livewire::actingAs($this->admin)
+        ->test(InventoryIndex::class)
+        ->assertDontSee('Sách còn nhiều hàng')
+        ->set('threshold', '25')
+        ->call('saveThreshold')
+        ->assertSee('Sách còn nhiều hàng')
+        ->assertViewHas('lowStockCount', 3);
+});
+
+test('loại bìa của sách đang ẩn vẫn được liệt kê kèm nhãn Đang ẩn', function (): void {
+    Book::factory()->create(['title' => 'Sách đang ẩn sắp hết', 'stock' => 2, 'is_active' => false]);
+
+    Livewire::actingAs($this->admin)
+        ->test(InventoryIndex::class)
+        ->assertSee('Sách đang ẩn sắp hết')
+        ->assertSee('Đang ẩn');
 });

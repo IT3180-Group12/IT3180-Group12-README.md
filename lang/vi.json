@@ -690,5 +690,10 @@
     "The low-stock threshold must be a whole number.": "Ngưỡng sắp hết hàng phải là số nguyên.",
     "The low-stock threshold must be at least :min.": "Ngưỡng sắp hết hàng phải từ :min trở lên.",
     "The low-stock threshold may not exceed :max.": "Ngưỡng sắp hết hàng không được vượt quá :max.",
-    "Low-stock threshold updated to :count.": "Đã cập nhật ngưỡng sắp hết hàng thành :count."
+    "Low-stock threshold updated to :count.": "Đã cập nhật ngưỡng sắp hết hàng thành :count.",
+    "Low-stock cover variants": "Loại bìa sắp hết hàng",
+    "Out-of-stock cover variants": "Loại bìa đã hết hàng",
+    "Cover variants to restock": "Loại bìa cần nhập thêm",
+    "Needs restocking": "Cần nhập",
+    "No cover variants match this filter.": "Không có loại bìa nào khớp bộ lọc này."
 }
