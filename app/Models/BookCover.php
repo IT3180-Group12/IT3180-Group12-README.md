@@ -56,6 +56,23 @@ class BookCover extends Model
     }
 
     /**
+     * Ngưỡng cảnh báo "Sắp hết hàng" (BR-17) dùng chung toàn hệ thống.
+     *
+     * Lấy từ bảng settings do Admin cấu hình ở trang Tồn kho; chưa có hoặc giá trị không phải
+     * số nguyên ≥ 1 thì dùng config('bookstore.low_stock_threshold', 5).
+     */
+    public static function lowStockThreshold(): int
+    {
+        $configured = filter_var(Setting::get('low_stock_threshold'), FILTER_VALIDATE_INT);
+
+        if (is_int($configured) && $configured >= 1) {
+            return $configured;
+        }
+
+        return (int) config('bookstore.low_stock_threshold', 5);
+    }
+
+    /**
      * Xác thực book_cover_id từ Model bất kỳ trước khi lưu xuống DB.
      */
     public static function resolveForModel(Model $model): self
