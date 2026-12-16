@@ -689,6 +689,8 @@ class Index extends Component
             'outOfStockVariantsCount' => $outOfStockVariantsCount,
             'lowStockBooksCount' => $lowStockBooksCount,
             'outOfStockBooksCount' => $outOfStockBooksCount,
+            // Ngưỡng "Sắp hết hàng" (BR-17): đọc một lần rồi dùng cho cả bảng và modal nhập kho
+            'lowStockThreshold' => BookCover::lowStockThreshold(),
             'importingBook' => $importingBook,
             'importingMovements' => $importingMovements,
             'hasActiveFilters' => $trimmedSearch !== ''

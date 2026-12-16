@@ -245,12 +245,12 @@
                                             @php
                                                 $stockClass = match (true) {
                                                     $cover->stock <= 0 => 'border-danger/30 text-danger',
-                                                    $cover->stock <= BookCover::LOW_STOCK_THRESHOLD => 'border-warning/30 text-warning',
+                                                    $cover->stock <= $lowStockThreshold => 'border-warning/30 text-warning',
                                                     default => 'border-success/30 text-success',
                                                 };
                                                 $stockText = match (true) {
                                                     $cover->stock <= 0 => __('Out of stock'),
-                                                    $cover->stock <= BookCover::LOW_STOCK_THRESHOLD => __('Low stock (:count)', ['count' => $cover->stock]),
+                                                    $cover->stock <= $lowStockThreshold => __('Low stock (:count)', ['count' => $cover->stock]),
                                                     default => __('In stock (:count)', ['count' => $cover->stock]),
                                                 };
                                             @endphp
@@ -709,7 +709,7 @@
                                 @php
                                     $variantStatusClass = match (true) {
                                         $variant->stock <= 0 => 'text-danger',
-                                        $variant->stock <= BookCover::LOW_STOCK_THRESHOLD => 'text-warning',
+                                        $variant->stock <= $lowStockThreshold => 'text-warning',
                                         default => 'text-success',
                                     };
                                 @endphp

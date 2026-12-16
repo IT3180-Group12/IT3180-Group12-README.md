@@ -1,5 +1,6 @@
 <?php
 
+use App\Livewire\Admin\Books\Index as AdminBooksIndex;
 use App\Livewire\Admin\Dashboard as AdminDashboard;
 use App\Models\Book;
 use App\Models\BookCover;
@@ -81,4 +82,25 @@ test('trang Tổng quan admin liệt kê loại bìa sắp hết theo ngưỡng 
         ->test(AdminDashboard::class)
         ->assertSee('Sách còn tám cuốn')
         ->assertSee('Chỉ còn 8 cuốn');
+});
+
+test('danh sách sách của admin gắn nhãn và lọc Sắp hết theo ngưỡng Admin cấu hình', function (): void {
+    $admin = User::factory()->admin()->create();
+    Book::factory()->create(['title' => 'Sách còn tám cuốn', 'stock' => 8]);
+
+    Livewire::actingAs($admin)
+        ->test(AdminBooksIndex::class)
+        ->assertViewHas('lowStockThreshold', 5)
+        ->assertViewHas('lowStockBooksCount', 0)
+        ->assertSee(__('In stock (:count)', ['count' => 8]));
+
+    Setting::set('low_stock_threshold', 10);
+
+    Livewire::actingAs($admin)
+        ->test(AdminBooksIndex::class)
+        ->assertViewHas('lowStockThreshold', 10)
+        ->assertViewHas('lowStockBooksCount', 1)
+        ->assertSee(__('Low stock (:count)', ['count' => 8]))
+        ->call('setStockFilter', 'low_stock')
+        ->assertSee('Sách còn tám cuốn');
 });
