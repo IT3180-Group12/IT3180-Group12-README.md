@@ -190,3 +190,58 @@ test('bỏ chọn sản phẩm hết hàng cho phép thanh toán sản phẩm h�
         ->assertRedirect(route('cart.index'))
         ->assertSessionHas('checkout_notice');
 });
+
+test('đặt hàng báo lỗi nếu một sản phẩm đã chọn bị xóa khỏi giỏ hàng ở tab khác trước khi xác nhận', function () {
+    $cartService = app(CartService::class);
+    $category = Category::factory()->create(['is_active' => true]);
+
+    $bookOne = Book::factory()->withoutDefaultCover()->create([
+        'category_id' => $category->id,
+        'title' => 'Clean Code',
+        'is_active' => true,
+    ]);
+    $coverOne = BookCover::factory()->create([
+        'book_id' => $bookOne->id,
+        'cover_type' => BookCover::COVER_PAPERBACK,
+        'price' => 100000,
+        'stock' => 5,
+    ]);
+
+    $bookTwo = Book::factory()->withoutDefaultCover()->create([
+        'category_id' => $category->id,
+        'title' => 'Refactoring',
+        'is_active' => true,
+    ]);
+    $coverTwo = BookCover::factory()->create([
+        'book_id' => $bookTwo->id,
+        'cover_type' => BookCover::COVER_PAPERBACK,
+        'price' => 150000,
+        'stock' => 5,
+    ]);
+
+    $user = User::factory()->create();
+    $address = Address::factory()->create([
+        'user_id' => $user->id,
+        'is_default' => true,
+    ]);
+
+    $cartService->addItem($coverOne->id, 1, $user);
+    $cartService->addItem($coverTwo->id, 1, $user);
+
+    // Tab khác xóa coverTwo khỏi giỏ hàng ngay trước khi tab thanh toán bấm Đặt hàng
+    $cartService->removeItem($coverTwo->id, $user);
+
+    $response = $this->actingAs($user)->post(route('orders.store'), [
+        'address_id' => $address->id,
+        'payment_method' => Order::PAYMENT_COD,
+        'note' => null,
+        'checkout_token' => (string) Str::uuid(),
+        'selected_cover_ids' => [$coverOne->id, $coverTwo->id],
+    ]);
+
+    $response->assertSessionHasErrors('order');
+
+    expect(Order::query()->count())->toBe(0)
+        ->and($coverOne->fresh()->stock)->toBe(5)
+        ->and($coverTwo->fresh()->stock)->toBe(5);
+});
