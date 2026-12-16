@@ -119,3 +119,10 @@ test('trang giỏ hàng cảnh báo sắp hết theo ngưỡng Admin cấu hình
         ->assertOk()
         ->assertSee('Chỉ còn 8 cuốn');
 });
+
+test('khối Sắp hết hàng ở trang Tổng quan có link Xem tất cả sang trang Tồn kho', function (): void {
+    Livewire::actingAs(User::factory()->admin()->create())
+        ->test(AdminDashboard::class)
+        ->assertSeeHtml('href="'.route('admin.inventory.index').'"')
+        ->assertSee(__('View all'));
+});
