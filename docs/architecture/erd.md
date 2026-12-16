@@ -147,6 +147,13 @@ erDiagram
         timestamp created_at
         timestamp updated_at
     }
+    settings {
+        bigint id PK
+        varchar key UK "VD low_stock_threshold"
+        text value "nullable"
+        timestamp created_at
+        timestamp updated_at
+    }
 ```
 
 ## Thống kê các quan hệ
@@ -170,6 +177,8 @@ erDiagram
 | users → stock_movements | 0..1 – n | Người thực hiện thay đổi kho. |
 | books → book_ratings | 1 – n | Các đánh giá 1–5 sao của khách hàng đã mua sách. |
 | users → book_ratings | 1 – n | Mỗi user tối đa 1 đánh giá cho mỗi cuốn sách (`UK(book_id, user_id)`). |
+
+Bảng `settings` đứng riêng, không có khóa ngoại tới bảng nào.
 
 ## Danh sách các bảng
 > Cột `id` ở các bảng tự tăng mỗi khi insert dòng mới (Laravel tạo bằng `$table->id()`), nên không cần insert giá trị cho cột `id`.
@@ -324,6 +333,15 @@ erDiagram
 - `comment`: nhận xét ngắn tùy chọn (tối đa 500 ký tự) — `VARCHAR(500)`, NULL
 - `created_at`, `updated_at`: thời điểm tạo/cập nhật đánh giá — `TIMESTAMP`
 
+### settings
+> settings(id [PK], key [UK], value, created_at, updated_at)
+- Bảng cấu hình nhẹ dạng key / value cho các thông số Admin chỉnh được mà không cần sửa code hay `.env` (QT-02 / M16)
+- Đọc/ghi qua `App\Models\Setting::get()` / `Setting::set()`; giá trị được cache theo từng key và tự xóa cache khi lưu/xóa
+- `id`: mã dòng cấu hình, khóa chính — `BIGINT UNSIGNED`
+- `key`: tên thông số, duy nhất — `VARCHAR(100)`, UNIQUE
+- `value`: giá trị lưu dạng chuỗi, code tự ép kiểu khi đọc — `TEXT`, NULL
+- `created_at`, `updated_at`: thời điểm tạo/cập nhật — `TIMESTAMP`
+
 ## Giá trị các cột
 
 | Cột | Giá trị |
@@ -335,6 +353,7 @@ erDiagram
 | `orders.payment_status` | `unpaid`, `paid`, `refunded` |
 | `stock_movements.type` | `import` (nhập), `sale` (bán), `cancel_return` (hoàn do hủy), `adjust` (kiểm kho) |
 | `book_ratings.rating` | `1` đến `5` (sao); sách chưa có đánh giá hiển thị `0.0` |
+| `settings.key` | `low_stock_threshold`: ngưỡng "Sắp hết hàng" (BR-17), số nguyên 1–1000, migration tạo sẵn `5`; thiếu hoặc sai thì dùng `config('bookstore.low_stock_threshold')` |
 
 ## Ví dụ code khởi tạo bảng users:
 
