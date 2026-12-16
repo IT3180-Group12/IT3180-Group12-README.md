@@ -72,6 +72,8 @@ class Index extends Component
 
     public function setFilter(string $filter): void
     {
+        Gate::authorize('admin');
+
         $this->filter = $this->normalizeFilter($filter);
         $this->resetPage();
     }
@@ -181,6 +183,8 @@ class Index extends Component
 
     public function render(): View
     {
+        Gate::authorize('admin');
+
         $threshold = BookCover::lowStockThreshold();
         $filter = $this->normalizeFilter($this->filter);
 

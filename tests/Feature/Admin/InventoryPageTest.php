@@ -57,12 +57,13 @@ test('ngưỡng sắp hết hàng không hợp lệ bị chặn và giữ nguyê
 ]);
 
 test('khách hàng không gọi được thao tác lưu ngưỡng dù gửi request trực tiếp', function (): void {
-    $component = Livewire::actingAs($this->admin)->test(InventoryIndex::class);
+    $component = Livewire::actingAs($this->admin)
+        ->test(InventoryIndex::class)
+        ->set('threshold', '50');
 
     $this->actingAs(User::factory()->create());
 
-    $component->set('threshold', '50')
-        ->call('saveThreshold')
+    $component->call('saveThreshold')
         ->assertForbidden();
 
     expect(BookCover::lowStockThreshold())->toBe(5);
@@ -130,6 +131,15 @@ test('bộ lọc không hợp lệ trên URL hoặc từ request thì quay về 
         ->assertSet('filter', 'attention')
         ->call('setFilter', 'khong-hop-le')
         ->assertSet('filter', 'attention');
+});
+
+test('khách hàng không gọi được thao tác lọc tồn kho dù gửi request trực tiếp', function (): void {
+    $component = Livewire::actingAs($this->admin)->test(InventoryIndex::class);
+
+    $this->actingAs(User::factory()->create());
+
+    $component->call('setFilter', 'out_of_stock')
+        ->assertForbidden();
 });
 
 test('danh sách cần nhập đổi theo ngưỡng Admin vừa lưu', function (): void {
@@ -239,12 +249,12 @@ test('khách hàng không nhập kho được dù gửi request trực tiếp', 
     $cover = Book::factory()->create(['stock' => 3])->covers()->firstOrFail();
     $component = Livewire::actingAs($this->admin)
         ->test(InventoryIndex::class)
-        ->call('openImport', $cover->id);
+        ->call('openImport', $cover->id)
+        ->set('importQuantity', '50');
 
     $this->actingAs(User::factory()->create());
 
-    $component->set('importQuantity', '50')
-        ->call('importStock')
+    $component->call('importStock')
         ->assertForbidden();
 
     expect($cover->refresh()->stock)->toBe(3)

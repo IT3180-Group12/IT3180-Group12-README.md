@@ -20,7 +20,7 @@ test('ngưỡng sắp hết hàng lấy theo giá trị Admin cấu hình trong 
 
 test('chưa có cấu hình trong settings thì dùng ngưỡng trong config', function (): void {
     config(['bookstore.low_stock_threshold' => 7]);
-    Setting::query()->where('key', 'low_stock_threshold')->delete();
+    Setting::query()->where('key', 'low_stock_threshold')->firstOrFail()->delete();
 
     expect(BookCover::lowStockThreshold())->toBe(7);
 });
