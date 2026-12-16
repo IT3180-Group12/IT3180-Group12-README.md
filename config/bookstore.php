@@ -8,6 +8,12 @@ return [
     'shipping_fee' => (int) env('BOOKSTORE_SHIPPING_FEE', 30000),
 
     /*
+    | Ngưỡng cảnh báo "Sắp hết hàng" mặc định (BR-17): loại bìa có 0 < tồn kho ≤ ngưỡng bị cảnh báo.
+    | Admin chỉnh ngưỡng thực tế ở trang Tồn kho (bảng settings); giá trị này chỉ dùng khi chưa có cấu hình.
+    */
+    'low_stock_threshold' => (int) env('BOOKSTORE_LOW_STOCK_THRESHOLD', 5),
+
+    /*
     | Thông tin tài khoản ngân hàng & ảnh QR tĩnh của shop (DH-01, DH-02, Phụ lục A2).
     */
     'bank_qr' => [
