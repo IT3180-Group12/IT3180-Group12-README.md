@@ -2,6 +2,7 @@
 
 namespace App\Livewire\Cart;
 
+use App\Models\BookCover;
 use App\Services\CartService;
 use Illuminate\Contracts\View\View;
 use Illuminate\Support\Facades\Auth;
@@ -242,6 +243,8 @@ class CartPage extends Component
             'allSelected' => $totalItems > 0 && $selectedCount === $totalItems,
             'someSelected' => $selectedCount > 0 && $selectedCount < $totalItems,
             'shippingFee' => (int) config('bookstore.shipping_fee', 30000),
+            // Ngưỡng "Sắp hết hàng" (BR-17) theo cấu hình của Admin, đọc một lần cho cả danh sách
+            'lowStockThreshold' => BookCover::lowStockThreshold(),
         ]);
     }
 

@@ -44,10 +44,21 @@ test('sidebar có link tới các trang admin hiện có và đánh dấu trang 
         ->assertSee('aria-current="page"', false); // false = so khớp nguyên chuỗi HTML, không escape
 });
 
-test('sidebar không hiện mục cho trang chưa có route', function () {
-    $response = $this->actingAs(User::factory()->admin()->create())->get(route('admin.dashboard'));
+test('sidebar có mục Tồn kho trỏ tới trang quản lý tồn kho và đánh dấu khi đang mở', function () {
+    $admin = User::factory()->admin()->create();
 
-    if (! Route::has('admin.stock.index')) {
-        $response->assertDontSee(__('Stock history'));
-    }
+    $this->actingAs($admin)
+        ->get(route('admin.dashboard'))
+        ->assertOk()
+        ->assertSee(route('admin.inventory.index'))
+        ->assertSee(__('Inventory'));
+
+    $html = $this->actingAs($admin)
+        ->get(route('admin.inventory.index'))
+        ->assertOk()
+        ->assertSee(__('Inventory management'))
+        ->getContent();
+
+    // aria-current phải nằm ngay trên link Tồn kho, không phải mục khác
+    expect($html)->toMatch('#href="'.preg_quote(route('admin.inventory.index'), '#').'"\s+aria-current="page"#');
 });

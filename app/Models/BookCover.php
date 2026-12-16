@@ -25,9 +25,6 @@ class BookCover extends Model
         self::COVER_HARDCOVER,
     ];
 
-    /** Ngưỡng cảnh báo sắp hết theo BR-17. */
-    public const LOW_STOCK_THRESHOLD = 5;
-
     protected $fillable = [
         'book_id',
         'cover_type',
@@ -53,6 +50,23 @@ class BookCover extends Model
         static::deleted(function (self $cover): void {
             Book::syncSummaryForBookId($cover->book_id);
         });
+    }
+
+    /**
+     * Ngưỡng cảnh báo "Sắp hết hàng" (BR-17) dùng chung toàn hệ thống.
+     *
+     * Lấy từ bảng settings do Admin cấu hình ở trang Tồn kho; chưa có hoặc giá trị không phải
+     * số nguyên ≥ 1 thì dùng config('bookstore.low_stock_threshold', 5).
+     */
+    public static function lowStockThreshold(): int
+    {
+        $configured = filter_var(Setting::get('low_stock_threshold'), FILTER_VALIDATE_INT);
+
+        if (is_int($configured) && $configured >= 1) {
+            return $configured;
+        }
+
+        return (int) config('bookstore.low_stock_threshold', 5);
     }
 
     /**
@@ -150,7 +164,7 @@ class BookCover extends Model
 
     public function isLowStock(): bool
     {
-        return $this->stock > 0 && $this->stock <= self::LOW_STOCK_THRESHOLD;
+        return $this->stock > 0 && $this->stock <= self::lowStockThreshold();
     }
 
     public function stockStatus(): string
@@ -190,7 +204,7 @@ class BookCover extends Model
     public function scopeLowStock(Builder $query): void
     {
         $query->where('stock', '>', 0)
-            ->where('stock', '<=', self::LOW_STOCK_THRESHOLD);
+            ->where('stock', '<=', self::lowStockThreshold());
     }
 
     /**

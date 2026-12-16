@@ -66,7 +66,11 @@
         <section class="overflow-hidden rounded-xl border border-line bg-surface">
             <div class="flex items-center justify-between border-b border-line px-5 py-4">
                 <h2 class="font-semibold text-ink">{{ __('Low stock') }}</h2>
-                <a href="{{ route('admin.books.index') }}" class="text-sm font-medium text-navy hover:underline">{{ __('Manage Books') }}</a>
+                <div class="flex items-center gap-4">
+                    {{-- Trang Tồn kho xem đủ danh sách (khối này chỉ hiện 5 dòng) và nhập kho nhanh --}}
+                    <a href="{{ route('admin.inventory.index') }}" class="text-sm font-medium text-navy hover:underline">{{ __('View all') }}</a>
+                    <a href="{{ route('admin.books.index') }}" class="text-sm font-medium text-navy hover:underline">{{ __('Manage Books') }}</a>
+                </div>
             </div>
 
             @if ($lowStockCovers->isEmpty())

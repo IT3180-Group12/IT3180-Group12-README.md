@@ -46,6 +46,24 @@ class StockMovement extends Model
         });
     }
 
+    public function typeLabel(): string
+    {
+        return self::labelForType((string) $this->type);
+    }
+
+    /**
+     * Nhãn hiển thị của loại biến động kho (cùng khóa dịch với modal Nhập kho ở trang Quản lý sách).
+     */
+    public static function labelForType(string $type): string
+    {
+        return match ($type) {
+            'import' => __('Import'),
+            'sale' => __('Sale'),
+            'cancel_return' => __('Order return'),
+            default => __('Adjustment'),
+        };
+    }
+
     /**
      * @return BelongsTo<Book, $this>
      */

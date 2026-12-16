@@ -1,7 +1,7 @@
 # Bộ test case Sprint 3: Quản trị, Tài khoản & Hoàn thiện sản phẩm
 
 - **WBS:** 3.6 · **Requirement:** TEST-03 ·
-- **Phạm vi:** TK-01/02 (chuyển hướng sau đăng nhập, BR-13), TK-04, TK-05, TK-06; DH-03; QT-01; SP-01..07 (hiển thị, đánh giá, quản lý danh mục/sách); Wishlist; URL tiếng Anh & EN/VI; NFR-SEC.
+- **Phạm vi:** TK-01/02 (chuyển hướng sau đăng nhập, BR-13), TK-04, TK-05, TK-06; DH-03; QT-01; QT-02 (trang Tồn kho, ngưỡng sắp hết); SP-01..07 (hiển thị, đánh giá, quản lý danh mục/sách); Wishlist; URL tiếng Anh & EN/VI; NFR-SEC.
 - **Tiêu chí TEST-03:** kiểm thử phân quyền theo ma trận vai trò × trang, bảo mật XSS/giả mạo dữ liệu, các quy tắc BR-09, BR-11, BR-12, BR-13, BR-15, BR-17.
 - **Tiếp nối:** [TEST_CASES_SPRINT2.md](TEST_CASES_SPRINT2.md) (giỏ hàng, đặt hàng, hủy đơn). Kết quả chạy: [TEST_EXECUTION_REPORT.md](TEST_EXECUTION_REPORT.md). Lỗi phát hiện: [BUG_REPORT.md](BUG_REPORT.md).
 
@@ -116,7 +116,7 @@ php artisan test tests/Feature/Auth             # đăng nhập, phân quyền
 | TC-QT-08 | QT-01, BR-11 | Đổi trạng thái nhanh trên dòng danh sách (đúng và sai) | Đúng thì cập nhật; sai thì báo lỗi | TĐ | `Admin/AdminOrdersTest › danh sách đơn: đổi trạng thái nhanh và báo lỗi khi chuyển sai` | Đạt (TĐ) |
 | TC-QT-09 | QT-01 | Mở `/admin/orders/{mã}` | Hiện sách đã đặt (snapshot), đổi được trạng thái | TĐ | `Admin/AdminOrdersTest › chi tiết đơn: mở theo mã đơn, hiện sách đã đặt và đổi được trạng thái` | Đạt (TĐ) |
 | TC-QT-10 | QT-01, NFR-SEC-05 | Khách hàng gọi thẳng action đổi trạng thái qua Livewire | Bị chặn | TĐ | `Admin/AdminOrdersTest › khách hàng không gọi được action đổi trạng thái qua Livewire` | Đạt (TĐ) |
-| TC-QT-11 | QT-01, BR-17 | Có loại bìa tồn kho ≤ 5; mở Tổng quan | Hiện trong danh sách "sắp hết hàng" | TC | — | Chưa chạy (TC) |
+| TC-QT-11 | QT-01, BR-17 | Có loại bìa tồn kho ≤ ngưỡng (mặc định 5); mở Tổng quan | Hiện trong danh sách "sắp hết hàng", có link "Xem tất cả" sang trang Tồn kho | TĐ | `LowStockThresholdTest › trang Tổng quan admin liệt kê loại bìa sắp hết theo ngưỡng Admin cấu hình`, `› khối Sắp hết hàng ở trang Tổng quan có link Xem tất cả sang trang Tồn kho` | Đạt (TĐ)\* |
 | TC-QT-12 | QT-01 | Hai admin cùng đổi trạng thái một đơn | Chỉ một thao tác áp dụng, không hoàn kho 2 lần (khóa đơn trong transaction) | TC | — (logic `lockForUpdate` trong `OrderStatusService`) | Chưa chạy (TC) |
 
 ## 7. SP-05: Quản lý danh mục (Admin)
@@ -144,6 +144,29 @@ php artisan test tests/Feature/Auth             # đăng nhập, phân quyền
 | TC-QS-04 | SP-06, SP-07 | Sửa sách, ẩn/hiện; xóa loại bìa đã có lịch sử kho | Sửa được; không xóa được loại bìa có lịch sử kho | TĐ | `Admin/BookManageUiTest › admin can edit book, toggle visibility, and cannot remove cover variant with stock history` | Đạt (TĐ) |
 | TC-QS-05 | SP-07 | Lọc sách theo từ khóa, danh mục, NXB, tồn kho; nhập kho | Lọc đúng; nhập kho cập nhật nguyên tử | TĐ | `Admin/BookManageUiTest › admin can filter books by search, category, publisher, inventory status and import stock atomically` | Đạt (TĐ) |
 | TC-QS-06 | SP-07 | Sửa giá/tồn kho kiểu cũ trên sách có nhiều loại bìa | Bị từ chối, không ghi sai loại bìa | TĐ | `BookCoverIntegrityTest` (13 test) | Đạt (TĐ) |
+
+## 8b. QT-02: Trang Tồn kho và ngưỡng sắp hết (Admin)
+
+Trang `/admin/inventory` (route `admin.inventory.index`, màn hình M16). Ngưỡng "Sắp hết hàng" (BR-17) lưu trong bảng `settings`, mặc định 5.
+
+| Mã | Yêu cầu | Dữ liệu / bước | Kết quả mong đợi | Loại | Test tự động | Kết quả |
+|---|---|---|---|---|---|---|
+| TC-KHO-01 | QT-02, NFR-SEC-05 | Khách vãng lai / khách hàng mở `/admin/inventory` | Chưa đăng nhập → `/login`; khách hàng → 403 | TĐ | `Admin/AdminLayoutTest › mọi trang admin: chưa đăng nhập → /login, khách hàng → 403, admin → 200` | Đạt (TĐ)\* |
+| TC-KHO-02 | QT-02 | Mở trang bất kỳ của admin | Sidebar có mục "Tồn kho", được đánh dấu khi đang mở | TĐ | `Admin/AdminLayoutTest › sidebar có mục Tồn kho trỏ tới trang quản lý tồn kho và đánh dấu khi đang mở` | Đạt (TĐ)\* |
+| TC-KHO-03 | QT-02, BR-17 | Đổi ngưỡng từ 5 thành 8, bấm "Lưu ngưỡng" | Báo đã cập nhật; cả hệ thống dùng ngưỡng 8 | TĐ | `Admin/InventoryPageTest › admin lưu ngưỡng sắp hết hàng mới thì cả hệ thống dùng ngưỡng đó` | Đạt (TĐ)\* |
+| TC-KHO-04 | BR-17 | Nhập ngưỡng trống, 0, -1, 1001, `abc`, 7.5 | Bị chặn, báo lỗi; ngưỡng giữ nguyên | TĐ | `Admin/InventoryPageTest › ngưỡng sắp hết hàng không hợp lệ bị chặn và giữ nguyên ngưỡng cũ` (6 trường hợp) | Đạt (TĐ)\* |
+| TC-KHO-05 | BR-17 | Ngưỡng 10, loại bìa còn 8 cuốn; mở chi tiết sách, giỏ hàng, Tổng quan, Quản lý sách | Đều cảnh báo "Chỉ còn 8 cuốn" / "Sắp hết (8)"; về ngưỡng 5 thì hết cảnh báo | TĐ | `LowStockThresholdTest › isLowStock và scope lowStock…`, `› trang chi tiết sách…`, `› trang giỏ hàng…`, `› trang Tổng quan admin…`, `› danh sách sách của admin…` | Đạt (TĐ)\* |
+| TC-KHO-06 | BR-17 | Xóa cấu hình trong `settings` hoặc lưu giá trị rác; máy chưa migrate bảng `settings` | Dùng ngưỡng mặc định trong `config/bookstore.php`, không lỗi trang | TĐ | `LowStockThresholdTest › chưa có cấu hình…`, `› giá trị cấu hình không hợp lệ…`; `SettingTest` (6 test) | Đạt (TĐ)\* |
+| TC-KHO-07 | QT-02 | Có loại bìa tồn 0, 3, 5, 20; bấm lọc "Cần nhập", "Sắp hết", "Hết hàng"; sửa `?filter=xyz` trên URL | Đếm đúng; mặc định "Cần nhập" (tồn ít nhất lên đầu); lọc đúng; bộ lọc lạ về mặc định | TĐ | `Admin/InventoryPageTest › tóm tắt đếm đúng…`, `› mặc định liệt kê…`, `› lọc nhanh Sắp hết và Hết hàng…`, `› bộ lọc không hợp lệ…` | Đạt (TĐ)\* |
+| TC-KHO-08 | QT-02 | Bấm "Nhập kho" ở loại bìa còn 3, nhập 7, ghi chú "Lô nhập tháng 12" | Tồn = 10; đúng 1 dòng `stock_movements` loại `import`, đúng người thao tác và ghi chú | TĐ | `Admin/InventoryPageTest › nhập kho nhanh cộng tồn nguyên tử và ghi đúng một dòng nhật ký kho` | Đạt (TĐ)\* |
+| TC-KHO-09 | QT-02 | Số lượng trống, 0, -5, 100001, chữ; ghi chú > 255 ký tự; loại bìa không tồn tại | Bị chặn, tồn kho và nhật ký kho không đổi | TĐ | `Admin/InventoryPageTest › số lượng nhập kho không hợp lệ…` (5 trường hợp), `› ghi chú nhập kho dài quá 255 ký tự…`, `› nhập kho cho loại bìa không tồn tại…` | Đạt (TĐ)\* |
+| TC-KHO-10 | NFR-SEC-05 | Khách hàng gọi thẳng action lưu ngưỡng / nhập kho qua Livewire | 403, dữ liệu không đổi | TĐ | `Admin/InventoryPageTest › khách hàng không gọi được thao tác lưu ngưỡng…`, `› khách hàng không nhập kho được…` | Đạt (TĐ)\* |
+| TC-KHO-11 | QT-02 | Có nhập kho, bán hàng (kèm đơn), điều chỉnh không người thao tác; có hơn 20 biến động | Lịch sử 20 dòng mới nhất: đúng loại, dấu +/-, người thao tác hoặc "Hệ thống", mã đơn có link | TĐ | `Admin/InventoryPageTest › lịch sử kho hiện đúng loại…`, `› lịch sử kho chỉ hiện 20 biến động gần nhất` | Đạt (TĐ)\* |
+| TC-KHO-12 | NFR-SEC-03 | Ghi chú nhập kho chứa `<script>` | Hiển thị dạng chữ, không chạy | TĐ | `Admin/InventoryPageTest › ghi chú trong lịch sử kho được escape, không chạy được mã` | Đạt (TĐ)\* |
+| TC-KHO-13 | NFR-PERF-02 | Lịch sử có nhiều dòng (sách, loại bìa, người, đơn khác nhau) | Số truy vấn không tăng theo số dòng (không N+1) | TĐ | `Admin/InventoryPageTest › số truy vấn của trang tồn kho không tăng theo số dòng lịch sử (không N+1)` | Đạt (TĐ)\* |
+| TC-KHO-14 | QT-02 | Mở `/admin/inventory` ở theme tối, bấm EN/VI, mở modal Nhập kho | Chữ đọc rõ, dịch đủ; luôn chỉ một nút đỏ đô | TĐ+TC | `Admin/InventoryPageTest › màn hình luôn chỉ có một nút chính đỏ đô…` (phần nút) | Chưa chạy (TC) |
+
+\* Pass trên máy và CI của PR QT-02; cập nhật vào [TEST_EXECUTION_REPORT.md](TEST_EXECUTION_REPORT.md) ở lần chạy báo cáo tiếp theo.
 
 ## 9. SP-01..04: Hiển thị sản phẩm và đánh giá
 
@@ -207,16 +230,17 @@ php artisan test tests/Feature/Auth             # đăng nhập, phân quyền
 | 3. Hồ sơ và tài khoản (TK-04) | 9 | 9 | 0 | 0 |
 | 4. Sổ địa chỉ (TK-05) | 7 | 7 | 0 | 0 |
 | 5. Lịch sử đơn (DH-03) | 5 | 5 | 0 | 0 |
-| 6. Quản lý đơn (QT-01) | 12 | 10 | 2 | 0 |
+| 6. Quản lý đơn (QT-01) | 12 | 11 | 1 | 0 |
 | 7. Quản lý danh mục (SP-05) | 10 | 10 | 0 | 0 |
 | 8. Quản lý sách (SP-06/07) | 6 | 6 | 0 | 0 |
+| 8b. Trang Tồn kho (QT-02) | 14 | 13 | 1 | 0 |
 | 9. Hiển thị và đánh giá | 9 | 9 | 0 | 0 |
 | 10. Wishlist | 5 | 4 | 1 | 0 |
 | 11. URL và đa ngôn ngữ | 4 | 4 | 0 | 0 |
 | 12. Bảo mật | 6 | 4 | 2 | 0 |
 | 13. Giao diện thủ công | 4 | 0 | 4 | 0 |
-| **Tổng** | **99** | **90** | **9** | **0** |
+| **Tổng** | **113** | **104** | **9** | **0** |
 
 **Việc còn lại:** người kiểm thử chạy 9 ca `Chưa chạy (TC)` trên máy (dữ liệu `migrate:fresh --seed`), điền kết quả, và ghi lỗi mới vào [BUG_REPORT.md](BUG_REPORT.md).
 
-**Chưa có chức năng để kiểm thử:** trang lịch sử kho (QT-02, route `admin.stock.index`) và QT-04 (quản lý khách hàng, mức Could).
+**Chưa có chức năng để kiểm thử:** QT-04 (quản lý khách hàng, mức Could). Trang lịch sử kho của QT-02 nay là trang Tồn kho (`admin.inventory.index`), xem mục 8b.
