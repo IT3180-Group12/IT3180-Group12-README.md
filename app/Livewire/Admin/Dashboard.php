@@ -42,7 +42,7 @@ class Dashboard extends Component
             'recentOrders' => Order::query()->latest('id')->limit(5)->get(),
             'lowStockCovers' => BookCover::query()
                 ->with('book')
-                ->where('stock', '<=', BookCover::LOW_STOCK_THRESHOLD)
+                ->where('stock', '<=', BookCover::lowStockThreshold())
                 ->orderBy('stock')
                 ->limit(5)
                 ->get(),

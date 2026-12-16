@@ -1,8 +1,11 @@
 <?php
 
+use App\Livewire\Admin\Dashboard as AdminDashboard;
 use App\Models\Book;
 use App\Models\BookCover;
 use App\Models\Setting;
+use App\Models\User;
+use Livewire\Livewire;
 
 test('ngưỡng sắp hết hàng mặc định sau khi migrate là 5', function (): void {
     expect(BookCover::lowStockThreshold())->toBe(5);
@@ -61,4 +64,21 @@ test('trang chi tiết sách cảnh báo sắp hết theo ngưỡng Admin cấu 
     Setting::set('low_stock_threshold', 10);
 
     $this->get(route('books.show', $book->slug))->assertSee('Chỉ còn 8 cuốn');
+});
+
+test('trang Tổng quan admin liệt kê loại bìa sắp hết theo ngưỡng Admin cấu hình', function (): void {
+    $admin = User::factory()->admin()->create();
+    Book::factory()->create(['title' => 'Sách còn tám cuốn', 'stock' => 8]);
+
+    Livewire::actingAs($admin)
+        ->test(AdminDashboard::class)
+        ->assertDontSee('Sách còn tám cuốn')
+        ->assertSee(__('All books are well stocked.'));
+
+    Setting::set('low_stock_threshold', 10);
+
+    Livewire::actingAs($admin)
+        ->test(AdminDashboard::class)
+        ->assertSee('Sách còn tám cuốn')
+        ->assertSee('Chỉ còn 8 cuốn');
 });
