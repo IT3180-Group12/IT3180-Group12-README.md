@@ -30,11 +30,16 @@
                     class="w-32 rounded-lg border border-ink-muted/40 bg-paper px-3 py-2 text-sm text-ink focus:border-navy focus:outline-none"
                 >
             </div>
+            {{-- Mỗi màn hình một nút đỏ đô: khi modal nhập kho mở thì nút này chuyển thành nút phụ --}}
             <button
                 type="submit"
                 wire:loading.attr="disabled"
                 wire:target="saveThreshold"
-                class="cursor-pointer rounded-lg bg-brand px-4 py-2 text-sm font-medium text-on-brand transition hover:bg-brand-hover disabled:cursor-not-allowed disabled:opacity-50"
+                @class([
+                    'cursor-pointer rounded-lg px-4 py-2 text-sm font-medium transition disabled:cursor-not-allowed disabled:opacity-50',
+                    'bg-brand text-on-brand hover:bg-brand-hover' => ! $showImportModal,
+                    'border border-line bg-paper text-ink hover:bg-surface' => $showImportModal,
+                ])
             >
                 {{ __('Save threshold') }}
             </button>
@@ -97,6 +102,7 @@
                             <th scope="col" class="px-3 py-3">{{ __('Cover type') }}</th>
                             <th scope="col" class="px-3 py-3 text-right">{{ __('Unit price') }}</th>
                             <th scope="col" class="px-3 py-3 text-center">{{ __('Stock') }}</th>
+                            <th scope="col" class="px-5 py-3 text-right">{{ __('Actions') }}</th>
                         </tr>
                     </thead>
                     <tbody class="divide-y divide-line">
@@ -118,6 +124,12 @@
                                         <span class="rounded-full border border-warning/30 px-2 py-0.5 text-xs font-semibold text-warning">{{ __('Low stock (:count)', ['count' => $cover->stock]) }}</span>
                                     @endif
                                 </td>
+                                <td class="whitespace-nowrap px-5 py-3 text-right">
+                                    <button type="button" wire:click="openImport({{ $cover->id }})"
+                                            class="cursor-pointer rounded-lg border border-line bg-paper px-3 py-1.5 text-xs font-medium text-ink transition hover:bg-surface">
+                                        {{ __('Import stock') }}
+                                    </button>
+                                </td>
                             </tr>
                         @endforeach
                     </tbody>
@@ -129,4 +141,77 @@
             </div>
         @endif
     </section>
+
+    {{-- Modal nhập kho nhanh: cộng tồn nguyên tử qua BookCoverService::adjustStock() --}}
+    @if ($showImportModal && $importingCover)
+        <div
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="inventory-import-title"
+            wire:keydown.escape.window="closeImport"
+            class="fixed inset-0 z-50 flex items-center justify-center bg-night/50 p-4 sm:p-6"
+        >
+            <div class="flex max-h-[calc(100vh-2rem)] w-full max-w-md flex-col overflow-hidden rounded-xl border border-line bg-paper shadow-xl">
+                <div class="flex shrink-0 items-start justify-between gap-4 border-b border-line px-6 py-4">
+                    <div>
+                        <h2 id="inventory-import-title" class="text-lg font-bold text-ink">{{ __('Import stock') }}</h2>
+                        <p class="mt-0.5 text-sm font-medium text-navy">{{ $importingCover->book?->title }}</p>
+                        <p class="text-xs text-ink-muted">
+                            {{ $importingCover->coverLabel() }} · {{ __('Current stock: :count', ['count' => $importingCover->stock]) }}
+                        </p>
+                    </div>
+                    <button type="button" wire:click="closeImport" aria-label="{{ __('Close') }}"
+                            class="cursor-pointer rounded-md p-1 text-ink-muted transition hover:bg-surface hover:text-ink">
+                        <svg xmlns="http://www.w3.org/2000/svg" class="size-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18 18 6M6 6l12 12" />
+                        </svg>
+                    </button>
+                </div>
+
+                <form wire:submit="importStock" class="flex min-h-0 flex-1 flex-col">
+                    <div class="min-h-0 flex-1 space-y-4 overflow-y-auto px-6 py-5">
+                        @error('importCoverId')
+                            <p class="text-xs text-danger" role="alert">{{ $message }}</p>
+                        @enderror
+
+                        <div>
+                            <label for="inventory-import-quantity" class="block text-sm font-medium text-ink">
+                                {{ __('Additional quantity to import') }} *
+                            </label>
+                            <input id="inventory-import-quantity" type="number" min="1" max="100000" step="1" inputmode="numeric"
+                                   wire:model="importQuantity"
+                                   class="mt-1 w-full rounded-lg border border-ink-muted/40 bg-surface px-3 py-2 text-sm text-ink focus:border-navy focus:outline-none">
+                            <p class="mt-1 text-xs text-ink-muted">{{ __('Quantity will be atomically added to the selected cover variant.') }}</p>
+                            @error('importQuantity')
+                                <p class="mt-1 text-xs text-danger" role="alert">{{ $message }}</p>
+                            @enderror
+                        </div>
+
+                        <div>
+                            <label for="inventory-import-note" class="block text-sm font-medium text-ink">{{ __('Import note') }}</label>
+                            <input id="inventory-import-note" type="text" maxlength="255"
+                                   wire:model="importNote"
+                                   placeholder="{{ __('e.g., Restock batch from distributor') }}"
+                                   class="mt-1 w-full rounded-lg border border-ink-muted/40 bg-surface px-3 py-2 text-sm text-ink placeholder:text-ink-muted focus:border-navy focus:outline-none">
+                            @error('importNote')
+                                <p class="mt-1 text-xs text-danger" role="alert">{{ $message }}</p>
+                            @enderror
+                        </div>
+                    </div>
+
+                    <div class="flex shrink-0 items-center justify-end gap-2.5 border-t border-line bg-paper px-6 py-4">
+                        <button type="button" wire:click="closeImport"
+                                class="cursor-pointer rounded-lg border border-line bg-surface px-4 py-2 text-sm font-medium text-ink transition hover:bg-paper">
+                            {{ __('Cancel') }}
+                        </button>
+                        <button type="submit" wire:loading.attr="disabled" wire:target="importStock"
+                                class="cursor-pointer rounded-lg bg-brand px-4 py-2 text-sm font-medium text-on-brand transition hover:bg-brand-hover disabled:cursor-not-allowed disabled:opacity-50">
+                            <span wire:loading.remove wire:target="importStock">{{ __('Confirm stock import') }}</span>
+                            <span wire:loading wire:target="importStock">{{ __('Processing...') }}</span>
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    @endif
 </div>

@@ -4,6 +4,7 @@ use App\Livewire\Admin\Inventory\Index as InventoryIndex;
 use App\Models\Book;
 use App\Models\BookCover;
 use App\Models\Setting;
+use App\Models\StockMovement;
 use App\Models\User;
 use Livewire\Livewire;
 
@@ -148,4 +149,116 @@ test('loại bìa của sách đang ẩn vẫn được liệt kê kèm nhãn Đ
         ->test(InventoryIndex::class)
         ->assertSee('Sách đang ẩn sắp hết')
         ->assertSee('Đang ẩn');
+});
+
+// ---------- Nhập kho nhanh ----------
+
+test('nhập kho nhanh cộng tồn nguyên tử và ghi đúng một dòng nhật ký kho', function (): void {
+    $book = Book::factory()->create(['title' => 'Sách cần nhập thêm', 'stock' => 3]);
+    $cover = $book->covers()->firstOrFail();
+
+    Livewire::actingAs($this->admin)
+        ->test(InventoryIndex::class)
+        ->call('openImport', $cover->id)
+        ->assertSet('showImportModal', true)
+        ->assertSee('Tồn hiện tại: 3')
+        ->set('importQuantity', '7')
+        ->set('importNote', 'Lô nhập tháng 12')
+        ->call('importStock')
+        ->assertHasNoErrors()
+        ->assertSet('showImportModal', false)
+        ->assertSee(__('Imported +:qty for ":title" (:cover). Current stock: :stock.', [
+            'qty' => 7,
+            'title' => 'Sách cần nhập thêm',
+            'cover' => $cover->coverLabel(),
+            'stock' => 10,
+        ]))
+        ->assertViewHas('covers', fn ($covers): bool => ! $covers->contains('id', $cover->id));
+
+    expect($cover->refresh()->stock)->toBe(10)
+        ->and(StockMovement::query()->where('book_cover_id', $cover->id)->count())->toBe(1);
+
+    $movement = StockMovement::query()->where('book_cover_id', $cover->id)->firstOrFail();
+    expect($movement->type)->toBe('import')
+        ->and($movement->quantity_change)->toBe(7)
+        ->and($movement->user_id)->toBe($this->admin->id)
+        ->and($movement->order_id)->toBeNull()
+        ->and($movement->note)->toBe('Lô nhập tháng 12');
+});
+
+test('số lượng nhập kho không hợp lệ bị chặn, tồn kho không đổi', function (string $invalid): void {
+    $cover = Book::factory()->create(['stock' => 3])->covers()->firstOrFail();
+
+    Livewire::actingAs($this->admin)
+        ->test(InventoryIndex::class)
+        ->call('openImport', $cover->id)
+        ->set('importQuantity', $invalid)
+        ->call('importStock')
+        ->assertHasErrors(['importQuantity'])
+        ->assertSet('showImportModal', true);
+
+    expect($cover->refresh()->stock)->toBe(3)
+        ->and(StockMovement::query()->count())->toBe(0);
+})->with([
+    'để trống' => [''],
+    'số 0' => ['0'],
+    'số âm' => ['-5'],
+    'vượt quá 100000' => ['100001'],
+    'chữ' => ['abc'],
+]);
+
+test('ghi chú nhập kho dài quá 255 ký tự bị chặn', function (): void {
+    $cover = Book::factory()->create(['stock' => 3])->covers()->firstOrFail();
+
+    Livewire::actingAs($this->admin)
+        ->test(InventoryIndex::class)
+        ->call('openImport', $cover->id)
+        ->set('importNote', str_repeat('a', 256))
+        ->call('importStock')
+        ->assertHasErrors(['importNote']);
+
+    expect($cover->refresh()->stock)->toBe(3);
+});
+
+test('nhập kho cho loại bìa không tồn tại thì báo lỗi, không mở modal', function (): void {
+    Livewire::actingAs($this->admin)
+        ->test(InventoryIndex::class)
+        ->call('openImport', 999999)
+        ->assertSet('showImportModal', false)
+        ->assertSet('feedbackType', 'error')
+        ->set('importCoverId', 999999)
+        ->call('importStock')
+        ->assertHasErrors(['importCoverId']);
+
+    expect(StockMovement::query()->count())->toBe(0);
+});
+
+test('khách hàng không nhập kho được dù gửi request trực tiếp', function (): void {
+    $cover = Book::factory()->create(['stock' => 3])->covers()->firstOrFail();
+    $component = Livewire::actingAs($this->admin)
+        ->test(InventoryIndex::class)
+        ->call('openImport', $cover->id);
+
+    $this->actingAs(User::factory()->create());
+
+    $component->set('importQuantity', '50')
+        ->call('importStock')
+        ->assertForbidden();
+
+    expect($cover->refresh()->stock)->toBe(3)
+        ->and(StockMovement::query()->count())->toBe(0);
+});
+
+test('màn hình luôn chỉ có một nút chính đỏ đô, kể cả khi mở modal nhập kho', function (): void {
+    $cover = Book::factory()->create(['stock' => 3])->covers()->firstOrFail();
+
+    // Đếm phần tử có class bg-brand đứng riêng (không tính hover:bg-brand-hover)
+    $brandButtons = fn (string $html): int => preg_match_all('/class="[^"]*(?<![\w:-])bg-brand(?![\w-])[^"]*"/', $html);
+
+    $component = Livewire::actingAs($this->admin)->test(InventoryIndex::class);
+    expect($brandButtons($component->html()))->toBe(1)
+        ->and($component->html())->toContain(__('Save threshold'));
+
+    $component->call('openImport', $cover->id);
+    expect($brandButtons($component->html()))->toBe(1);
 });
