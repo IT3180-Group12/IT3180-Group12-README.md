@@ -3,9 +3,11 @@
 use App\Livewire\Admin\Inventory\Index as InventoryIndex;
 use App\Models\Book;
 use App\Models\BookCover;
+use App\Models\Order;
 use App\Models\Setting;
 use App\Models\StockMovement;
 use App\Models\User;
+use Illuminate\Support\Facades\DB;
 use Livewire\Livewire;
 
 beforeEach(function (): void {
@@ -261,4 +263,114 @@ test('màn hình luôn chỉ có một nút chính đỏ đô, kể cả khi m�
 
     $component->call('openImport', $cover->id);
     expect($brandButtons($component->html()))->toBe(1);
+});
+
+// ---------- Lịch sử biến động kho ----------
+
+function inventoryTestOrder(string $code): Order
+{
+    return Order::query()->create([
+        'code' => $code,
+        'user_id' => User::factory()->create()->id,
+        'recipient_name' => 'Khách thử kho',
+        'phone' => '0900000001',
+        'shipping_address' => 'Hà Nội',
+        'subtotal' => 100000,
+        'shipping_fee' => 30000,
+        'total' => 130000,
+        'payment_method' => Order::PAYMENT_COD,
+        'payment_status' => Order::PAYMENT_STATUS_UNPAID,
+        'status' => Order::STATUS_PENDING,
+    ]);
+}
+
+test('lịch sử kho hiện đúng loại, dấu số lượng, người thao tác và mã đơn', function (): void {
+    $book = Book::factory()->create(['title' => 'Sách có biến động kho', 'stock' => 50]);
+    $cover = $book->covers()->firstOrFail();
+    $order = inventoryTestOrder('BS2612160001');
+
+    StockMovement::query()->create(['book_cover_id' => $cover->id, 'type' => 'import', 'quantity_change' => 10, 'user_id' => $this->admin->id, 'note' => 'Lô nhập A']);
+    StockMovement::query()->create(['book_cover_id' => $cover->id, 'type' => 'sale', 'quantity_change' => -2, 'order_id' => $order->id]);
+    StockMovement::query()->create(['book_cover_id' => $cover->id, 'type' => 'adjust', 'quantity_change' => -1]);
+
+    Livewire::actingAs($this->admin)
+        ->test(InventoryIndex::class)
+        ->assertSee(__('Recent stock movements'))
+        ->assertSee('Sách có biến động kho')
+        // Mới nhất lên đầu: điều chỉnh -1, bán hàng -2, nhập kho +10
+        ->assertSeeInOrder([__('Adjustment'), '-1', __('System'), __('Sale'), '-2', 'BS2612160001', __('Import'), '+10', $this->admin->name, 'Lô nhập A'])
+        ->assertSeeHtml('href="'.route('admin.orders.show', $order).'"');
+});
+
+test('lịch sử kho sắp theo thời gian xảy ra, không theo thứ tự ghi vào CSDL', function (): void {
+    $cover = Book::factory()->create(['stock' => 50])->covers()->firstOrFail();
+    $newer = StockMovement::query()->create(['book_cover_id' => $cover->id, 'type' => 'import', 'quantity_change' => 1, 'note' => 'xay-ra-hom-nay']);
+    $older = StockMovement::query()->create(['book_cover_id' => $cover->id, 'type' => 'import', 'quantity_change' => 1, 'note' => 'xay-ra-hom-qua']);
+    $older->forceFill(['created_at' => now()->subDay()])->save();
+
+    Livewire::actingAs($this->admin)
+        ->test(InventoryIndex::class)
+        ->assertSeeInOrder(['xay-ra-hom-nay', 'xay-ra-hom-qua']);
+
+    expect($older->id)->toBeGreaterThan($newer->id);
+});
+
+test('ghi chú trong lịch sử kho được escape, không chạy được mã', function (): void {
+    $cover = Book::factory()->create(['stock' => 50])->covers()->firstOrFail();
+    StockMovement::query()->create(['book_cover_id' => $cover->id, 'type' => 'import', 'quantity_change' => 1, 'note' => '<script>alert(1)</script>']);
+
+    Livewire::actingAs($this->admin)
+        ->test(InventoryIndex::class)
+        ->assertDontSeeHtml('<script>alert(1)</script>')
+        ->assertSeeHtml('&lt;script&gt;alert(1)&lt;/script&gt;');
+});
+
+test('lịch sử kho chỉ hiện 20 biến động gần nhất', function (): void {
+    $cover = Book::factory()->create(['stock' => 50])->covers()->firstOrFail();
+    StockMovement::query()->create(['book_cover_id' => $cover->id, 'type' => 'import', 'quantity_change' => 1, 'note' => 'ghi-chu-cu-nhat']);
+    foreach (range(1, 20) as $i) {
+        StockMovement::query()->create(['book_cover_id' => $cover->id, 'type' => 'import', 'quantity_change' => 1, 'note' => 'ghi-chu-moi-'.$i]);
+    }
+
+    Livewire::actingAs($this->admin)
+        ->test(InventoryIndex::class)
+        ->assertViewHas('recentMovements', fn ($movements): bool => $movements->count() === 20)
+        ->assertSee('ghi-chu-moi-20')
+        ->assertDontSee('ghi-chu-cu-nhat');
+});
+
+test('số truy vấn của trang tồn kho không tăng theo số dòng lịch sử (không N+1)', function (): void {
+    $countQueries = function (): int {
+        DB::flushQueryLog();
+        DB::enableQueryLog();
+        Livewire::actingAs($this->admin)->test(InventoryIndex::class);
+        $count = count(DB::getQueryLog());
+        DB::disableQueryLog();
+
+        return $count;
+    };
+
+    $sequence = 0;
+    $createMovements = function (int $count) use (&$sequence): void {
+        foreach (range(1, $count) as $i) {
+            $sequence++;
+            $book = Book::factory()->create(['stock' => 50]);
+            StockMovement::query()->create([
+                'book_cover_id' => $book->covers()->firstOrFail()->id,
+                'type' => 'sale',
+                'quantity_change' => -1,
+                'order_id' => inventoryTestOrder('BS26121699'.str_pad((string) $sequence, 2, '0', STR_PAD_LEFT))->id,
+                'user_id' => User::factory()->create()->id,
+            ]);
+        }
+    };
+
+    $createMovements(2);
+    $countQueries(); // làm nóng cache settings để hai lần đếm cùng điều kiện
+    $fewRows = $countQueries();
+
+    $createMovements(13);
+    $manyRows = $countQueries();
+
+    expect($manyRows)->toBe($fewRows);
 });

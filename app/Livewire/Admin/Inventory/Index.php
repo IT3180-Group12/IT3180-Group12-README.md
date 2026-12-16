@@ -5,6 +5,7 @@ namespace App\Livewire\Admin\Inventory;
 use App\Models\Book;
 use App\Models\BookCover;
 use App\Models\Setting;
+use App\Models\StockMovement;
 use App\Services\BookCoverService;
 use Illuminate\Contracts\View\View;
 use Illuminate\Database\Eloquent\Builder;
@@ -28,6 +29,9 @@ class Index extends Component
 
     /** Giới hạn trên của ngưỡng sắp hết để tránh nhập nhầm số quá lớn. */
     public const MAX_LOW_STOCK_THRESHOLD = 1000;
+
+    /** Số dòng lịch sử biến động kho gần nhất hiển thị trên trang. */
+    public const RECENT_MOVEMENTS_LIMIT = 20;
 
     /**
      * Bộ lọc nhanh: attention = cần nhập (sắp hết + hết hàng), low_stock = sắp hết, out_of_stock = hết hàng.
@@ -197,8 +201,18 @@ class Index extends Component
             ? BookCover::query()->with('book')->find($this->importCoverId)
             : null;
 
+        // Lịch sử biến động kho gần nhất (nhập kho, bán hàng, hoàn kho...) theo thời gian xảy ra,
+        // cùng thời điểm thì dòng ghi sau lên trước; nạp sẵn quan hệ để tránh N+1
+        $recentMovements = StockMovement::query()
+            ->with(['book', 'bookCover', 'user', 'order'])
+            ->orderByDesc('created_at')
+            ->orderByDesc('id')
+            ->limit(self::RECENT_MOVEMENTS_LIMIT)
+            ->get();
+
         return view('livewire.admin.inventory.index', [
             'lowStockThreshold' => $threshold,
+            'recentMovements' => $recentMovements,
             'importingCover' => $importingCover,
             'covers' => $covers,
             'lowStockCount' => $lowStockCount,

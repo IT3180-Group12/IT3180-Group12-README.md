@@ -142,6 +142,65 @@
         @endif
     </section>
 
+    {{-- Lịch sử biến động kho gần nhất để Admin theo dõi tập trung --}}
+    <section class="overflow-hidden rounded-xl border border-line bg-surface" aria-labelledby="stock-movements-heading">
+        <div class="border-b border-line px-5 py-4">
+            <h2 id="stock-movements-heading" class="font-semibold text-ink">{{ __('Recent stock movements') }}</h2>
+            <p class="mt-0.5 text-xs text-ink-muted">
+                {{ __('Showing the :count most recent movements.', ['count' => \App\Livewire\Admin\Inventory\Index::RECENT_MOVEMENTS_LIMIT]) }}
+            </p>
+        </div>
+
+        @if ($recentMovements->isEmpty())
+            <p class="px-5 py-8 text-center text-sm text-ink-muted">{{ __('No stock movements yet.') }}</p>
+        @else
+            <div class="overflow-x-auto">
+                <table class="w-full text-sm">
+                    <thead class="border-b border-line text-left text-xs font-medium uppercase tracking-wide text-ink-muted">
+                        <tr>
+                            <th scope="col" class="px-5 py-3">{{ __('Time') }}</th>
+                            <th scope="col" class="px-3 py-3">{{ __('Book') }}</th>
+                            <th scope="col" class="px-3 py-3">{{ __('Movement type') }}</th>
+                            <th scope="col" class="px-3 py-3 text-right">{{ __('Change') }}</th>
+                            <th scope="col" class="px-3 py-3">{{ __('Performed by') }}</th>
+                            <th scope="col" class="px-3 py-3">{{ __('Order code') }}</th>
+                            <th scope="col" class="px-5 py-3">{{ __('Note') }}</th>
+                        </tr>
+                    </thead>
+                    <tbody class="divide-y divide-line">
+                        @foreach ($recentMovements as $movement)
+                            <tr wire:key="stock-movement-{{ $movement->id }}">
+                                <td class="whitespace-nowrap px-5 py-3 text-ink-muted">{{ $movement->created_at?->format('d/m/Y H:i') }}</td>
+                                <td class="px-3 py-3">
+                                    <p class="font-medium text-ink">{{ $movement->book?->title ?? '—' }}</p>
+                                    <p class="text-xs text-ink-muted">{{ $movement->bookCover?->coverLabel() ?? '—' }}</p>
+                                </td>
+                                <td class="whitespace-nowrap px-3 py-3 text-ink">{{ $movement->typeLabel() }}</td>
+                                {{-- Dấu +/− là chữ, màu chỉ để nhấn mạnh --}}
+                                <td @class([
+                                    'whitespace-nowrap px-3 py-3 text-right font-semibold tabular-nums',
+                                    'text-success' => $movement->quantity_change >= 0,
+                                    'text-danger' => $movement->quantity_change < 0,
+                                ])>
+                                    {{ $movement->quantity_change > 0 ? '+'.$movement->quantity_change : $movement->quantity_change }}
+                                </td>
+                                <td class="whitespace-nowrap px-3 py-3 text-ink-muted">{{ $movement->user?->name ?? __('System') }}</td>
+                                <td class="whitespace-nowrap px-3 py-3">
+                                    @if ($movement->order)
+                                        <a href="{{ route('admin.orders.show', $movement->order) }}" class="font-medium text-navy hover:underline">{{ $movement->order->code }}</a>
+                                    @else
+                                        <span class="text-ink-muted">—</span>
+                                    @endif
+                                </td>
+                                <td class="max-w-xs px-5 py-3 text-ink-muted">{{ $movement->note ?? '—' }}</td>
+                            </tr>
+                        @endforeach
+                    </tbody>
+                </table>
+            </div>
+        @endif
+    </section>
+
     {{-- Modal nhập kho nhanh: cộng tồn nguyên tử qua BookCoverService::adjustStock() --}}
     @if ($showImportModal && $importingCover)
         <div

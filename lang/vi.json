@@ -696,5 +696,11 @@
     "Cover variants to restock": "Loại bìa cần nhập thêm",
     "Needs restocking": "Cần nhập",
     "No cover variants match this filter.": "Không có loại bìa nào khớp bộ lọc này.",
-    "Could not import stock. Please try again.": "Không nhập kho được. Vui lòng thử lại."
+    "Could not import stock. Please try again.": "Không nhập kho được. Vui lòng thử lại.",
+    "Showing the :count most recent movements.": "Hiển thị :count biến động gần nhất.",
+    "Time": "Thời gian",
+    "Movement type": "Loại biến động",
+    "Change": "Thay đổi",
+    "Performed by": "Người thao tác",
+    "Order code": "Mã đơn"
 }
