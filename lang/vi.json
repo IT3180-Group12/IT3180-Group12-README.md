@@ -681,5 +681,14 @@
     "Name must be between 2 and 100 characters.": "Họ tên phải từ 2 đến 100 ký tự.",
     "Too many attempts. Please try again in :seconds seconds.": "Thử quá nhiều lần. Vui lòng thử lại sau :seconds giây.",
     "Inventory management": "Quản lý tồn kho",
-    "Monitor stock levels, restock cover variants and review recent stock movements.": "Theo dõi tồn kho, nhập thêm hàng cho từng loại bìa và xem lịch sử biến động kho."
+    "Monitor stock levels, restock cover variants and review recent stock movements.": "Theo dõi tồn kho, nhập thêm hàng cho từng loại bìa và xem lịch sử biến động kho.",
+    "Low-stock warning threshold": "Ngưỡng cảnh báo sắp hết hàng",
+    "Cover variants with 1 to :count copies left are marked \"Low stock\" on the store, cart and admin pages.": "Loại bìa còn từ 1 đến :count cuốn được đánh dấu \"Sắp hết hàng\" trên trang cửa hàng, giỏ hàng và trang quản trị.",
+    "Threshold (copies)": "Ngưỡng (cuốn)",
+    "Save threshold": "Lưu ngưỡng",
+    "Please enter the low-stock threshold.": "Vui lòng nhập ngưỡng sắp hết hàng.",
+    "The low-stock threshold must be a whole number.": "Ngưỡng sắp hết hàng phải là số nguyên.",
+    "The low-stock threshold must be at least :min.": "Ngưỡng sắp hết hàng phải từ :min trở lên.",
+    "The low-stock threshold may not exceed :max.": "Ngưỡng sắp hết hàng không được vượt quá :max.",
+    "Low-stock threshold updated to :count.": "Đã cập nhật ngưỡng sắp hết hàng thành :count."
 }
