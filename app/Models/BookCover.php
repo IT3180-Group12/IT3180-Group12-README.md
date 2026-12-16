@@ -25,9 +25,6 @@ class BookCover extends Model
         self::COVER_HARDCOVER,
     ];
 
-    /** Ngưỡng cảnh báo sắp hết theo BR-17. */
-    public const LOW_STOCK_THRESHOLD = 5;
-
     protected $fillable = [
         'book_id',
         'cover_type',
