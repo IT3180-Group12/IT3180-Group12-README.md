@@ -1,5 +1,6 @@
 <?php
 
+use App\Models\Book;
 use App\Models\BookCover;
 use App\Models\Setting;
 
@@ -32,3 +33,32 @@ test('giá trị cấu hình không hợp lệ thì bỏ qua và dùng ngưỡng
     'số thập phân' => ['7.5'],
     'chuỗi rỗng' => [''],
 ]);
+
+test('isLowStock và scope lowStock dùng ngưỡng Admin cấu hình', function (): void {
+    Setting::set('low_stock_threshold', 10);
+
+    $book = Book::factory()->create(['stock' => 8]);
+    $cover = $book->covers()->firstOrFail();
+    $healthy = Book::factory()->create(['stock' => 11])->covers()->firstOrFail();
+
+    expect($cover->isLowStock())->toBeTrue()
+        ->and($cover->stockStatus())->toBe('low_stock')
+        ->and($healthy->isLowStock())->toBeFalse()
+        ->and(BookCover::query()->lowStock()->pluck('id')->all())->toBe([$cover->id]);
+
+    Setting::set('low_stock_threshold', 5);
+
+    expect($cover->isLowStock())->toBeFalse()
+        ->and($cover->stockStatus())->toBe('in_stock')
+        ->and(BookCover::query()->lowStock()->count())->toBe(0);
+});
+
+test('trang chi tiết sách cảnh báo sắp hết theo ngưỡng Admin cấu hình', function (): void {
+    $book = Book::factory()->create(['slug' => 'nguong-tuy-chinh', 'stock' => 8]);
+
+    $this->get(route('books.show', $book->slug))->assertDontSee('Chỉ còn 8 cuốn');
+
+    Setting::set('low_stock_threshold', 10);
+
+    $this->get(route('books.show', $book->slug))->assertSee('Chỉ còn 8 cuốn');
+});

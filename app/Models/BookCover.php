@@ -167,7 +167,7 @@ class BookCover extends Model
 
     public function isLowStock(): bool
     {
-        return $this->stock > 0 && $this->stock <= self::LOW_STOCK_THRESHOLD;
+        return $this->stock > 0 && $this->stock <= self::lowStockThreshold();
     }
 
     public function stockStatus(): string
@@ -207,7 +207,7 @@ class BookCover extends Model
     public function scopeLowStock(Builder $query): void
     {
         $query->where('stock', '>', 0)
-            ->where('stock', '<=', self::LOW_STOCK_THRESHOLD);
+            ->where('stock', '<=', self::lowStockThreshold());
     }
 
     /**
