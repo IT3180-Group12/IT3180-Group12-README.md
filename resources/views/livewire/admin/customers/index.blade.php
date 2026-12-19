@@ -11,17 +11,17 @@
     <div class="grid gap-4 sm:grid-cols-3">
         <div class="rounded-2xl border border-line bg-surface p-5">
             <p class="text-sm text-ink-muted">{{ __('Total customers') }}</p>
-            <p class="mt-2 text-2xl font-bold text-ink">{{ number_format($stats['total']) }}</p>
+            <p class="mt-2 text-2xl font-bold text-ink">{{ number_format($stats['total'], 0, ',', '.') }}</p>
         </div>
 
         <div class="rounded-2xl border border-line bg-surface p-5">
             <p class="text-sm text-ink-muted">{{ __('Customers with orders') }}</p>
-            <p class="mt-2 text-2xl font-bold text-navy">{{ number_format($stats['with_orders']) }}</p>
+            <p class="mt-2 text-2xl font-bold text-navy">{{ number_format($stats['with_orders'], 0, ',', '.') }}</p>
         </div>
 
         <div class="rounded-2xl border border-line bg-surface p-5">
             <p class="text-sm text-ink-muted">{{ __('New this month') }}</p>
-            <p class="mt-2 text-2xl font-bold text-success">{{ number_format($stats['new_this_month']) }}</p>
+            <p class="mt-2 text-2xl font-bold text-success">{{ number_format($stats['new_this_month'], 0, ',', '.') }}</p>
         </div>
     </div>
 
@@ -122,7 +122,13 @@
 
     {{-- Khung chi tiết chỉ đọc + lịch sử đơn --}}
     @if ($selectedCustomer)
-        <div class="fixed inset-0 z-50 flex items-center justify-center bg-night/60 p-4" wire:click.self="closeCustomer">
+        <div
+            role="dialog"
+            aria-modal="true"
+            wire:keydown.escape.window="closeCustomer"
+            class="fixed inset-0 z-50 flex items-center justify-center bg-night/60 p-4"
+            wire:click.self="closeCustomer"
+        >
             <div class="max-h-[85vh] w-full max-w-2xl overflow-y-auto rounded-2xl border border-line bg-surface p-6 text-ink">
                 <div class="flex items-start justify-between gap-4 border-b border-line pb-4">
                     <div>

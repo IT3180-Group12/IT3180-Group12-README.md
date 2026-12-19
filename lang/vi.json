@@ -313,6 +313,7 @@
     "In Progress / Shipping": "Đang xử lý / Đang giao",
     "Search order code, customer...": "Tìm mã đơn, tên khách hàng...",
     "Order Code": "Mã đơn",
+    "Customer": "Khách hàng",
     "Items": "Số lượng",
     "Merchandise Subtotal": "Tiền hàng",
     "Total (incl. shipping)": "Tổng thanh toán",
@@ -701,6 +702,7 @@
     "Movement type": "Loại biến động",
     "Change": "Thay đổi",
     "Performed by": "Người thao tác",
+    "Order code": "Mã đơn",
     "Showing": "Hiển thị",
     "to": "đến",
     "of": "trong tổng số",
@@ -714,14 +716,12 @@
     "Search by name, email, or phone": "Tìm theo tên, email hoặc số điện thoại",
     "Has orders": "Đã mua hàng",
     "No orders": "Chưa có đơn",
-    "Customer": "Khách hàng",
     "Phone": "Số điện thoại",
     "Registered at": "Ngày đăng ký",
     "Total spent": "Tổng đã mua",
     "View details": "Xem chi tiết",
     "No customers found.": "Không tìm thấy khách hàng nào.",
     "Order history": "Lịch sử mua hàng",
-    "Order code": "Mã đơn",
     "No orders yet.": "Chưa có đơn hàng nào.",
     "Customers": "Khách hàng",
     "Session expired": "Phiên làm việc đã hết hạn",
@@ -738,5 +738,6 @@
     "Your account does not have the required privileges for this resource.": "Tài khoản của bạn không có quyền truy cập tài nguyên này.",
     "The link may be broken, outdated, or the page may have been removed.": "Liên kết có thể đã hỏng, lỗi thời hoặc trang đã bị xóa.",
     "Please reload the page and submit your request again.": "Vui lòng tải lại trang và gửi lại yêu cầu của bạn.",
-    "An unexpected error occurred while processing your request. Please try again shortly.": "Đã xảy ra lỗi không mong muốn khi xử lý yêu cầu của bạn. Vui lòng thử lại sau ít phút."
+    "An unexpected error occurred while processing your request. Please try again shortly.": "Đã xảy ra lỗi không mong muốn khi xử lý yêu cầu của bạn. Vui lòng thử lại sau ít phút.",
+    "Date": "Ngày đặt"
 }

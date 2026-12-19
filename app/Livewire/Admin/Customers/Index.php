@@ -5,18 +5,19 @@ namespace App\Livewire\Admin\Customers;
 use App\Models\Order;
 use App\Models\User;
 use Illuminate\Contracts\View\View;
-use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\Gate;
 use Livewire\Attributes\Layout;
-use Livewire\Attributes\Title;
 use Livewire\Attributes\Url;
 use Livewire\Component;
 use Livewire\WithPagination;
 
 #[Layout('layouts.admin')]
-#[Title('Customer management')]
 class Index extends Component
 {
     use WithPagination;
+
+    /** @var list<string> */
+    public const FILTERS = ['all', 'ordered', 'none'];
 
     #[Url]
     public string $search = '';
@@ -26,20 +27,34 @@ class Index extends Component
 
     public ?int $selectedCustomerId = null;
 
+    public function mount(): void
+    {
+        Gate::authorize('admin');
+
+        $this->filter = $this->normalizeFilter($this->filter);
+    }
+
     public function updatedSearch(): void
     {
+        Gate::authorize('admin');
+
         $this->resetPage();
     }
 
     public function updatedFilter(): void
     {
+        Gate::authorize('admin');
+
+        $this->filter = $this->normalizeFilter($this->filter);
         $this->resetPage();
     }
 
     public function openCustomer(int $customerId): void
     {
+        Gate::authorize('admin');
+
         $exists = User::query()
-            ->where('role', '!=', 'admin')
+            ->where('role', 'customer')
             ->whereKey($customerId)
             ->exists();
 
@@ -48,20 +63,26 @@ class Index extends Component
 
     public function closeCustomer(): void
     {
+        Gate::authorize('admin');
+
         $this->selectedCustomerId = null;
     }
 
     public function render(): View
     {
-        $customerBase = User::query()->where('role', '!=', 'admin');
+        Gate::authorize('admin');
+
+        $filter = $this->normalizeFilter($this->filter);
+        $customerBase = User::query()->where('role', 'customer');
 
         $stats = [
             'total' => (clone $customerBase)->count(),
             'with_orders' => (clone $customerBase)->has('orders')->count(),
+            // config('app.timezone') = Asia/Ho_Chi_Minh: created_at lưu theo giờ VN, không quy đổi về UTC
             'new_this_month' => (clone $customerBase)
                 ->whereBetween('created_at', [
-                    Carbon::now('Asia/Ho_Chi_Minh')->startOfMonth()->utc(),
-                    Carbon::now('Asia/Ho_Chi_Minh')->endOfMonth()->utc(),
+                    now()->startOfMonth(),
+                    now()->endOfMonth(),
                 ])
                 ->count(),
         ];
@@ -70,7 +91,7 @@ class Index extends Component
 
         $customers = User::query()
             ->select(['id', 'name', 'email', 'phone', 'created_at'])
-            ->where('role', '!=', 'admin')
+            ->where('role', 'customer')
             ->withCount('orders')
             ->withSum([
                 'orders as total_spent' => fn ($query) => $query->where('status', '!=', Order::STATUS_CANCELLED),
@@ -82,8 +103,8 @@ class Index extends Component
                         ->orWhere('phone', 'like', '%'.$search.'%');
                 });
             })
-            ->when($this->filter === 'ordered', fn ($query) => $query->has('orders'))
-            ->when($this->filter === 'none', fn ($query) => $query->doesntHave('orders'))
+            ->when($filter === 'ordered', fn ($query) => $query->has('orders'))
+            ->when($filter === 'none', fn ($query) => $query->doesntHave('orders'))
             ->latest('created_at')
             ->paginate(15);
 
@@ -93,7 +114,7 @@ class Index extends Component
         if ($this->selectedCustomerId !== null) {
             $selectedCustomer = User::query()
                 ->select(['id', 'name', 'email', 'phone', 'created_at'])
-                ->where('role', '!=', 'admin')
+                ->where('role', 'customer')
                 ->withCount('orders')
                 ->withSum([
                     'orders as total_spent' => fn ($query) => $query->where('status', '!=', Order::STATUS_CANCELLED),
@@ -117,6 +138,11 @@ class Index extends Component
             'customers' => $customers,
             'selectedCustomer' => $selectedCustomer,
             'recentOrders' => $recentOrders,
-        ]);
+        ])->title(__('Customer management'));
+    }
+
+    private function normalizeFilter(string $filter): string
+    {
+        return in_array($filter, self::FILTERS, true) ? $filter : 'all';
     }
 }
