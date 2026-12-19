@@ -1,3 +1,4 @@
+@use('App\Models\Order')
 <div>
     <a href="{{ route('admin.orders.index') }}" class="mb-4 inline-flex items-center gap-1.5 text-sm font-medium text-ink-muted hover:text-ink">
         <flux:icon.arrow-left class="size-4" /> {{ __('All orders') }}
@@ -74,6 +75,33 @@
                     </ul>
                 @endif
             </section>
+
+            <section class="overflow-hidden rounded-xl border border-line bg-surface">
+                <h2 class="border-b border-line px-5 py-4 font-semibold text-ink">{{ __('Order status history') }}</h2>
+                @if ($order->statusLogs->isEmpty())
+                    <p class="px-5 py-6 text-sm text-ink-muted">{{ __('No status changes yet.') }}</p>
+                @else
+                    <ul class="divide-y divide-line text-sm">
+                        @foreach ($order->statusLogs as $log)
+                            <li class="flex flex-wrap items-center justify-between gap-2 px-5 py-3" wire:key="status-log-{{ $log->id }}">
+                                <span class="text-ink">
+                                    @if ($log->from_status === $log->to_status)
+                                        {{ __($log->note ?? '') }}
+                                    @else
+                                        {{ Order::labelForStatus((string) $log->from_status) }} → {{ Order::labelForStatus((string) $log->to_status) }}
+                                        @if (filled($log->note))
+                                            · {{ __($log->note) }}
+                                        @endif
+                                    @endif
+                                </span>
+                                <span class="text-xs text-ink-muted">
+                                    {{ $log->changedBy?->name ?? __('System') }} · {{ $log->created_at?->format('d/m/Y H:i') }}
+                                </span>
+                            </li>
+                        @endforeach
+                    </ul>
+                @endif
+            </section>
         </div>
 
         {{-- Cột phải: khách hàng, giao hàng, thanh toán --}}
@@ -96,6 +124,17 @@
                 <p @class(['mt-1 font-medium', 'text-success' => $order->isPaid(), 'text-ink-muted' => ! $order->isPaid()])>
                     {{ $order->paymentStatusLabel() }}
                 </p>
+                @if ($order->isBankQr() && ! $order->isPaid() && $order->status !== Order::STATUS_CANCELLED)
+                    <button
+                        type="button"
+                        wire:click="confirmBankTransfer"
+                        wire:confirm="{{ __('Confirm bank transfer received for order :code?', ['code' => $order->code]) }}"
+                        wire:loading.attr="disabled"
+                        class="mt-3 w-full cursor-pointer rounded-lg bg-brand px-3 py-1.5 text-xs font-medium text-on-brand transition hover:bg-brand-hover disabled:cursor-not-allowed disabled:opacity-50"
+                    >
+                        {{ __('Confirm bank transfer received') }}
+                    </button>
+                @endif
             </section>
 
             <section class="rounded-xl border border-line bg-surface p-5 text-sm">

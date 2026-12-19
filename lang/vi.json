@@ -706,5 +706,12 @@
     "Showing": "Hiển thị",
     "to": "đến",
     "of": "trong tổng số",
-    "results": "kết quả"
+    "results": "kết quả",
+    "Order status history": "Lịch sử trạng thái đơn",
+    "No status changes yet.": "Chưa có thay đổi trạng thái nào.",
+    "Confirm bank transfer received": "Xác nhận đã nhận chuyển khoản",
+    "Confirm bank transfer received for order :code?": "Xác nhận đã nhận chuyển khoản cho đơn :code?",
+    "Bank transfer confirmed by admin": "Admin đã xác nhận chuyển khoản",
+    "Cancelled by customer": "Khách hủy đơn",
+    "Bank transfer confirmed.": "Đã xác nhận chuyển khoản."
 }
