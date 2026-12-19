@@ -97,55 +97,59 @@
 
     <section class="overflow-hidden rounded-xl border border-line bg-surface">
         @if ($mode === 'monthly')
-            <table class="min-w-full divide-y divide-line text-sm">
-                <thead class="bg-paper text-left text-xs font-semibold uppercase text-ink-muted">
-                    <tr>
-                        <th class="px-5 py-3">{{ __('Month') }}</th>
-                        <th class="px-5 py-3 text-right">{{ __('Completed orders') }}</th>
-                        <th class="px-5 py-3 text-right">{{ __('Revenue') }}</th>
-                        <th class="px-5 py-3 text-right">{{ __('Action') }}</th>
-                    </tr>
-                </thead>
-                <tbody class="divide-y divide-line">
-                    @forelse ($monthlyRows as $row)
-                        <tr class="hover:bg-paper/60">
-                            <td class="px-5 py-3 font-medium text-ink">{{ $row['label'] }}</td>
-                            <td class="px-5 py-3 text-right text-ink-muted">{{ number_format($row['orders'], 0, ',', '.') }}</td>
-                            <td class="px-5 py-3 text-right font-semibold text-success">{{ number_format($row['revenue'], 0, ',', '.') }} đ</td>
-                            <td class="px-5 py-3 text-right">
-                                <button type="button"
-                                        wire:click="$set('selectedMonth', '{{ $row['month'] }}'); setMode('month');"
-                                        class="cursor-pointer text-xs font-medium text-navy hover:underline">
-                                    {{ __('View daily breakdown') }}
-                                </button>
-                            </td>
+            <div class="overflow-x-auto">
+                <table class="min-w-full divide-y divide-line text-sm">
+                    <thead class="bg-paper text-left text-xs font-semibold uppercase text-ink-muted">
+                        <tr>
+                            <th class="px-5 py-3">{{ __('Month') }}</th>
+                            <th class="px-5 py-3 text-right">{{ __('Completed orders') }}</th>
+                            <th class="px-5 py-3 text-right">{{ __('Revenue') }}</th>
+                            <th class="px-5 py-3 text-right">{{ __('Action') }}</th>
                         </tr>
-                    @empty
-                        <tr><td colspan="4" class="px-5 py-8 text-center text-ink-muted">{{ __('No revenue data.') }}</td></tr>
-                    @endforelse
-                </tbody>
-            </table>
+                    </thead>
+                    <tbody class="divide-y divide-line">
+                        @forelse ($monthlyRows as $row)
+                            <tr class="hover:bg-paper/60">
+                                <td class="px-5 py-3 font-medium text-ink">{{ $row['label'] }}</td>
+                                <td class="px-5 py-3 text-right text-ink-muted">{{ number_format($row['orders'], 0, ',', '.') }}</td>
+                                <td class="px-5 py-3 text-right font-semibold text-success">{{ number_format($row['revenue'], 0, ',', '.') }} đ</td>
+                                <td class="px-5 py-3 text-right">
+                                    <button type="button"
+                                            wire:click="viewMonth('{{ $row['month'] }}')"
+                                            class="cursor-pointer text-xs font-medium text-navy hover:underline">
+                                        {{ __('View daily breakdown') }}
+                                    </button>
+                                </td>
+                            </tr>
+                        @empty
+                            <tr><td colspan="4" class="px-5 py-8 text-center text-ink-muted">{{ __('No revenue data.') }}</td></tr>
+                        @endforelse
+                    </tbody>
+                </table>
+            </div>
         @else
-            <table class="min-w-full divide-y divide-line text-sm">
-                <thead class="bg-paper text-left text-xs font-semibold uppercase text-ink-muted">
-                    <tr>
-                        <th class="px-5 py-3">{{ __('Date') }}</th>
-                        <th class="px-5 py-3 text-right">{{ __('Completed orders') }}</th>
-                        <th class="px-5 py-3 text-right">{{ __('Revenue') }}</th>
-                    </tr>
-                </thead>
-                <tbody class="divide-y divide-line">
-                    @forelse ($dailyRows as $row)
-                        <tr class="hover:bg-paper/60">
-                            <td class="px-5 py-3 font-medium text-ink">{{ $row['label'] }}</td>
-                            <td class="px-5 py-3 text-right text-ink-muted">{{ number_format($row['orders'], 0, ',', '.') }}</td>
-                            <td class="px-5 py-3 text-right font-semibold text-success">{{ number_format($row['revenue'], 0, ',', '.') }} đ</td>
+            <div class="overflow-x-auto">
+                <table class="min-w-full divide-y divide-line text-sm">
+                    <thead class="bg-paper text-left text-xs font-semibold uppercase text-ink-muted">
+                        <tr>
+                            <th class="px-5 py-3">{{ __('Day') }}</th>
+                            <th class="px-5 py-3 text-right">{{ __('Completed orders') }}</th>
+                            <th class="px-5 py-3 text-right">{{ __('Revenue') }}</th>
                         </tr>
-                    @empty
-                        <tr><td colspan="3" class="px-5 py-8 text-center text-ink-muted">{{ __('No revenue data.') }}</td></tr>
-                    @endforelse
-                </tbody>
-            </table>
+                    </thead>
+                    <tbody class="divide-y divide-line">
+                        @forelse ($dailyRows as $row)
+                            <tr class="hover:bg-paper/60">
+                                <td class="px-5 py-3 font-medium text-ink">{{ $row['label'] }}</td>
+                                <td class="px-5 py-3 text-right text-ink-muted">{{ number_format($row['orders'], 0, ',', '.') }}</td>
+                                <td class="px-5 py-3 text-right font-semibold text-success">{{ number_format($row['revenue'], 0, ',', '.') }} đ</td>
+                            </tr>
+                        @empty
+                            <tr><td colspan="3" class="px-5 py-8 text-center text-ink-muted">{{ __('No revenue data.') }}</td></tr>
+                        @endforelse
+                    </tbody>
+                </table>
+            </div>
         @endif
     </section>
 
@@ -153,33 +157,35 @@
         <div class="border-b border-line px-5 py-4">
             <h2 class="text-base font-semibold text-ink">{{ __('Top 10 best-selling books') }}</h2>
             <p class="mt-0.5 text-xs text-ink-muted">
-                {{ __('Ranked by quantity sold in completed orders for the selected period.') }}
+                {{ __('Ranked by quantity sold in non-cancelled orders for the selected period.') }}
             </p>
         </div>
 
-        <table class="min-w-full divide-y divide-line text-sm">
-            <thead class="bg-paper text-left text-xs font-semibold uppercase text-ink-muted">
-                <tr>
-                    <th class="w-16 px-5 py-3">#</th>
-                    <th class="px-5 py-3">{{ __('Book') }}</th>
-                    <th class="px-5 py-3 text-right">{{ __('Quantity sold') }}</th>
-                    <th class="px-5 py-3 text-right">{{ __('Revenue') }}</th>
-                </tr>
-            </thead>
-            <tbody class="divide-y divide-line">
-                @forelse ($topBooks as $book)
-                    <tr class="hover:bg-paper/60">
-                        <td class="px-5 py-3 font-mono text-xs text-ink-muted">{{ $book['rank'] }}</td>
-                        <td class="px-5 py-3 font-medium text-ink">{{ $book['title'] }}</td>
-                        <td class="px-5 py-3 text-right text-ink-muted">{{ number_format($book['qty'], 0, ',', '.') }}</td>
-                        <td class="px-5 py-3 text-right font-semibold text-success">{{ number_format($book['revenue'], 0, ',', '.') }} đ</td>
-                    </tr>
-                @empty
+        <div class="overflow-x-auto">
+            <table class="min-w-full divide-y divide-line text-sm">
+                <thead class="bg-paper text-left text-xs font-semibold uppercase text-ink-muted">
                     <tr>
-                        <td colspan="4" class="px-5 py-8 text-center text-ink-muted">{{ __('No sales data.') }}</td>
+                        <th class="w-16 px-5 py-3">#</th>
+                        <th class="px-5 py-3">{{ __('Book') }}</th>
+                        <th class="px-5 py-3 text-right">{{ __('Quantity sold') }}</th>
+                        <th class="px-5 py-3 text-right">{{ __('Revenue') }}</th>
                     </tr>
-                @endforelse
-            </tbody>
-        </table>
+                </thead>
+                <tbody class="divide-y divide-line">
+                    @forelse ($topBooks as $book)
+                        <tr class="hover:bg-paper/60">
+                            <td class="px-5 py-3 font-mono text-xs text-ink-muted">{{ $book['rank'] }}</td>
+                            <td class="px-5 py-3 font-medium text-ink">{{ $book['title'] }}</td>
+                            <td class="px-5 py-3 text-right text-ink-muted">{{ number_format($book['qty'], 0, ',', '.') }}</td>
+                            <td class="px-5 py-3 text-right font-semibold text-success">{{ number_format($book['revenue'], 0, ',', '.') }} đ</td>
+                        </tr>
+                    @empty
+                        <tr>
+                            <td colspan="4" class="px-5 py-8 text-center text-ink-muted">{{ __('No sales data.') }}</td>
+                        </tr>
+                    @endforelse
+                </tbody>
+            </table>
+        </div>
     </section>
 </div>

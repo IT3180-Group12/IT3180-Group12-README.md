@@ -51,6 +51,8 @@ class Revenue extends Component
 
     public function setMode(string $mode): void
     {
+        Gate::authorize('admin');
+
         if (! in_array($mode, ['daily', 'month', 'monthly', 'range'], true)) {
             return;
         }
@@ -63,8 +65,24 @@ class Revenue extends Component
         };
     }
 
+    public function viewMonth(string $month): void
+    {
+        Gate::authorize('admin');
+
+        $valid = $this->validMonth($month);
+        if ($valid === null) {
+            return;
+        }
+
+        $this->selectedMonth = $valid;
+        $this->mode = 'month';
+        $this->sortDir = 'asc';
+    }
+
     public function updatedSelectedMonth(): void
     {
+        Gate::authorize('admin');
+
         $valid = $this->validMonth($this->selectedMonth);
         if ($valid === null) {
             $this->selectedMonth = CarbonImmutable::now(self::TZ)->format('Y-m');
@@ -79,6 +97,8 @@ class Revenue extends Component
 
     public function updatedSelectedDate(): void
     {
+        Gate::authorize('admin');
+
         $this->selectedDate = $this->validDate($this->selectedDate) ?? '';
         $this->mode = 'daily';
     }
@@ -95,15 +115,15 @@ class Revenue extends Component
         $periodOrders = 0;
         $peakLabel = '-';
         $peakRevenue = 0;
-        $rangeStartUtc = null;
-        $rangeEndUtc = null;
+        $rangeStart = null;
+        $rangeEnd = null;
 
         if ($this->mode === 'month') {
             $month = $this->validMonth($this->selectedMonth) ?? CarbonImmutable::now(self::TZ)->format('Y-m');
             $start = CarbonImmutable::createFromFormat('Y-m', $month, self::TZ)->startOfMonth();
             $end = $start->endOfMonth();
-            $rangeStartUtc = $start->utc();
-            $rangeEndUtc = $end->utc();
+            $rangeStart = $start;
+            $rangeEnd = $end;
 
             $rowsByDay = $this->aggregateByDay($completedQuery, $start, $end);
             $days = [];
@@ -154,8 +174,8 @@ class Revenue extends Component
                 [$start, $end] = [$end->startOfDay(), $start->endOfDay()];
             }
 
-            $rangeStartUtc = $start->utc();
-            $rangeEndUtc = $end->utc();
+            $rangeStart = $start;
+            $rangeEnd = $end;
 
             $rowsByDay = $this->aggregateByDay($completedQuery, $start, $end);
             $dailyRows = $rowsByDay->map(fn (array $stat, string $key): array => [
@@ -181,9 +201,11 @@ class Revenue extends Component
             $validDay = $this->validDate($this->selectedDate);
 
             if ($validDay !== null) {
-                $rangeStartUtc = CarbonImmutable::parse($validDay, self::TZ)->startOfDay()->utc();
-                $rangeEndUtc = CarbonImmutable::parse($validDay, self::TZ)->endOfDay()->utc();
-                $query->whereBetween('created_at', [$rangeStartUtc, $rangeEndUtc]);
+                $rangeStart = CarbonImmutable::parse($validDay, self::TZ)->startOfDay();
+                $rangeEnd = CarbonImmutable::parse($validDay, self::TZ)->endOfDay();
+                // BR-12: config('app.timezone') là Asia/Ho_Chi_Minh nên DB lưu sẵn giờ VN;
+                // đơn Hoàn thành là trạng thái cuối nên updated_at phản ánh thời điểm hoàn thành.
+                $query->whereBetween('updated_at', [$rangeStart->toDateTimeString(), $rangeEnd->toDateTimeString()]);
             }
 
             $dailyRows = $this->groupOrdersByDay($query, 'desc');
@@ -197,7 +219,7 @@ class Revenue extends Component
         }
 
         $avgOrderValue = $periodOrders > 0 ? (int) round($periodRevenue / $periodOrders) : 0;
-        $topBooks = $this->topSellingBooks($rangeStartUtc, $rangeEndUtc);
+        $topBooks = $this->topSellingBooks($rangeStart, $rangeEnd);
 
         return view('livewire.admin.revenue', [
             'dailyRows' => $dailyRows,
@@ -214,21 +236,22 @@ class Revenue extends Component
     /**
      * @return Collection<int, array{rank: int, title: string, qty: int, revenue: int}>
      */
-    private function topSellingBooks(?CarbonImmutable $startUtc, ?CarbonImmutable $endUtc): Collection
+    private function topSellingBooks(?CarbonImmutable $start, ?CarbonImmutable $end): Collection
     {
         $query = DB::table('order_items')
             ->join('orders', 'orders.id', '=', 'order_items.order_id')
             ->leftJoin('books', 'books.id', '=', 'order_items.book_id')
-            ->where('orders.status', Order::STATUS_COMPLETED);
+            // BR-12: sách bán chạy tính trên mọi đơn không ở trạng thái "Đã hủy"
+            ->where('orders.status', '!=', Order::STATUS_CANCELLED);
 
-        if ($startUtc !== null && $endUtc !== null) {
-            $query->whereBetween('orders.created_at', [$startUtc, $endUtc]);
+        if ($start !== null && $end !== null) {
+            $query->whereBetween('orders.created_at', [$start->toDateTimeString(), $end->toDateTimeString()]);
         }
 
         /** @var Collection<int, object{book_title: ?string, qty_sold: int|string, revenue: int|string}> $rows */
         $rows = $query
-            ->selectRaw('COALESCE(books.title, order_items.book_title) as book_title, COALESCE(SUM(order_items.quantity), 0) as qty_sold, COALESCE(SUM(order_items.quantity * order_items.unit_price), 0) as revenue')
-            ->groupBy('order_items.book_id', 'books.title', 'order_items.book_title')
+            ->selectRaw('COALESCE(books.title, MAX(order_items.book_title)) as book_title, COALESCE(SUM(order_items.quantity), 0) as qty_sold, COALESCE(SUM(order_items.quantity * order_items.unit_price), 0) as revenue')
+            ->groupBy('order_items.book_id', 'books.title')
             ->orderByDesc('qty_sold')
             ->orderByDesc('revenue')
             ->limit(10)
@@ -248,8 +271,9 @@ class Revenue extends Component
      */
     private function aggregateByDay(Builder $baseQuery, CarbonImmutable $start, CarbonImmutable $end): Collection
     {
+        // BR-12: config('app.timezone') là Asia/Ho_Chi_Minh nên lọc trực tiếp trên updated_at
         $query = (clone $baseQuery)
-            ->whereBetween('created_at', [$start->startOfDay()->utc(), $end->endOfDay()->utc()]);
+            ->whereBetween('updated_at', [$start->startOfDay()->toDateTimeString(), $end->endOfDay()->toDateTimeString()]);
 
         $rows = $this->groupOrdersByDay($query, 'asc');
         $result = collect();
@@ -273,8 +297,8 @@ class Revenue extends Component
         $driver = DB::connection(DB::getDefaultConnection())->getDriverName();
 
         $dayExpr = match ($driver) {
-            'sqlite' => "strftime('%Y-%m-%d', created_at, '+7 hours')",
-            default => "DATE(CONVERT_TZ(created_at, '+00:00', '+07:00'))",
+            'sqlite' => "strftime('%Y-%m-%d', updated_at)",
+            default => 'DATE(updated_at)',
         };
 
         /** @var Collection<int, object{day_key: string, revenue: int|string, orders_count: int|string}> $rows */
@@ -303,8 +327,8 @@ class Revenue extends Component
         $driver = DB::connection(DB::getDefaultConnection())->getDriverName();
 
         $monthExpr = match ($driver) {
-            'sqlite' => "strftime('%Y-%m', created_at, '+7 hours')",
-            default => "DATE_FORMAT(CONVERT_TZ(created_at, '+00:00', '+07:00'), '%Y-%m')",
+            'sqlite' => "strftime('%Y-%m', updated_at)",
+            default => "DATE_FORMAT(updated_at, '%Y-%m')",
         };
 
         /** @var Collection<int, object{month_key: string, revenue: int|string, orders_count: int|string}> $rows */
