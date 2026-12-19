@@ -7,6 +7,7 @@ use Carbon\CarbonImmutable;
 use Illuminate\Contracts\View\View;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
 use Livewire\Attributes\Layout;
 use Livewire\Attributes\Url;
@@ -17,13 +18,6 @@ class Revenue extends Component
 {
     private const TZ = 'Asia/Ho_Chi_Minh';
 
-    /**
-     * Chế độ xem:
-     * - daily: mặc định, theo ngày (mới nhất -> lùi dần), có thể lọc 1 ngày cụ thể
-     * - month: chọn 1 tháng cụ thể (YYYY-MM), hiện tổng tháng + từng ngày từ ngày 1 -> cuối tháng
-     * - monthly: tổng doanh thu từng tháng, xếp thứ tự
-     * - range: khoảng ngày (from -> to), hiện tổng khoảng + chi tiết từng ngày
-     */
     #[Url]
     public string $mode = 'daily';
 
@@ -236,14 +230,16 @@ class Revenue extends Component
      */
     private function groupOrdersByDay(Builder $query, string $dir): Collection
     {
-        $driver = $query->getConnection()->getDriverName();
+        $driver = DB::connection(DB::getDefaultConnection())->getDriverName();
 
         $dayExpr = match ($driver) {
             'sqlite' => "strftime('%Y-%m-%d', created_at, '+7 hours')",
             default => "DATE(CONVERT_TZ(created_at, '+00:00', '+07:00'))",
         };
 
+        /** @var Collection<int, object{day_key: string, revenue: int|string, orders_count: int|string}> $rows */
         $rows = $query
+            ->toBase()
             ->selectRaw("{$dayExpr} as day_key, COALESCE(SUM(subtotal), 0) as revenue, COUNT(*) as orders_count")
             ->groupBy('day_key')
             ->orderBy('day_key', $dir === 'asc' ? 'asc' : 'desc')
@@ -263,14 +259,17 @@ class Revenue extends Component
      */
     private function aggregateByMonth(Builder $baseQuery, string $dir): Collection
     {
-        $driver = $baseQuery->getConnection()->getDriverName();
+        $query = clone $baseQuery;
+        $driver = DB::connection(DB::getDefaultConnection())->getDriverName();
 
         $monthExpr = match ($driver) {
             'sqlite' => "strftime('%Y-%m', created_at, '+7 hours')",
             default => "DATE_FORMAT(CONVERT_TZ(created_at, '+00:00', '+07:00'), '%Y-%m')",
         };
 
-        $rows = (clone $baseQuery)
+        /** @var Collection<int, object{month_key: string, revenue: int|string, orders_count: int|string}> $rows */
+        $rows = $query
+            ->toBase()
             ->selectRaw("{$monthExpr} as month_key, COALESCE(SUM(subtotal), 0) as revenue, COUNT(*) as orders_count")
             ->groupBy('month_key')
             ->orderBy('month_key', $dir === 'asc' ? 'asc' : 'desc')
