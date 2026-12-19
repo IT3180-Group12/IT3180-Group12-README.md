@@ -730,6 +730,11 @@
     "Date": "Ngày",
     "Action": "Thao tác",
     "View daily breakdown": "Xem chi tiết từng ngày",
-    "No revenue data.": "Chưa có dữ liệu doanh thu."
+    "No revenue data.": "Chưa có dữ liệu doanh thu.",
+    "Top 10 best-selling books": "Top 10 sách bán chạy",
+    "Ranked by quantity sold in completed orders for the selected period.": "Xếp hạng theo số lượng bán của các đơn hoàn thành trong kỳ đang chọn.",
+    "Quantity sold": "Số lượng bán",
+    "No sales data.": "Chưa có dữ liệu bán sách.",
+    "Unknown book": "Sách không rõ tên"
 }
 

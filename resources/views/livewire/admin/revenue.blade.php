@@ -148,4 +148,38 @@
             </table>
         @endif
     </section>
+
+    <section class="mt-8 overflow-hidden rounded-xl border border-line bg-surface">
+        <div class="border-b border-line px-5 py-4">
+            <h2 class="text-base font-semibold text-ink">{{ __('Top 10 best-selling books') }}</h2>
+            <p class="mt-0.5 text-xs text-ink-muted">
+                {{ __('Ranked by quantity sold in completed orders for the selected period.') }}
+            </p>
+        </div>
+
+        <table class="min-w-full divide-y divide-line text-sm">
+            <thead class="bg-paper text-left text-xs font-semibold uppercase text-ink-muted">
+                <tr>
+                    <th class="w-16 px-5 py-3">#</th>
+                    <th class="px-5 py-3">{{ __('Book') }}</th>
+                    <th class="px-5 py-3 text-right">{{ __('Quantity sold') }}</th>
+                    <th class="px-5 py-3 text-right">{{ __('Revenue') }}</th>
+                </tr>
+            </thead>
+            <tbody class="divide-y divide-line">
+                @forelse ($topBooks as $book)
+                    <tr class="hover:bg-paper/60">
+                        <td class="px-5 py-3 font-mono text-xs text-ink-muted">{{ $book['rank'] }}</td>
+                        <td class="px-5 py-3 font-medium text-ink">{{ $book['title'] }}</td>
+                        <td class="px-5 py-3 text-right text-ink-muted">{{ number_format($book['qty'], 0, ',', '.') }}</td>
+                        <td class="px-5 py-3 text-right font-semibold text-success">{{ number_format($book['revenue'], 0, ',', '.') }} đ</td>
+                    </tr>
+                @empty
+                    <tr>
+                        <td colspan="4" class="px-5 py-8 text-center text-ink-muted">{{ __('No sales data.') }}</td>
+                    </tr>
+                @endforelse
+            </tbody>
+        </table>
+    </section>
 </div>
