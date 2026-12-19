@@ -15,6 +15,7 @@ use App\Livewire\Admin\Dashboard as AdminDashboard;
 use App\Livewire\Admin\Inventory\Index as AdminInventoryIndex;
 use App\Livewire\Admin\Orders\Index as AdminOrdersIndex;
 use App\Livewire\Admin\Orders\Show as AdminOrdersShow;
+use App\Livewire\Admin\Revenue as AdminRevenue;
 use App\Models\Book;
 use App\Models\Category;
 use Illuminate\Http\Request;
@@ -121,6 +122,9 @@ Route::middleware(['auth', 'can:admin'])
         Route::livewire('/', AdminDashboard::class)->name('dashboard');
         Route::livewire('orders', AdminOrdersIndex::class)->name('orders.index');
         Route::livewire('orders/{order:code}', AdminOrdersShow::class)->name('orders.show');
+
+        // Quản lý doanh thu (theo ngày, theo tháng từ mùng 1, tổng hợp tháng, khoảng ngày)
+        Route::livewire('revenue', AdminRevenue::class)->name('revenue.index');
 
         // Tài khoản admin: sửa tên, đổi mật khẩu
         Route::livewire('account', AdminAccount::class)->name('account');
