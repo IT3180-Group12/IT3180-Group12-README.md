@@ -55,7 +55,7 @@ test('sitemap xml liệt kê trang chủ, danh mục và sách đang hiển th�
         ->not->toContain(route('books.show', $bookInHiddenCategory->slug));
 });
 
-test('robots txt chặn khu vực quản trị và khai báo sitemap', function (): void {
+test('robots txt chặn khu vực riêng tư và tạm comment chỉ thị Sitemap cho tới khi deploy', function (): void {
     $robotsPath = public_path('robots.txt');
 
     expect(is_file($robotsPath))->toBeTrue();
@@ -68,5 +68,8 @@ test('robots txt chặn khu vực quản trị và khai báo sitemap', function 
         ->toContain('Disallow: /dashboard')
         ->toContain('Disallow: /checkout')
         ->toContain('Disallow: /cart')
-        ->toContain('Sitemap: /sitemap.xml');
+        ->toContain('Disallow: /orders')
+        ->toContain('Disallow: /wishlist')
+        ->toContain('# Sitemap: https://')
+        ->not->toMatch('/^Sitemap:\s*\//m');
 });

@@ -1,11 +1,11 @@
 User-agent: *
 Disallow: /admin
-Disallow: /admin/
 Disallow: /dashboard
-Disallow: /dashboard/
 Disallow: /checkout
 Disallow: /cart
 Disallow: /orders
 Disallow: /wishlist
 
-Sitemap: /sitemap.xml
+# Khi deploy: bỏ dấu # dòng dưới và thay bằng tên miền thật.
+# Chuẩn sitemaps.org yêu cầu URL đầy đủ, đường dẫn tương đối (/sitemap.xml) sẽ bị Google bỏ qua.
+# Sitemap: https://ten-mien-that.vn/sitemap.xml
