@@ -105,3 +105,13 @@ test('hủy đơn đã xác nhận hiển thị lỗi trên trang chi tiết', f
 
     expect($order->fresh()->status)->toBe(Order::STATUS_CONFIRMED);
 });
+
+test('GET /orders chuyển hướng khách đăng nhập sang tab đơn hàng và khách vãng lai sang đăng nhập', function () {
+    $this->get('/orders')->assertRedirect(route('login'));
+
+    $user = User::factory()->create();
+
+    $this->actingAs($user)
+        ->get('/orders')
+        ->assertRedirect(route('dashboard', ['tab' => 'don-hang']));
+});

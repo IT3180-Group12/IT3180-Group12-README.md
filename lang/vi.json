@@ -713,5 +713,6 @@
     "Confirm bank transfer received for order :code?": "Xác nhận đã nhận chuyển khoản cho đơn :code?",
     "Bank transfer confirmed by admin": "Admin đã xác nhận chuyển khoản",
     "Cancelled by customer": "Khách hủy đơn",
-    "Bank transfer confirmed.": "Đã xác nhận chuyển khoản."
+    "Bank transfer confirmed.": "Đã xác nhận chuyển khoản.",
+    "Unable to confirm bank transfer for this order.": "Không thể xác nhận chuyển khoản cho đơn hàng này."
 }

@@ -94,6 +94,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
 // Task 2.2.1 & 2.2.3 - DH-01, DH-02: thanh toán và đặt hàng, yêu cầu đăng nhập
 Route::middleware('auth')->group(function () {
     Route::get('checkout', [CheckoutController::class, 'index'])->name('checkout.index');
+    Route::get('orders', fn () => to_route('dashboard', ['tab' => 'don-hang']))->name('orders.index');
     Route::post('orders', [CheckoutController::class, 'store'])->name('orders.store');
     Route::get('orders/{order:code}', [DashboardController::class, 'showOrder'])->name('orders.show');
     Route::get('orders/{order:code}/success', [CheckoutController::class, 'success'])->name('orders.success');

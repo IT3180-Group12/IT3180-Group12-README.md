@@ -161,8 +161,32 @@ test('khách thường không gọi được action xác nhận chuyển khoản
         ->test(OrdersShow::class, ['order' => $order])
         ->assertForbidden();
 
+    $component = Livewire::actingAs($this->admin)
+        ->test(OrdersShow::class, ['order' => $order]);
+
+    $this->actingAs($customer);
+
+    $component->call('confirmBankTransfer')
+        ->assertForbidden();
+
     expect($order->fresh()->payment_status)->toBe(Order::PAYMENT_STATUS_UNPAID);
 });
+
+test('gọi confirmBankTransfer qua Livewire khi đơn đã hủy hoặc COD sẽ báo lỗi thay vì báo thành công giả', function (array $overrides) {
+    $order = qt01TestOrder($overrides);
+
+    Livewire::actingAs($this->admin)
+        ->test(OrdersShow::class, ['order' => $order])
+        ->call('confirmBankTransfer')
+        ->assertSet('feedbackType', 'error')
+        ->assertSee(__('Unable to confirm bank transfer for this order.'));
+
+    expect($order->fresh()->payment_status)->toBe(Order::PAYMENT_STATUS_UNPAID)
+        ->and($order->fresh()->paid_at)->toBeNull();
+})->with([
+    'đơn COD' => [['payment_method' => Order::PAYMENT_COD]],
+    'đơn QR đã hủy' => [['payment_method' => Order::PAYMENT_BANK_QR, 'status' => Order::STATUS_CANCELLED]],
+]);
 
 test('đơn chuyển sang completed thì set paid_at khi tự đánh dấu đã thanh toán', function () {
     $order = qt01TestOrder(['status' => Order::STATUS_SHIPPING]);

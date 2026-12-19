@@ -130,7 +130,7 @@
                         wire:click="confirmBankTransfer"
                         wire:confirm="{{ __('Confirm bank transfer received for order :code?', ['code' => $order->code]) }}"
                         wire:loading.attr="disabled"
-                        class="mt-3 w-full cursor-pointer rounded-lg bg-brand px-3 py-1.5 text-xs font-medium text-on-brand transition hover:bg-brand-hover disabled:cursor-not-allowed disabled:opacity-50"
+                        class="mt-3 w-full cursor-pointer rounded-lg border border-line bg-paper px-3 py-1.5 text-xs font-medium text-ink transition hover:bg-surface disabled:cursor-not-allowed disabled:opacity-50"
                     >
                         {{ __('Confirm bank transfer received') }}
                     </button>

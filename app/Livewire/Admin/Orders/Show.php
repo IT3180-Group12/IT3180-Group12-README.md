@@ -50,9 +50,18 @@ class Show extends Component
         Gate::authorize('admin');
 
         $this->order = $orderStatusService->confirmBankTransfer($this->order, (int) auth()->id());
+        $confirmed = $this->order->wasChanged('payment_status');
         $this->order->refresh();
-        $this->feedback = __('Bank transfer confirmed.');
-        $this->feedbackType = 'success';
+
+        if ($confirmed) {
+            $this->feedback = __('Bank transfer confirmed.');
+            $this->feedbackType = 'success';
+
+            return;
+        }
+
+        $this->feedback = __('Unable to confirm bank transfer for this order.');
+        $this->feedbackType = 'error';
     }
 
     public function render(OrderStatusService $orderStatusService): View
