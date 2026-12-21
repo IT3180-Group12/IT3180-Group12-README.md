@@ -43,6 +43,7 @@ class Order extends Model
         'total',
         'payment_method',
         'payment_status',
+        'paid_at',
         'status',
         'note',
     ];
@@ -153,6 +154,7 @@ class Order extends Model
             'subtotal' => 'integer',
             'shipping_fee' => 'integer',
             'total' => 'integer',
+            'paid_at' => 'datetime',
         ];
     }
 
@@ -178,5 +180,13 @@ class Order extends Model
     public function stockMovements(): HasMany
     {
         return $this->hasMany(StockMovement::class);
+    }
+
+    /**
+     * @return HasMany<OrderStatusLog, $this>
+     */
+    public function statusLogs(): HasMany
+    {
+        return $this->hasMany(OrderStatusLog::class)->orderBy('id');
     }
 }

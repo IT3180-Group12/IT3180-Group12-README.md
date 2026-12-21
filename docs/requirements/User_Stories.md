@@ -47,7 +47,7 @@
 | DH-02 | Tạo đơn trong transaction, trừ kho | Must | 2 | ✅ | `Orders/PlaceOrderTest` |
 | DH-03 | Lịch sử và chi tiết đơn | Must | 2 | ✅ | `Dashboard/OrdersTest` |
 | DH-04 | Khách hủy đơn "Chờ xác nhận" | Must | 2 | ✅ | `Orders/CancelOrderTest` |
-| QT-01 | Admin quản lý đơn hàng | Must | 3 | ✅ | `Admin/AdminOrdersTest` |
+| QT-01 | Admin quản lý đơn hàng | Must | 3 | ✅ | `Admin/AdminOrdersTest`, `Admin/AdminOrderStatusLogTest` |
 | QT-02 | Admin quản lý tồn kho, cảnh báo sắp hết | Must | 3 | ✅ | `Admin/BookManageUiTest`, `Admin/InventoryPageTest`, `LowStockThresholdTest`, `SettingTest` |
 | QT-03 | Dashboard doanh thu, bán chạy | Should | 3 | 🟡 | `Admin/AdminOrdersTest` (phần tổng quan) |
 | QT-04 | Admin xem danh sách khách hàng | Could | 3 | ❌ | — |
@@ -270,12 +270,13 @@ Lý do bổ sung: SRS Phụ lục A3 yêu cầu "đổi mật khẩu ngay lần 
 
 **Tiêu chí chấp nhận**
 - `/admin/orders`: tab theo trạng thái kèm số lượng, tìm theo mã đơn/tên/SĐT, lọc theo ngày, phân trang 20 đơn.
-- `/admin/orders/{mã}`: xem khách, địa chỉ, sách, thanh toán, ghi chú, lịch sử kho của đơn.
+- `/admin/orders/{mã}`: xem khách, địa chỉ, sách, thanh toán, ghi chú, lịch sử kho và lịch sử trạng thái đơn (`order_status_logs`).
 - Chỉ hiện nút chuyển trạng thái hợp lệ (BR-11); chuyển sai bị từ chối kể cả gọi thẳng request.
 - Hủy đơn (từ "Chờ xác nhận" hoặc "Đã xác nhận") thì hoàn kho; đơn đã thanh toán chuyển sang "Đã hoàn tiền".
-- Đơn chuyển sang "Hoàn thành" thì trạng thái thanh toán là "Đã thanh toán" (cả COD và chuyển khoản).
+- Đơn chuyển sang "Hoàn thành" thì trạng thái thanh toán là "Đã thanh toán" (cả COD và chuyển khoản, lưu `paid_at`).
+- Với đơn chuyển khoản QR chưa thanh toán và chưa hủy, có nút "Xác nhận đã nhận chuyển khoản" (idempotent, ghi `order_status_logs` và `paid_at`).
 
-**Thay đổi phạm vi (SRS v1.3):** bỏ nút riêng "Xác nhận đã nhận chuyển khoản" và nhật ký đổi trạng thái. Admin tự kiểm tra tài khoản ngân hàng trước khi bấm "Xác nhận đơn".
+**Thay đổi phạm vi (SRS v1.4, PR #90):** bổ sung lại nút "Xác nhận đã nhận chuyển khoản" và nhật ký đổi trạng thái đơn (`order_status_logs`).
 
 #### QT-02 Quản lý tồn kho · Must · Sprint 3 · ✅
 **Là** admin, **tôi muốn** xem tồn kho, lọc sách sắp hết/hết hàng và nhập thêm hàng **để** không bán thiếu hàng.

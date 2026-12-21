@@ -45,11 +45,30 @@ class Show extends Component
         }
     }
 
+    public function confirmBankTransfer(OrderStatusService $orderStatusService): void
+    {
+        Gate::authorize('admin');
+
+        $this->order = $orderStatusService->confirmBankTransfer($this->order, (int) auth()->id());
+        $confirmed = $this->order->wasChanged('payment_status');
+        $this->order->refresh();
+
+        if ($confirmed) {
+            $this->feedback = __('Bank transfer confirmed.');
+            $this->feedbackType = 'success';
+
+            return;
+        }
+
+        $this->feedback = __('Unable to confirm bank transfer for this order.');
+        $this->feedbackType = 'error';
+    }
+
     public function render(OrderStatusService $orderStatusService): View
     {
         Gate::authorize('admin');
 
-        $this->order->load(['user', 'items.bookCover']);
+        $this->order->load(['user', 'items.bookCover', 'statusLogs.changedBy']);
 
         return view('livewire.admin.orders.show', [
             'nextStatuses' => $orderStatusService->nextStatuses($this->order),

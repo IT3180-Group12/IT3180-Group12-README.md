@@ -112,6 +112,7 @@ erDiagram
         int shipping_fee
         int total
         enum payment_status "unpaid | paid | refunded"
+        timestamp paid_at "nullable"
         enum status "pending | confirmed | shipping | completed | cancelled"
         text note "nullable"
         timestamp created_at
@@ -147,6 +148,16 @@ erDiagram
         timestamp created_at
         timestamp updated_at
     }
+    order_status_logs {
+        bigint id PK
+        bigint order_id FK
+        varchar from_status "nullable"
+        varchar to_status
+        bigint changed_by FK "nullable, users.id"
+        varchar note "nullable"
+        timestamp created_at
+        timestamp updated_at
+    }
     settings {
         bigint id PK
         varchar key UK "VD low_stock_threshold"
@@ -177,6 +188,8 @@ erDiagram
 | users → stock_movements | 0..1 – n | Người thực hiện thay đổi kho. |
 | books → book_ratings | 1 – n | Các đánh giá 1–5 sao của khách hàng đã mua sách. |
 | users → book_ratings | 1 – n | Mỗi user tối đa 1 đánh giá cho mỗi cuốn sách (`UK(book_id, user_id)`). |
+| orders → order_status_logs | 1 – n | Nhật ký chuyển trạng thái đơn và xác nhận chuyển khoản (PR #90); xóa đơn thì xóa log (`CASCADE`). |
+| users → order_status_logs | 0..1 – n | Người thực hiện thao tác (admin hoặc khách hủy đơn); xóa user thì đặt `NULL`. |
 
 Bảng `settings` đứng riêng, không có khóa ngoại tới bảng nào.
 
@@ -286,6 +299,7 @@ Bảng `settings` đứng riêng, không có khóa ngoại tới bảng nào.
 - `shipping_fee`: phí giao hàng — `INT UNSIGNED`
 - `total`: tiền sách + phí ship, tổng số tiền khách phải trả — `INT UNSIGNED`
 - `payment_status`: đã trả tiền chưa, nhận `unpaid` (chưa trả), `paid` (đã trả), `refunded` (đã hoàn tiền); mặc định `unpaid` — `ENUM('unpaid','paid','refunded')`
+- `paid_at`: thời điểm ghi nhận thanh toán (khi Admin xác nhận chuyển khoản QR hoặc đơn chuyển sang `completed`) — `TIMESTAMP`, NULL
 - `status`: đơn hàng đang ở giai đoạn nào, nhận `pending` (chờ xác nhận) → `confirmed` (đã xác nhận) → `shipping` (đang giao) → `completed` (đã giao); hoặc `cancelled` (đã hủy, chỉ hủy được trước khi giao); mặc định `pending` — `ENUM('pending','confirmed','shipping','completed','cancelled')`
 - `note`: ghi chú của khách — `TEXT`, NULL
 - `created_at`: thời điểm đặt hàng; `updated_at`: lần cập nhật trạng thái gần nhất — `TIMESTAMP`
@@ -332,6 +346,17 @@ Bảng `settings` đứng riêng, không có khóa ngoại tới bảng nào.
 - `rating`: số sao đánh giá từ `1` đến `5` — `TINYINT UNSIGNED`
 - `comment`: nhận xét ngắn tùy chọn (tối đa 500 ký tự) — `VARCHAR(500)`, NULL
 - `created_at`, `updated_at`: thời điểm tạo/cập nhật đánh giá — `TIMESTAMP`
+
+### order_status_logs
+> order_status_logs(id [PK], order_id [FK → orders.id], from_status, to_status, changed_by [FK → users.id, nullable], note, created_at, updated_at)
+- Nhật ký lưu mọi lần chuyển trạng thái đơn hàng (Admin hoặc khách hủy đơn) và lần Admin xác nhận đã nhận chuyển khoản QR (QT-01 / PR #90)
+- `id`: mã dòng nhật ký, khóa chính — `BIGINT UNSIGNED`
+- `order_id`: khóa ngoại tham chiếu tới `orders.id` (`cascadeOnDelete`, có index) — `BIGINT UNSIGNED`
+- `from_status`: trạng thái trước khi đổi — `VARCHAR(255)`, NULL
+- `to_status`: trạng thái sau khi đổi — `VARCHAR(255)`
+- `changed_by`: khóa ngoại tham chiếu tới `users.id` (`nullOnDelete`) — `BIGINT UNSIGNED`, NULL
+- `note`: ghi chú thao tác (VD `"Bank transfer confirmed by admin"`, `"Cancelled by customer"`) — `VARCHAR(255)`, NULL
+- `created_at`, `updated_at`: thời điểm ghi log — `TIMESTAMP`
 
 ### settings
 > settings(id [PK], key [UK], value, created_at, updated_at)

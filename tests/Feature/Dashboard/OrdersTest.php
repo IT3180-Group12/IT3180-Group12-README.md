@@ -105,3 +105,17 @@ test('hủy đơn đã xác nhận hiển thị lỗi trên trang chi tiết', f
 
     expect($order->fresh()->status)->toBe(Order::STATUS_CONFIRMED);
 });
+
+// BUG-20: GET /orders không còn lỗi 405, chuyển sang tab "Đơn mua" của dashboard
+test('GET /orders chuyển hướng khách đăng nhập sang tab đơn hàng và khách vãng lai sang đăng nhập', function () {
+    // Chưa đăng nhập: middleware auth chuyển về trang đăng nhập
+    $this->get('/orders')->assertRedirect(route('login'));
+
+    $user = User::factory()->create();
+
+    // Đã đăng nhập: về /dashboard, tab được flash vào session để dashboard mở đúng "Đơn mua"
+    $this->actingAs($user)
+        ->get('/orders')
+        ->assertRedirect(route('dashboard'))
+        ->assertSessionHas('dashboard_tab', 'don-mua');
+});

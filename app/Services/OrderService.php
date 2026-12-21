@@ -10,6 +10,7 @@ use App\Models\BookCover;
 use App\Models\CartItem;
 use App\Models\Order;
 use App\Models\OrderItem;
+use App\Models\OrderStatusLog;
 use App\Models\User;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Support\Facades\DB;
@@ -122,7 +123,17 @@ class OrderService
                 );
             }
 
+            $previousStatus = $lockedOrder->status;
+
             $lockedOrder->update(['status' => Order::STATUS_CANCELLED]);
+
+            OrderStatusLog::query()->create([
+                'order_id' => $lockedOrder->id,
+                'from_status' => $previousStatus,
+                'to_status' => Order::STATUS_CANCELLED,
+                'changed_by' => $user->id,
+                'note' => 'Cancelled by customer',
+            ]);
 
             return $lockedOrder;
         }, 3);
