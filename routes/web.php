@@ -8,6 +8,7 @@ use App\Http\Controllers\CartController;
 use App\Http\Controllers\CheckoutController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\LocaleController;
+use App\Http\Controllers\SitemapController;
 use App\Http\Controllers\WishlistController;
 use App\Http\Middleware\SetLocale;
 use App\Livewire\Admin\Account as AdminAccount;
@@ -31,11 +32,15 @@ Route::get('/', function () {
             ->withExists([
                 'wishlistItems as is_wishlisted' => fn ($query) => $query->where('user_id', $userId ?? 0),
             ])
+            ->withAvg('ratings', 'rating')
+            ->withCount('ratings')
             ->latest('id')
             ->take(8)
             ->get(),
     ]);
 })->name('home');
+
+Route::get('sitemap.xml', SitemapController::class)->name('sitemap');
 
 // Language switcher: /language/vi, /language/en (other values → 404)
 Route::get('language/{locale}', LocaleController::class)

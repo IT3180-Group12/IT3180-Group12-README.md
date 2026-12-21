@@ -6,6 +6,7 @@ use App\Models\Book;
 use App\Models\BookCover;
 use App\Models\Category;
 use App\Models\StockMovement;
+use App\Services\BookCoverImageService;
 use App\Services\BookCoverService;
 use DomainException;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
@@ -91,15 +92,24 @@ class Index extends Component
     {
         Gate::authorize('admin');
 
-        if ($this->categoryFilter !== '' && ! ctype_digit($this->categoryFilter)) {
-            $matchedCategory = Category::query()
-                ->where('slug', $this->categoryFilter)
-                ->first(['id']);
-
-            $this->categoryFilter = $matchedCategory instanceof Category
-                ? (string) $matchedCategory->id
-                : '';
+        if ($this->categoryFilter === '') {
+            return;
         }
+
+        // BUG-22: Ưu tiên tìm theo slug trước để slug toàn chữ số (vd "2024") không bị hiểu nhầm là ID
+        $matchedCategory = Category::query()
+            ->where('slug', $this->categoryFilter)
+            ->first(['id']);
+
+        if (! $matchedCategory instanceof Category && ctype_digit($this->categoryFilter)) {
+            $matchedCategory = Category::query()
+                ->whereKey((int) $this->categoryFilter)
+                ->first(['id']);
+        }
+
+        $this->categoryFilter = $matchedCategory instanceof Category
+            ? (string) $matchedCategory->id
+            : '';
     }
 
     public function updatingSearch(): void
@@ -283,7 +293,7 @@ class Index extends Component
         $this->covers = array_values($this->covers);
     }
 
-    public function saveBook(BookCoverService $bookCoverService): void
+    public function saveBook(BookCoverService $bookCoverService, BookCoverImageService $bookCoverImageService): void
     {
         Gate::authorize('admin');
 
@@ -395,9 +405,7 @@ class Index extends Component
 
         $newPath = null;
         if ($this->coverImage instanceof UploadedFile) {
-            $storedPath = $this->coverImage->store('books', 'public');
-            abort_if($storedPath === false, 500, 'Could not save the cover image.');
-            $newPath = $storedPath;
+            $newPath = $bookCoverImageService->store($this->coverImage, 'public');
         }
 
         $oldPath = null;
