@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Actions\LogoutOtherSessions;
 use App\Concerns\ProfileValidationRules;
 use App\Models\Address;
 use App\Models\BookCover;
@@ -304,9 +305,11 @@ class DashboardController extends Controller
             'password' => $validated['password'],
         ]);
 
+        app(LogoutOtherSessions::class)->handle($request->user());
+
         return back()
             ->with('dashboard_tab', 'bao-mat')
-            ->with('status', __('Password changed successfully.'));
+            ->with('status', __('Password changed. You have been signed out on other devices.'));
     }
 
     public function showOrder(Request $request, Order $order): View

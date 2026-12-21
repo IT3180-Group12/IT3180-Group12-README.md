@@ -8,6 +8,7 @@ use App\Models\Order;
 use App\Models\User;
 use App\Services\BookRatingService;
 use Database\Seeders\BookRatingSeeder;
+use Illuminate\Support\Facades\DB;
 use Livewire\Features\SupportLockedProperties\CannotUpdateLockedPropertyException;
 use Livewire\Livewire;
 
@@ -334,4 +335,61 @@ test('book rating seeder chạy nhiều lần vẫn idempotent', function () {
 
     expect($firstCount)->toBe(2)
         ->and(BookRating::query()->count())->toBe(2);
+});
+
+test('averageRating và ratingsCount không tự chạy truy vấn gây N+1 khi chưa eager load', function () {
+    $category = Category::factory()->create(['is_active' => true]);
+    $book = Book::factory()->create(['category_id' => $category->id, 'is_active' => true]);
+    $buyer = User::factory()->create();
+    createOrderForBook($buyer, $book, Order::STATUS_COMPLETED);
+    app(BookRatingService::class)->submitRating($buyer, $book, 5, 'Rất hay');
+
+    $plainBook = Book::query()->findOrFail($book->id);
+
+    DB::flushQueryLog();
+    DB::enableQueryLog();
+    $avg = $plainBook->averageRating();
+    $count = $plainBook->ratingsCount();
+    $queries = DB::getQueryLog();
+    DB::disableQueryLog();
+
+    expect($queries)->toBeEmpty()
+        ->and($avg)->toBe(0.0)
+        ->and($count)->toBe(0);
+
+    $eagerBook = Book::query()
+        ->withAvg('ratings', 'rating')
+        ->withCount('ratings')
+        ->findOrFail($book->id);
+
+    expect($eagerBook->averageRating())->toBe(5.0)
+        ->and($eagerBook->ratingsCount())->toBe(1);
+});
+
+test('trang chủ nạp sẵn đánh giá cho thẻ sách mà không phát sinh truy vấn N+1', function () {
+    $category = Category::factory()->create(['is_active' => true]);
+    $book = Book::factory()->create(['category_id' => $category->id, 'is_active' => true]);
+    $buyer = User::factory()->create();
+    createOrderForBook($buyer, $book, Order::STATUS_COMPLETED);
+    app(BookRatingService::class)->submitRating($buyer, $book, 4, 'Tốt');
+
+    DB::flushQueryLog();
+    DB::enableQueryLog();
+    $response = $this->get(route('home'));
+    $firstLoadQueries = count(DB::getQueryLog());
+    DB::disableQueryLog();
+
+    $response->assertOk()
+        ->assertSee('4.0')
+        ->assertSee('(1)');
+
+    Book::factory()->count(5)->create(['category_id' => $category->id, 'is_active' => true]);
+
+    DB::flushQueryLog();
+    DB::enableQueryLog();
+    $this->get(route('home'))->assertOk();
+    $moreBooksQueries = count(DB::getQueryLog());
+    DB::disableQueryLog();
+
+    expect($moreBooksQueries)->toBeLessThanOrEqual($firstLoadQueries);
 });

@@ -8,9 +8,11 @@ use App\Http\Controllers\CartController;
 use App\Http\Controllers\CheckoutController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\LocaleController;
+use App\Http\Controllers\SitemapController;
 use App\Http\Controllers\WishlistController;
 use App\Http\Middleware\SetLocale;
 use App\Livewire\Admin\Account as AdminAccount;
+use App\Livewire\Admin\Customers\Index as AdminCustomersIndex;
 use App\Livewire\Admin\Dashboard as AdminDashboard;
 use App\Livewire\Admin\Inventory\Index as AdminInventoryIndex;
 use App\Livewire\Admin\Orders\Index as AdminOrdersIndex;
@@ -32,11 +34,15 @@ Route::get('/', function () {
             ->withExists([
                 'wishlistItems as is_wishlisted' => fn ($query) => $query->where('user_id', $userId ?? 0),
             ])
+            ->withAvg('ratings', 'rating')
+            ->withCount('ratings')
             ->latest('id')
             ->take(8)
             ->get(),
     ]);
 })->name('home');
+
+Route::get('sitemap.xml', SitemapController::class)->name('sitemap');
 
 // Language switcher: /language/vi, /language/en (other values → 404)
 Route::get('language/{locale}', LocaleController::class)
@@ -95,6 +101,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
 // Task 2.2.1 & 2.2.3 - DH-01, DH-02: thanh toán và đặt hàng, yêu cầu đăng nhập
 Route::middleware('auth')->group(function () {
     Route::get('checkout', [CheckoutController::class, 'index'])->name('checkout.index');
+    Route::get('orders', fn () => to_route('dashboard')->with('dashboard_tab', 'don-mua'))->name('orders.index');
     Route::post('orders', [CheckoutController::class, 'store'])->name('orders.store');
     Route::get('orders/{order:code}', [DashboardController::class, 'showOrder'])->name('orders.show');
     Route::get('orders/{order:code}/success', [CheckoutController::class, 'success'])->name('orders.success');
@@ -131,6 +138,9 @@ Route::middleware(['auth', 'can:admin'])
 
         // QT-02 / M16 - Quản lý tồn kho: ngưỡng sắp hết (BR-17), nhập kho nhanh, lịch sử biến động kho
         Route::livewire('inventory', AdminInventoryIndex::class)->name('inventory.index');
+
+        // QT-04 / M17 - Quản lý khách hàng (chỉ đọc)
+        Route::livewire('customers', AdminCustomersIndex::class)->name('customers.index');
 
         // Task 1.4.1 - SP-05 Category Management
         Route::get('categories', function () {

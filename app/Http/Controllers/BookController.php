@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\Book;
 use App\Models\BookCover;
+use App\Services\BookCoverImageService;
 use App\Services\BookCoverService;
 use DomainException;
 use Illuminate\Contracts\View\View;
@@ -17,7 +18,10 @@ use Illuminate\Validation\Rule;
 
 class BookController extends Controller
 {
-    public function __construct(private readonly BookCoverService $bookCoverService) {}
+    public function __construct(
+        private readonly BookCoverService $bookCoverService,
+        private readonly BookCoverImageService $bookCoverImageService,
+    ) {}
 
     // Lay danh sach, loc theo the loai, NXB, trang thai
     public function index(Request $request): JsonResponse|View
@@ -82,11 +86,8 @@ class BookController extends Controller
         if ($request->hasFile('image')) {
             $imageFile = $request->file('image');
             if ($imageFile instanceof UploadedFile) {
-                $path = $imageFile->store('books', 'public');
-                if ($path !== false) {
-                    $newPath = $path;
-                    $validated['image'] = $path;
-                }
+                $newPath = $this->bookCoverImageService->store($imageFile, 'public');
+                $validated['image'] = $newPath;
             }
         }
 
@@ -172,9 +173,7 @@ class BookController extends Controller
         unset($validated['image']);
         $imageFile = $request->file('image');
         if ($imageFile instanceof UploadedFile) {
-            $path = $imageFile->store('books', 'public');
-            abort_if($path === false, 500, 'Could not save the cover image.');
-            $newPath = $path;
+            $newPath = $this->bookCoverImageService->store($imageFile, 'public');
             $validated['image'] = $newPath;
         }
 

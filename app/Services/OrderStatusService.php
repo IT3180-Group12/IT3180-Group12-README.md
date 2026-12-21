@@ -4,6 +4,7 @@ namespace App\Services;
 
 use App\Exceptions\OrderStatusTransitionException;
 use App\Models\Order;
+use App\Models\OrderStatusLog;
 use Illuminate\Support\Facades\DB;
 
 /**
@@ -59,6 +60,8 @@ class OrderStatusService
                 throw new OrderStatusTransitionException(__('Invalid order status transition.'));
             }
 
+            $fromStatus = $lockedOrder->status;
+
             if ($targetStatus === Order::STATUS_CANCELLED) {
                 // Hoàn kho từng dòng, khóa loại bìa theo id tăng dần như khi đặt hàng (tránh deadlock)
                 foreach ($lockedOrder->items->sortBy('book_cover_id') as $item) {
@@ -80,12 +83,51 @@ class OrderStatusService
             } elseif ($targetStatus === Order::STATUS_COMPLETED && $lockedOrder->payment_status === Order::PAYMENT_STATUS_UNPAID) {
                 // Giao thành công = đã thu tiền (COD thu khi giao)
                 $lockedOrder->payment_status = Order::PAYMENT_STATUS_PAID;
+                $lockedOrder->paid_at = now();
             }
 
             $lockedOrder->status = $targetStatus;
             $lockedOrder->save();
 
+            OrderStatusLog::query()->create([
+                'order_id' => $lockedOrder->id,
+                'from_status' => $fromStatus,
+                'to_status' => $targetStatus,
+                'changed_by' => $actorId,
+            ]);
+
             return $lockedOrder;
+        }, 3);
+    }
+
+    /**
+     * Admin xác nhận đã nhận chuyển khoản cho đơn QR: chỉ đánh dấu đã thanh toán,
+     * không đổi trạng thái đơn. Bấm lại nhiều lần không tạo log trùng (idempotent).
+     */
+    public function confirmBankTransfer(Order $order, int $actorId): Order
+    {
+        return DB::transaction(function () use ($order, $actorId): Order {
+            /** @var Order $locked */
+            $locked = Order::query()->lockForUpdate()->findOrFail($order->id);
+
+            if ($locked->isPaid() || ! $locked->isBankQr() || $locked->status === Order::STATUS_CANCELLED) {
+                return $locked;
+            }
+
+            $locked->forceFill([
+                'payment_status' => Order::PAYMENT_STATUS_PAID,
+                'paid_at' => now(),
+            ])->save();
+
+            OrderStatusLog::query()->create([
+                'order_id' => $locked->id,
+                'from_status' => $locked->status,
+                'to_status' => $locked->status,
+                'changed_by' => $actorId,
+                'note' => 'Bank transfer confirmed by admin',
+            ]);
+
+            return $locked;
         }, 3);
     }
 }

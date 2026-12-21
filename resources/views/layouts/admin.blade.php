@@ -9,6 +9,7 @@
         ['route' => 'admin.books.index',      'label' => 'Books',         'icon' => 'book-open',               'active' => 'admin.books.*'],
         ['route' => 'admin.categories.index', 'label' => 'Categories',    'icon' => 'tag',                     'active' => 'admin.categories.*'],
         ['route' => 'admin.inventory.index',  'label' => 'Inventory',     'icon' => 'archive-box',             'active' => 'admin.inventory.*'],
+        ['route' => 'admin.customers.index',  'label' => 'Customers',     'icon' => 'users',                   'active' => 'admin.customers.*'],
     ];
 @endphp
 <!DOCTYPE html>
