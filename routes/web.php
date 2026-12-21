@@ -12,6 +12,7 @@ use App\Http\Controllers\SitemapController;
 use App\Http\Controllers\WishlistController;
 use App\Http\Middleware\SetLocale;
 use App\Livewire\Admin\Account as AdminAccount;
+use App\Livewire\Admin\Customers\Index as AdminCustomersIndex;
 use App\Livewire\Admin\Dashboard as AdminDashboard;
 use App\Livewire\Admin\Inventory\Index as AdminInventoryIndex;
 use App\Livewire\Admin\Orders\Index as AdminOrdersIndex;
@@ -133,6 +134,9 @@ Route::middleware(['auth', 'can:admin'])
 
         // QT-02 / M16 - Quản lý tồn kho: ngưỡng sắp hết (BR-17), nhập kho nhanh, lịch sử biến động kho
         Route::livewire('inventory', AdminInventoryIndex::class)->name('inventory.index');
+
+        // QT-04 / M17 - Quản lý khách hàng (chỉ đọc)
+        Route::livewire('customers', AdminCustomersIndex::class)->name('customers.index');
 
         // Task 1.4.1 - SP-05 Category Management
         Route::get('categories', function () {
