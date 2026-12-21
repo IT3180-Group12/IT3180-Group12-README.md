@@ -5,6 +5,7 @@
     $adminNav = [
         ['route' => 'admin.dashboard',        'label' => 'Overview',      'icon' => 'squares-2x2',             'active' => 'admin.dashboard'],
         ['route' => 'admin.orders.index',     'label' => 'Orders',        'icon' => 'clipboard-document-list', 'active' => 'admin.orders.*'],
+        ['route' => 'admin.revenue.index',    'label' => 'Revenue',       'icon' => 'banknotes',               'active' => 'admin.revenue.*'],
         ['route' => 'admin.books.index',      'label' => 'Books',         'icon' => 'book-open',               'active' => 'admin.books.*'],
         ['route' => 'admin.categories.index', 'label' => 'Categories',    'icon' => 'tag',                     'active' => 'admin.categories.*'],
         ['route' => 'admin.inventory.index',  'label' => 'Inventory',     'icon' => 'archive-box',             'active' => 'admin.inventory.*'],
