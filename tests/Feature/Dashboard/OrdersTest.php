@@ -112,6 +112,7 @@ test('GET /orders chuyển hướng khách đăng nhập sang tab đơn hàng v�
     $user = User::factory()->create();
 
     $this->actingAs($user)
-        ->get('/orders')
-        ->assertRedirect(route('dashboard', ['tab' => 'don-hang']));
+    ->get('/orders')
+    ->assertRedirect(route('dashboard'))
+    ->assertSessionHas('dashboard_tab', 'don-mua');
 });
