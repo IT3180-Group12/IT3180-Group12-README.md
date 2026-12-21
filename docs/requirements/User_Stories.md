@@ -2,7 +2,7 @@
 
 | Hạng mục | Nội dung |
 | --- | --- |
-| Phiên bản | 1.0 – 14/12/2026 |
+| Phiên bản | 1.1 – 21/12/2026 (TK-04 hoàn thành) |
 | Nguồn | [SRS](SRS.md) mục 4 (tiêu chí chấp nhận đầy đủ), [Product Backlog](Product_Backlog.md) (SP, phụ trách, sprint), [Product Vision](ProductVision.md) |
 
 ## 1. Quy ước
@@ -28,7 +28,7 @@
 | TK-01 | Đăng ký tài khoản | Must | 1 | ✅ | `Auth/RegistrationTest` |
 | TK-02 | Đăng nhập / đăng xuất, khóa tạm khi sai nhiều lần | Must | 1 | ✅ | `Auth/AuthenticationTest` |
 | TK-03 | Quên mật khẩu qua email | Won't | — | ⛔ | `Auth/PasswordResetTest` (tự bỏ qua) |
-| TK-04 | Cập nhật hồ sơ, đổi mật khẩu | Should | 1 | 🟡 | `Dashboard/ProfileTest`, `Dashboard/AccountTest` |
+| TK-04 | Cập nhật hồ sơ, đổi mật khẩu | Should | 1 | ✅ | `Dashboard/ProfileTest`, `Dashboard/AccountTest` |
 | TK-05 | Sổ địa chỉ, địa chỉ mặc định | Must | 1 | ✅ | `Dashboard/AddressBookTest` |
 | TK-06 | Phân quyền khách / admin | Must | 1 | ✅ | `Auth/AdminAccessTest`, `Admin/AdminLayoutTest`, `Admin/AdminPanelOnlyTest` |
 | TK-07 | Admin đổi mật khẩu, sửa tên **(bổ sung)** | Must | 3 | ✅ | `Admin/AdminAccountTest` |
@@ -47,7 +47,7 @@
 | DH-02 | Tạo đơn trong transaction, trừ kho | Must | 2 | ✅ | `Orders/PlaceOrderTest` |
 | DH-03 | Lịch sử và chi tiết đơn | Must | 2 | ✅ | `Dashboard/OrdersTest` |
 | DH-04 | Khách hủy đơn "Chờ xác nhận" | Must | 2 | ✅ | `Orders/CancelOrderTest` |
-| QT-01 | Admin quản lý đơn hàng | Must | 3 | ✅ | `Admin/AdminOrdersTest` |
+| QT-01 | Admin quản lý đơn hàng | Must | 3 | ✅ | `Admin/AdminOrdersTest`, `Admin/AdminOrderStatusLogTest` |
 | QT-02 | Admin quản lý tồn kho, cảnh báo sắp hết | Must | 3 | ✅ | `Admin/BookManageUiTest`, `Admin/InventoryPageTest`, `LowStockThresholdTest`, `SettingTest` |
 | QT-03 | Dashboard doanh thu, bán chạy | Should | 3 | 🟡 | `Admin/AdminOrdersTest` (phần tổng quan) |
 | QT-04 | Admin xem danh sách khách hàng | Could | 3 | ❌ | — |
@@ -62,8 +62,8 @@
 | − QT-04 | −1 | Could, dời sang v2 theo Sprint Backlog |
 | + Story bổ sung | +4 | TK-07, SP-08, SP-09, UI-01 (đã làm, cần cập nhật vào SRS) |
 | **Phạm vi v1.0** | **25** | |
-| ✅ Hoàn thành đầy đủ tiêu chí chấp nhận | **23 / 25 (92%)** | |
-| 🟡 Đã chạy luồng chính, còn thiếu tiêu chí phụ | 2 / 25 | TK-04, QT-03 (chi tiết ở mục 4) |
+| ✅ Hoàn thành đầy đủ tiêu chí chấp nhận | **24 / 25 (96%)** | |
+| 🟡 Đã chạy luồng chính, còn thiếu tiêu chí phụ | 1 / 25 | QT-03 (chi tiết ở mục 4) |
 
 ---
 
@@ -93,7 +93,7 @@
 
 Chuyển sang Won't theo Agile Plan final (Product Backlog FUT-13) vì cần dịch vụ gửi email. `Features::resetPasswords()` đã tắt trong `config/fortify.php`; test tự bỏ qua.
 
-#### TK-04 Cập nhật hồ sơ, đổi mật khẩu · Should · Sprint 1 · 🟡
+#### TK-04 Cập nhật hồ sơ, đổi mật khẩu · Should · Sprint 1 · ✅
 **Là** khách hàng, **tôi muốn** sửa họ tên, số điện thoại, ảnh đại diện và đổi mật khẩu **để** thông tin luôn chính xác và tài khoản an toàn.
 
 **Tiêu chí chấp nhận**
@@ -102,7 +102,7 @@ Chuyển sang Won't theo Agile Plan final (Product Backlog FUT-13) vì cần d�
 - Đổi mật khẩu phải nhập đúng mật khẩu hiện tại; mật khẩu mới yếu hơn BR-03 bị từ chối.
 - *(Nên có)* Đổi mật khẩu xong thì các phiên đăng nhập khác bị đăng xuất.
 
-**Còn thiếu:** tiêu chí "đăng xuất các phiên khác" chưa làm ở phía khách (`DashboardController::updatePassword`). Phía admin (TK-07) đã có, có thể dùng lại cách làm.
+**Đã làm:** đổi mật khẩu thành công thì xoay `remember_token` và xóa các phiên khác của user trong bảng `sessions`, giữ phiên hiện tại (`App\Actions\LogoutOtherSessions`, gọi từ `DashboardController::updatePassword`). Test: `Dashboard/AccountTest`.
 
 #### TK-05 Sổ địa chỉ · Must · Sprint 1 · ✅
 **Là** khách hàng, **tôi muốn** lưu nhiều địa chỉ nhận hàng và chọn một địa chỉ mặc định **để** đặt hàng nhanh.
@@ -270,12 +270,13 @@ Lý do bổ sung: SRS Phụ lục A3 yêu cầu "đổi mật khẩu ngay lần 
 
 **Tiêu chí chấp nhận**
 - `/admin/orders`: tab theo trạng thái kèm số lượng, tìm theo mã đơn/tên/SĐT, lọc theo ngày, phân trang 20 đơn.
-- `/admin/orders/{mã}`: xem khách, địa chỉ, sách, thanh toán, ghi chú, lịch sử kho của đơn.
+- `/admin/orders/{mã}`: xem khách, địa chỉ, sách, thanh toán, ghi chú, lịch sử kho và lịch sử trạng thái đơn (`order_status_logs`).
 - Chỉ hiện nút chuyển trạng thái hợp lệ (BR-11); chuyển sai bị từ chối kể cả gọi thẳng request.
 - Hủy đơn (từ "Chờ xác nhận" hoặc "Đã xác nhận") thì hoàn kho; đơn đã thanh toán chuyển sang "Đã hoàn tiền".
-- Đơn chuyển sang "Hoàn thành" thì trạng thái thanh toán là "Đã thanh toán" (cả COD và chuyển khoản).
+- Đơn chuyển sang "Hoàn thành" thì trạng thái thanh toán là "Đã thanh toán" (cả COD và chuyển khoản, lưu `paid_at`).
+- Với đơn chuyển khoản QR chưa thanh toán và chưa hủy, có nút "Xác nhận đã nhận chuyển khoản" (idempotent, ghi `order_status_logs` và `paid_at`).
 
-**Thay đổi phạm vi (SRS v1.3):** bỏ nút riêng "Xác nhận đã nhận chuyển khoản" và nhật ký đổi trạng thái. Admin tự kiểm tra tài khoản ngân hàng trước khi bấm "Xác nhận đơn".
+**Thay đổi phạm vi (SRS v1.4, PR #90):** bổ sung lại nút "Xác nhận đã nhận chuyển khoản" và nhật ký đổi trạng thái đơn (`order_status_logs`).
 
 #### QT-02 Quản lý tồn kho · Must · Sprint 3 · ✅
 **Là** admin, **tôi muốn** xem tồn kho, lọc sách sắp hết/hết hàng và nhập thêm hàng **để** không bán thiếu hàng.

@@ -739,5 +739,14 @@
     "The link may be broken, outdated, or the page may have been removed.": "Liên kết có thể đã hỏng, lỗi thời hoặc trang đã bị xóa.",
     "Please reload the page and submit your request again.": "Vui lòng tải lại trang và gửi lại yêu cầu của bạn.",
     "An unexpected error occurred while processing your request. Please try again shortly.": "Đã xảy ra lỗi không mong muốn khi xử lý yêu cầu của bạn. Vui lòng thử lại sau ít phút.",
-    "Date": "Ngày đặt"
+    "Date": "Ngày đặt",
+    "Order status history": "Lịch sử trạng thái đơn",
+    "No status changes yet.": "Chưa có thay đổi trạng thái nào.",
+    "Confirm bank transfer received": "Xác nhận đã nhận chuyển khoản",
+    "Confirm bank transfer received for order :code?": "Xác nhận đã nhận chuyển khoản cho đơn :code?",
+    "Bank transfer confirmed by admin": "Admin đã xác nhận chuyển khoản",
+    "Cancelled by customer": "Khách hủy đơn",
+    "Bank transfer confirmed.": "Đã xác nhận chuyển khoản.",
+    "Unable to confirm bank transfer for this order.": "Không thể xác nhận chuyển khoản cho đơn hàng này.",
+    "Some selected items are no longer in your cart. Please review your cart and try again.": "Một số sản phẩm bạn chọn không còn trong giỏ hàng. Vui lòng kiểm tra lại giỏ hàng và thử lại."
 }

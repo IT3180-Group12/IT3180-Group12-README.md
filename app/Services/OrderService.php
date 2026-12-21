@@ -10,6 +10,7 @@ use App\Models\BookCover;
 use App\Models\CartItem;
 use App\Models\Order;
 use App\Models\OrderItem;
+use App\Models\OrderStatusLog;
 use App\Models\User;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Support\Facades\DB;
@@ -122,7 +123,17 @@ class OrderService
                 );
             }
 
+            $previousStatus = $lockedOrder->status;
+
             $lockedOrder->update(['status' => Order::STATUS_CANCELLED]);
+
+            OrderStatusLog::query()->create([
+                'order_id' => $lockedOrder->id,
+                'from_status' => $previousStatus,
+                'to_status' => Order::STATUS_CANCELLED,
+                'changed_by' => $user->id,
+                'note' => 'Cancelled by customer',
+            ]);
 
             return $lockedOrder;
         }, 3);
@@ -164,6 +175,13 @@ class OrderService
 
         if ($cartItems->isEmpty()) {
             throw new OrderPlacementException(__('The cart is empty.'));
+        }
+
+        // BUG-21: Món đã chọn có thể vừa bị xóa ở tab khác ngay trước khi bấm đặt hàng
+        if ($normalizedCoverIds !== null && $cartItems->count() !== count($normalizedCoverIds)) {
+            throw new OrderPlacementException(
+                __('Some selected items are no longer in your cart. Please review your cart and try again.')
+            );
         }
 
         // 4. Khóa các loại bìa theo thứ tự id tăng dần, đọc tồn kho mới nhất

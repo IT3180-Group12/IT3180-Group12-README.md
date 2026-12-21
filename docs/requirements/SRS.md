@@ -6,7 +6,7 @@
 
 | Hạng mục | Nội dung |
 | --- | --- |
-| Phiên bản | 1.3 – 14/12/2026 (bản chốt 1.0: 08/11/2026; xem Lịch sử thay đổi) |
+| Phiên bản | 1.4 – 19/12/2026 (bản chốt 1.0: 08/11/2026; xem Lịch sử thay đổi) |
 | Dự án | Bài tập lớn môn Công nghệ phần mềm – phát triển theo Agile (Scrum) |
 | Quản lý dự án | Nghiêm Minh Khôi |
 | Nhóm | 8 thành viên; 6 tuần, 3 sprint (27/10/2026 – 08/12/2026) |
@@ -21,6 +21,7 @@
 | --- | --- | --- | --- |
 | 1.0 | 08/11/2026 | Bản chốt (baseline) | Nghiêm Minh Khôi |
 | 1.3 | 14/12/2026 | QT-01: bỏ nút riêng “Xác nhận đã nhận chuyển khoản” và nhật ký đổi trạng thái khỏi phạm vi. Trạng thái thanh toán chuyển sang “Đã thanh toán” khi đơn “Hoàn thành” (cả COD và chuyển khoản). | Nghiêm Minh Khôi |
+| 1.4 | 19/12/2026 | QT-01 (PR #90): bổ sung lại nút “Xác nhận đã nhận chuyển khoản” (cập nhật `payment_status = paid`, lưu `paid_at`) và bảng nhật ký trạng thái đơn `order_status_logs`. | Nghiêm Minh Khôi |
 
 ## 1. Giới thiệu
 
@@ -121,7 +122,7 @@ Phiên bản này không xác minh email khi đăng ký và không gửi email t
 | Hoàn thành | Khách đã nhận hàng | Admin | — | Giữ nguyên |
 | Đã hủy | Khách (khi Chờ xác nhận) hoặc Admin (khi Chờ xác nhận/Đã xác nhận) hủy | Khách/Admin | — | Hoàn lại toàn bộ |
 
-**Ghi chú:** với cả COD và chuyển khoản, trạng thái thanh toán chuyển sang “Đã thanh toán” khi đơn chuyển sang “Hoàn thành”; với đơn chuyển khoản, Admin tự kiểm tra tài khoản ngân hàng trước khi xác nhận đơn. Đơn đã thanh toán mà bị hủy thì chuyển sang “Đã hoàn tiền”, việc hoàn tiền thực hiện thủ công ngoài hệ thống. Đơn “Đang giao” không có luồng trả hàng trong phiên bản này.
+**Ghi chú:** với đơn COD, trạng thái thanh toán chuyển sang “Đã thanh toán” (kèm `paid_at`) khi đơn chuyển sang “Hoàn thành”. Với đơn chuyển khoản QR, Admin có nút “Xác nhận đã nhận chuyển khoản” để đánh dấu `paid` (lưu `paid_at`, idempotent) mà không tự đổi trạng thái giao hàng; nếu hoàn thành đơn khi chưa đánh dấu thì hệ thống cũng tự chuyển `paid`. Đơn đã thanh toán mà bị hủy thì chuyển sang “Đã hoàn tiền”, việc hoàn tiền thực hiện thủ công ngoài hệ thống. Đơn “Đang giao” không có luồng trả hàng trong phiên bản này.
 
 ## 4. Yêu cầu chức năng
 
@@ -274,8 +275,8 @@ Mỗi chức năng gồm: tác nhân, luồng chính, quy tắc/ngoại lệ và
 #### QT-01 Quản lý đơn hàng (Sprint 3 - Must)
 
 **Tác nhân:** Admin.
-**Luồng chính:** Danh sách đơn có lọc theo trạng thái và tìm theo mã đơn; xem chi tiết (khách, địa chỉ, sách, phương thức thanh toán); chuyển trạng thái theo bảng ở mục 3.2 (chỉ hiện các nút hợp lệ).
-**Quy tắc:** BR-11. Admin hủy đơn (từ “Chờ xác nhận” hoặc “Đã xác nhận”) thì hoàn tồn kho (BR-05). Trạng thái thanh toán xử lý theo ghi chú mục 3.2.
+**Luồng chính:** Danh sách đơn có lọc theo trạng thái và tìm theo mã đơn; xem chi tiết (khách, địa chỉ, sách, phương thức thanh toán, lịch sử kho và lịch sử trạng thái đơn); chuyển trạng thái theo bảng ở mục 3.2 (chỉ hiện các nút hợp lệ). Với đơn chuyển khoản QR chưa thanh toán và chưa hủy, có nút “Xác nhận đã nhận chuyển khoản” để đánh dấu đã thanh toán (`payment_status = paid`, lưu `paid_at`).
+**Quy tắc:** BR-11. Admin hủy đơn (từ “Chờ xác nhận” hoặc “Đã xác nhận”) thì hoàn tồn kho (BR-05). Mọi lần đổi trạng thái (kể cả khách hủy) và xác nhận chuyển khoản được ghi vào bảng `order_status_logs` trong cùng transaction. Trạng thái thanh toán xử lý theo ghi chú mục 3.2.
 **Chấp nhận:** Không thể chuyển sang trạng thái không hợp lệ kể cả khi gọi trực tiếp request; đơn hoàn thành không đổi được nữa; hủy đơn hoàn đúng tồn kho.
 
 #### QT-02 Quản lý tồn kho (Sprint 3 - Must)
@@ -354,7 +355,7 @@ Danh sách màn hình để Dũng (UI/UX) làm mockup và để QA lập test ca
 
 Cột và khóa ngoại chi tiết nằm trong tài liệu ERD. SRS chốt các ràng buộc sau:
 CSDL MySQL 8, engine InnoDB, bộ ký tự utf8mb4, collation utf8mb4_unicode_ci.
-Các bảng: users, addresses, categories, books, book_covers (loại bìa sách: tên bìa, giá, tồn kho), carts, cart_items, orders, order_items, stock_movements (nhật ký kho).
+Các bảng: users, addresses, categories, books, book_covers (loại bìa sách: tên bìa, giá, tồn kho), carts, cart_items, orders, order_items, stock_movements (nhật ký kho), order_status_logs (nhật ký trạng thái đơn).
 Duy nhất: users.email, categories.slug, books.slug, books.isbn (cho phép rỗng), orders.code.
 Tiền lưu dạng số nguyên không âm (VND). Tồn kho là số nguyên không âm.
 Khóa ngoại dùng chế độ RESTRICT (không xóa dây chuyền) với books→order_items và categories→books; order_items giữ book_id cùng snapshot tên và đơn giá.
