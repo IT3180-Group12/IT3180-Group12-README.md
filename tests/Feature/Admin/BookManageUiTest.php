@@ -353,3 +353,54 @@ test('admin can filter books by search, category, publisher, inventory status an
         ->assertDontSee('Cảnh báo tồn kho')
         ->assertViewHas('outOfStockVariantsCount', 0);
 });
+
+test('lọc admin books theo query category ưu tiên slug trước cả khi slug toàn chữ số', function (): void {
+    $catOther = Category::factory()->create([
+        'id' => 2024,
+        'name' => 'Danh mục ID 2024',
+        'slug' => 'danh-muc-id-2024',
+        'is_active' => true,
+    ]);
+    $catNumericSlug = Category::factory()->create([
+        'id' => 2025,
+        'name' => 'Sách năm 2024',
+        'slug' => '2024',
+        'is_active' => true,
+    ]);
+
+    $bookInOther = Book::factory()->create([
+        'category_id' => $catOther->id,
+        'title' => 'Cuốn thuộc danh mục ID',
+        'is_active' => true,
+    ]);
+    $bookInSlug = Book::factory()->create([
+        'category_id' => $catNumericSlug->id,
+        'title' => 'Cuốn thuộc slug 2024',
+        'is_active' => true,
+    ]);
+
+    Livewire::withQueryParams(['category' => '2024'])
+        ->actingAs($this->admin)
+        ->test(AdminBooksIndex::class)
+        ->assertSet('categoryFilter', (string) $catNumericSlug->id)
+        ->assertSee($bookInSlug->title)
+        ->assertDontSee($bookInOther->title);
+
+    // Khi không có slug khớp, vẫn fallback nhận lọc theo ID; còn giá trị không tồn tại thì đặt rỗng
+    $catFallbackId = Category::factory()->create([
+        'id' => 2026,
+        'name' => 'Danh mục fallback ID',
+        'slug' => 'danh-muc-fallback-id',
+        'is_active' => true,
+    ]);
+
+    Livewire::withQueryParams(['category' => (string) $catFallbackId->id])
+        ->actingAs($this->admin)
+        ->test(AdminBooksIndex::class)
+        ->assertSet('categoryFilter', (string) $catFallbackId->id);
+
+    Livewire::withQueryParams(['category' => 'khong-ton-tai'])
+        ->actingAs($this->admin)
+        ->test(AdminBooksIndex::class)
+        ->assertSet('categoryFilter', '');
+});

@@ -714,5 +714,6 @@
     "Bank transfer confirmed by admin": "Admin đã xác nhận chuyển khoản",
     "Cancelled by customer": "Khách hủy đơn",
     "Bank transfer confirmed.": "Đã xác nhận chuyển khoản.",
-    "Unable to confirm bank transfer for this order.": "Không thể xác nhận chuyển khoản cho đơn hàng này."
+    "Unable to confirm bank transfer for this order.": "Không thể xác nhận chuyển khoản cho đơn hàng này.",
+    "Some selected items are no longer in your cart. Please review your cart and try again.": "Một số sản phẩm bạn chọn không còn trong giỏ hàng. Vui lòng kiểm tra lại giỏ hàng và thử lại."
 }

@@ -31,11 +31,11 @@
 | BUG-15 | Thấp | Chạy test sau BUG-12 | `PlaceOrderTest` giả lập giờ theo UTC (`17:30` = 00:30 ngày hôm sau giờ VN) | 1 test lỗi sau khi đổi múi giờ | Giả lập trực tiếp giờ Việt Nam `2026-12-02 00:30:00` | Đã sửa – **#65** | `Orders/PlaceOrderTest` |
 | BUG-16 | Thấp | Review PR #54 | Còn `bg-white`/`text-white` ở `orders/show.blade.php`, `dashboard.blade.php` | Khối trắng chói ở theme tối, sai quy ước token màu | Đổi sang `bg-paper`, `bg-surface`, `text-on-brand` | Đã sửa – **#66** | — (giao diện, TC-UI-01) |
 | BUG-17 | Cao | Review PR #56 | PR xóa token `.dark` trong `app.css` trong khi `main` đã có nút chuyển Sáng/Tối | Nút "Tối" chỉ đổi một phần giao diện | Đóng PR (nhóm giữ dark mode có nút chuyển) | Không merge | — |
-| BUG-18 | Thấp | Review PR #43 | `Book::averageRating()` / `ratingsCount()` tự chạy truy vấn khi chưa nạp sẵn `withAvg`/`withCount` | Nguy cơ N+1 nếu trang mới dùng `book-card` mà quên nạp sẵn (NFR-PERF-02) | Đề xuất: trả 0 khi chưa nạp sẵn hoặc ghi rõ yêu cầu ở component | **Mở** (các trang hiện tại đều đã nạp sẵn) | — |
+| BUG-18 | Thấp | Review PR #43 | `Book::averageRating()` / `ratingsCount()` tự chạy truy vấn khi chưa nạp sẵn `withAvg`/`withCount` | Nguy cơ N+1 nếu trang mới dùng `book-card` mà quên nạp sẵn (NFR-PERF-02) | Trả `0.0` / `0` khi chưa nạp sẵn (`withAvg`/`withCount`/`ratings`); bổ sung `withAvg`/`withCount` ở trang chủ `/` | Đã sửa – **feature/seo-perf-and-my-fixes** | `Books/BookRatingTest › averageRating và ratingsCount…`, `› trang chủ nạp sẵn đánh giá…` |
 | BUG-19 | Thấp | Review PR #55 | `WishlistController::toggle()` dùng `firstOrCreate`; bấm ♡ 2 lần rất nhanh có thể vấp ràng buộc unique | Có thể lỗi 500 (hiếm) | Đề xuất: đổi sang `createOrFirst` | **Mở** | TC-YT-05 (thủ công) |
 | BUG-20 | Thấp | Review PR #81 | `GET /orders` không có route (chỉ có `POST /orders`) | Gõ tay `/orders` thấy lỗi 405 | Đề xuất: chuyển hướng `GET /orders` sang tab đơn hàng trong dashboard | **Mở** | — |
-| BUG-21 | Thấp | Review PR #49 | Sách đã chọn bị xóa khỏi giỏ ở tab khác ngay trước khi đặt hàng → đơn vẫn tạo nhưng thiếu cuốn đó, không báo | Khách không biết đơn thiếu sách (hiếm) | Đề xuất: so số dòng đặt được với số sách đã chọn, báo lỗi nếu thiếu | **Mở** | — |
-| BUG-22 | Thấp | Review PR #80 | `Admin/Books/Index` coi `?category=` toàn chữ số là **id** (`ctype_digit`) | Danh mục có slug toàn số (vd `2024`) bị lọc nhầm | Đề xuất: ưu tiên tìm theo slug trước | **Mở** | — |
+| BUG-21 | Thấp | Review PR #49 | Sách đã chọn bị xóa khỏi giỏ ở tab khác ngay trước khi đặt hàng → đơn vẫn tạo nhưng thiếu cuốn đó, không báo | Khách không biết đơn thiếu sách (hiếm) | So khớp số dòng giỏ hàng đặt được với danh sách `selectedCoverIds`; báo lỗi nếu lệch | Đã sửa – **feature/seo-perf-and-my-fixes** | `Cart/CartSelectionCheckoutTest › đặt hàng báo lỗi nếu một sản phẩm đã chọn bị xóa…` |
+| BUG-22 | Thấp | Review PR #80 | `Admin/Books/Index` coi `?category=` toàn chữ số là **id** (`ctype_digit`) | Danh mục có slug toàn số (vd `2024`) bị lọc nhầm | Ưu tiên tìm theo `slug` trước, chỉ fallback theo `id` nếu không có slug khớp | Đã sửa – **feature/seo-perf-and-my-fixes** | `Admin/BookManageUiTest › lọc admin books theo query category…` |
 
 ## 2. Thống kê
 
@@ -43,8 +43,8 @@
 |---|---|---|---|
 | Cao | 8 | 8 | 0 |
 | Trung bình | 7 | 7 | 0 |
-| Thấp | 7 | 2 | 5 |
-| **Tổng** | **22** | **17** | **5** |
+| Thấp | 7 | 5 | 2 |
+| **Tổng** | **22** | **20** | **2** |
 
 | Nguồn phát hiện | Số lỗi | Mã |
 |---|---|---|

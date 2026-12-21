@@ -184,6 +184,10 @@ class Book extends Model
         return $this->hasMany(BookRating::class);
     }
 
+    /**
+     * Điểm trung bình từ dữ liệu đã nạp sẵn (`withAvg('ratings', 'rating')` hoặc `with('ratings')`).
+     * Trả 0.0 khi chưa nạp sẵn để tránh phát sinh truy vấn N+1 trong danh sách (BUG-18, NFR-PERF-02).
+     */
     public function averageRating(): float
     {
         if (array_key_exists('ratings_avg_rating', $this->attributes)) {
@@ -198,11 +202,13 @@ class Book extends Model
             return is_numeric($avg) ? round((float) $avg, 1) : 0.0;
         }
 
-        $avg = $this->ratings()->avg('rating');
-
-        return is_numeric($avg) ? round((float) $avg, 1) : 0.0;
+        return 0.0;
     }
 
+    /**
+     * Số lượt đánh giá từ dữ liệu đã nạp sẵn (`withCount('ratings')` hoặc `with('ratings')`).
+     * Trả 0 khi chưa nạp sẵn để tránh phát sinh truy vấn N+1 trong danh sách (BUG-18, NFR-PERF-02).
+     */
     public function ratingsCount(): int
     {
         if (array_key_exists('ratings_count', $this->attributes)) {
@@ -215,7 +221,7 @@ class Book extends Model
             return $this->ratings->count();
         }
 
-        return $this->ratings()->count();
+        return 0;
     }
 
     /**

@@ -177,6 +177,13 @@ class OrderService
             throw new OrderPlacementException(__('The cart is empty.'));
         }
 
+        // BUG-21: Món đã chọn có thể vừa bị xóa ở tab khác ngay trước khi bấm đặt hàng
+        if ($normalizedCoverIds !== null && $cartItems->count() !== count($normalizedCoverIds)) {
+            throw new OrderPlacementException(
+                __('Some selected items are no longer in your cart. Please review your cart and try again.')
+            );
+        }
+
         // 4. Khóa các loại bìa theo thứ tự id tăng dần, đọc tồn kho mới nhất
         $covers = BookCover::query()
             ->with('book')
