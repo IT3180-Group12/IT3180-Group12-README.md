@@ -112,6 +112,7 @@ it('calculates completed revenue excluding shipping fees in daily mode', functio
 });
 
 it('counts revenue by completion date in Vietnam time including late-evening orders', function () {
+    $this->travelTo(CarbonImmutable::parse('2026-11-10 12:00:00', 'Asia/Ho_Chi_Minh'));
     $admin = makeAdminUser();
     $customer = User::factory()->create();
 
@@ -189,6 +190,7 @@ it('renders monthly breakdown from day 1 to end of month', function () {
 });
 
 it('supports monthly summary, viewMonth, invalid inputs and reversed custom date range', function () {
+    $this->travelTo(CarbonImmutable::parse('2026-12-27 12:00:00', 'Asia/Ho_Chi_Minh'));
     $admin = makeAdminUser();
     $customer = User::factory()->create();
 
@@ -296,4 +298,30 @@ it('ranks top selling books across non-cancelled orders and merges renamed snaps
                 && $topBooks[1]['qty'] === 2
                 && $topBooks[1]['revenue'] === 300000;
         });
+});
+
+it('DR12 QT-03 giới hạn kỳ mặc định và vẫn cho xem ngày cũ', function (string $mode, string $first, string $outside) {
+    $this->travelTo(CarbonImmutable::parse('2026-12-27 12:00:00', 'Asia/Ho_Chi_Minh'));
+    $this->actingAs(makeAdminUser());
+    $buyer = User::factory()->create();
+    foreach ([$first, $outside] as $day) {
+        makeOrder($buyer->id, ['created_at' => $day.' 12:00:00']);
+    }
+    Livewire::test(Revenue::class)->call('setMode', $mode)
+        ->assertViewHas('periodRevenue', 100000)
+        ->assertViewHas('periodOrders', 1)
+        ->set('selectedDate', $outside)
+        ->assertViewHas('periodRevenue', 100000);
+})->with([
+    '30 days' => ['daily', '2026-11-28', '2026-11-27'],
+    '12 months' => ['monthly', '2026-01-01', '2025-12-31'],
+]);
+
+it('DR12 QT-03 chọn tháng hai vào ngày 31', function () {
+    $this->travelTo(CarbonImmutable::parse('2026-03-31 12:00:00', 'Asia/Ho_Chi_Minh'));
+    $this->actingAs(makeAdminUser());
+    makeOrder(User::factory()->create()->id, ['created_at' => '2026-02-10 12:00:00']);
+    Livewire::test(Revenue::class)->call('viewMonth', '2026-02')
+        ->assertSet('selectedMonth', '2026-02')
+        ->assertViewHas('periodRevenue', 100000);
 });
