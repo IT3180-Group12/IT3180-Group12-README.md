@@ -125,7 +125,12 @@ class OrderService
 
             $previousStatus = $lockedOrder->status;
 
-            $lockedOrder->update(['status' => Order::STATUS_CANCELLED]);
+            // Keep the payment state consistent with OrderStatusService::transition.
+            $lockedOrder->status = Order::STATUS_CANCELLED;
+            if ($lockedOrder->payment_status === Order::PAYMENT_STATUS_PAID) {
+                $lockedOrder->payment_status = Order::PAYMENT_STATUS_REFUNDED;
+            }
+            $lockedOrder->save();
 
             OrderStatusLog::query()->create([
                 'order_id' => $lockedOrder->id,

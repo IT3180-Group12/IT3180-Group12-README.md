@@ -1,0 +1,55 @@
+DR12 | KẾT QUẢ KIỂM THỬ SAU SỬA VÀ HỒI QUY
+Ngày chạy 27/12/2026  |  Nhánh fix/dr-review-fixes
+Trích từ DR12_MySQL_183462f_cca490b.txt. Kết quả Pest đã được định dạng lại.
+Đây là bản tổng hợp của lần chạy đã lưu trên MySQL, không phải lần chạy mới.
+
+MÔI TRƯỜNG
+PHP 8.4.27 | Laravel 13.40.0 | MySQL 8.0.46 | InnoDB
+Cơ sở dữ liệu bookstore_test, sử dụng migration gốc.
+
+LỊCH SỬ MÃ NGUỒN
+183462f  Bản gốc
+23e4991  Sửa DH-04 trong OrderService.php
+23ab114  Sửa hai lỗi QT-03 trong Revenue.php
+ecb2695  Bổ sung kiểm thử hủy đơn trong CancelOrderTest.php
+cca490b  Bổ sung kiểm thử doanh thu trong RevenueTest.php
+         Đây là phiên bản dùng để chạy hồi quy chung cho cả ba lỗi.
+
+KẾT QUẢ SAU SỬA | 3 lỗi, 4 trường hợp kiểm chứng
+Dòng 8  | DH-04 | 23e4991
+  PASS  Hủy đơn QR đã thu tiền. Trạng thái thanh toán là refunded.
+Dòng 9  | QT-03 | 23ab114
+  PASS  Doanh thu mặc định trong 30 ngày gần nhất bằng 100.000 đ.
+  PASS  Doanh thu mặc định trong 12 tháng gần nhất bằng 100.000 đ.
+Dòng 10 | QT-03 | 23ab114
+  PASS  Chọn tháng 02/2026 vào ngày 31/03/2026. Kỳ báo cáo là 2026-02.
+
+KIỂM THỬ LIÊN QUAN | 23/23 đạt
+php vendor/bin/pest --colors=never tests/Feature/Orders/CancelOrderTest.php tests/Feature/Admin/RevenueTest.php
+Sau sửa
+{
+  "tool": "pest",
+  "result": "passed",
+  "tests": 23,
+  "passed": 23,
+  "assertions": 93,
+  "duration_ms": 4064
+}
+
+HỒI QUY TOÀN BỘ | 421 ca, 417 đạt, 4 bỏ qua, 0 thất bại
+php vendor/bin/pest --colors=never
+{
+  "tool": "pest",
+  "result": "passed",
+  "tests": 421,
+  "passed": 417,
+  "assertions": 2464,
+  "duration_ms": 28641,
+  "skipped": 4
+}
+
+LIÊN KẾT GITHUB
+https://github.com/baonq3101/IT3180-Group12-README.md/commit/23e4991520b9a13db37ca1a2c53ec9a52ef89962
+https://github.com/baonq3101/IT3180-Group12-README.md/commit/23ab1148f20757089f1abaad73bc3c36080cc2e6
+https://github.com/baonq3101/IT3180-Group12-README.md/commit/ecb2695155c9af60333263751027e20723d84a80
+https://github.com/baonq3101/IT3180-Group12-README.md/commit/cca490b26e760df020b40d84712812c6e0135f45

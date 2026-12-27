@@ -126,3 +126,26 @@ test('đơn đã hủy có tổng biến động kho bằng 0 và tồn kho về
         ->and($b->refresh()->stock)->toBe(5)
         ->and($a->book->refresh()->stock)->toBe(10);
 });
+
+test('DR03: hủy đơn QR giữ lịch sử thu tiền và chỉ hoàn kho một lần', function (bool $paid) {
+    ['user' => $user, 'address' => $address, 'covers' => [$a, $b]] = customerWithCart([[100000, 10, 2], [50000, 5, 1]]);
+    $service = app(OrderService::class);
+    $order = $service->placeOrder($user, $address->id, Order::PAYMENT_BANK_QR, null, 'dr-qr');
+    $admin = User::factory()->admin()->create();
+    $status = app(\App\Services\OrderStatusService::class);
+    if ($paid) {
+        $status->confirmBankTransfer($order, $admin->id);
+    }
+    $time = $order->refresh()->paid_at?->toDateTimeString();
+    expect($time !== null)->toBe($paid);
+    $service->cancelByCustomer($user, $order);
+    expect(fn () => $service->cancelByCustomer($user, $order))->toThrow(OrderCancellationException::class);
+    $status->confirmBankTransfer($order, $admin->id);
+
+    expect($order->refresh()->status)->toBe(Order::STATUS_CANCELLED)
+        ->and($order->payment_status)->toBe($paid ? Order::PAYMENT_STATUS_REFUNDED : Order::PAYMENT_STATUS_UNPAID)
+        ->and($order->paid_at?->toDateTimeString())->toBe($time)
+        ->and($order->statusLogs()->where('to_status', Order::STATUS_CANCELLED)->count())->toBe(1)
+        ->and($a->refresh()->stock)->toBe(10)
+        ->and($b->refresh()->stock)->toBe(5);
+})->with(['paid' => [true], 'unpaid' => [false]]);
