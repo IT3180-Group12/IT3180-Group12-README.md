@@ -120,7 +120,7 @@ class Revenue extends Component
 
         if ($this->mode === 'month') {
             $month = $this->validMonth($this->selectedMonth) ?? CarbonImmutable::now(self::TZ)->format('Y-m');
-            $start = CarbonImmutable::createFromFormat('Y-m', $month, self::TZ)->startOfMonth();
+            $start = CarbonImmutable::createFromFormat('!Y-m', $month, self::TZ)->startOfMonth();
             $end = $start->endOfMonth();
             $rangeStart = $start;
             $rangeEnd = $end;
@@ -152,6 +152,9 @@ class Revenue extends Component
                 $peakRevenue = (int) $peak['revenue'];
             }
         } elseif ($this->mode === 'monthly') {
+            $rangeEnd = CarbonImmutable::now(self::TZ)->endOfDay();
+            $rangeStart = $rangeEnd->startOfMonth()->subMonths(11);
+            $completedQuery->whereBetween('updated_at', [$rangeStart, $rangeEnd]);
             $monthlyRows = $this->aggregateByMonth($completedQuery, $this->sortDir === 'asc' ? 'asc' : 'desc');
             $periodRevenue = (int) $monthlyRows->sum('revenue');
             $periodOrders = (int) $monthlyRows->sum('orders');
@@ -200,7 +203,11 @@ class Revenue extends Component
             $query = clone $completedQuery;
             $validDay = $this->validDate($this->selectedDate);
 
-            if ($validDay !== null) {
+            if ($validDay === null) {
+                $rangeEnd = CarbonImmutable::now(self::TZ)->endOfDay();
+                $rangeStart = $rangeEnd->subDays(29)->startOfDay();
+                $query->whereBetween('updated_at', [$rangeStart, $rangeEnd]);
+            } else {
                 $rangeStart = CarbonImmutable::parse($validDay, self::TZ)->startOfDay();
                 $rangeEnd = CarbonImmutable::parse($validDay, self::TZ)->endOfDay();
                 // BR-12: config('app.timezone') là Asia/Ho_Chi_Minh nên DB lưu sẵn giờ VN;
@@ -341,7 +348,7 @@ class Revenue extends Component
 
         return $rows->map(fn (object $row): array => [
             'month' => (string) $row->month_key,
-            'label' => CarbonImmutable::createFromFormat('Y-m', (string) $row->month_key, self::TZ)->format('m/Y'),
+            'label' => CarbonImmutable::createFromFormat('!Y-m', (string) $row->month_key, self::TZ)->format('m/Y'),
             'revenue' => (int) $row->revenue,
             'orders' => (int) $row->orders_count,
         ]);
@@ -369,7 +376,7 @@ class Revenue extends Component
         }
 
         try {
-            $dt = CarbonImmutable::createFromFormat('Y-m', $value, self::TZ);
+            $dt = CarbonImmutable::createFromFormat('!Y-m', $value, self::TZ);
 
             return $dt->format('Y-m') === $value ? $value : null;
         } catch (\Throwable) {
